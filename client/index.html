@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Delivery - Pizzaria Tech</title>
+    <title>Pizzaria Konoha</title>
 
     <link rel="stylesheet" href="./css/bootstrap.min.css" />
     <link rel="stylesheet" href="./css/fontawesome.css">
@@ -44,6 +44,14 @@
 
     <section class="lista width-fix mt-0 pb-5" id="listaItensCardapio">
 
+    </section>
+
+    <section class="width-fix pb-5 hidden" id="msg-erro-cardapio">
+        <div class="cardapio-erro">
+            <p class="mb-1"><b>Não conseguimos carregar o cardápio agora.</b></p>
+            <p class="mb-3">Pode ser uma instabilidade momentânea. Tente novamente em instantes.</p>
+            <a href="#!" class="btn btn-yellow btn-sm" onclick="location.reload()"><i class="fas fa-redo"></i>&nbsp; Tentar novamente</a>
+        </div>
     </section>
 
     <section class="menu-bottom animated fadeIn delay-05s hidden" id="menu-bottom">

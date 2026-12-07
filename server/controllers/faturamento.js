@@ -63,8 +63,59 @@ const controllers = () => {
 
     }
 
+    // produtos mais vendidos no período (quantidade e valor)
+    const maisVendidos = async (req) => {
+
+        try {
+
+            let datainicio = `${req.body.datainicio} 00:00:00`;
+            let datafim = `${req.body.datafim} 23:59:59`;
+
+            // Mesmo filtro de categoria do faturamento (1 = Delivery, 2 = Retirada).
+            let entradaCategorias = req.body.categoria == 0 ? [1, 2] : [req.body.categoria];
+            let categorias = entradaCategorias
+                .map((c) => String(c).trim())
+                .filter((c) => /^-?\d+$/.test(c))
+                .map((c) => parseInt(c, 10));
+
+            if (categorias.length === 0) {
+                return {
+                    status: 'error',
+                    message: 'Filtro de categoria inválido.'
+                };
+            }
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('maisVendidos', 'faturamento');
+
+            var placeholders = categorias.map((_, i) => `@cat${i}`).join(', ');
+            ComandoSQL = ComandoSQL.replace('@filtroCategoria', `AND idtipoentrega IN(${placeholders})`);
+
+            var parametros = {
+                datainicio: datainicio,
+                datafim: datafim
+            };
+            categorias.forEach((c, i) => { parametros['cat' + i] = c; });
+
+            var result = await db.Query(ComandoSQL, parametros);
+
+            return {
+                status: 'success',
+                data: result
+            }
+
+        } catch (ex) {
+            console.log(ex);
+            return {
+                status: 'error',
+                message: 'Falha ao obter os produtos mais vendidos. Por favor, tente novamente.'
+            }
+        }
+
+    }
+
     return Object.create({
         filtrarFaturamento
+        , maisVendidos
     })
 
 }

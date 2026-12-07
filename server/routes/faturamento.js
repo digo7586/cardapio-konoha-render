@@ -10,4 +10,10 @@ module.exports = (server) => {
         res.send(result);
     });
 
+    // produtos mais vendidos no período
+    server.post('/faturamento/mais-vendidos', Acesso.verificaTokenAcesso, async (req, res) => {
+        const result = await ct.controllers().maisVendidos(req);
+        res.send(result);
+    });
+
 }

@@ -60,8 +60,9 @@ cardapio.method = {
         app.method.get('/categoria',
             (response) => {
 
-                if (response.status == "error") {
+                if (response.status == "error" || !Array.isArray(response.data)) {
                     console.log(response.message)
+                    cardapio.method.exibirErroCardapio();
                     return;
                 }
 
@@ -70,8 +71,36 @@ cardapio.method = {
             },
             (error) => {
                 console.log('error', error)
+                cardapio.method.exibirErroCardapio();
             }, true
         )
+
+    },
+
+    // mostra a mensagem de erro quando o cardápio não carrega
+    // (ex.: banco fora do ar) — em vez de deixar a página vazia
+    exibirErroCardapio: () => {
+
+        app.method.loading(false);
+
+        // limpa e esconde as listas (senão o CSS :empty mostra os
+        // textos "Cardápio indisponível" / "Nenhum produto disponível"
+        // junto com a mensagem de erro)
+        const listaCategorias = document.querySelector("#listaCategorias");
+        if (listaCategorias) {
+            listaCategorias.innerHTML = '';
+            const secao = listaCategorias.closest('section');
+            if (secao) secao.classList.add('hidden');
+        }
+
+        const listaItens = document.querySelector("#listaItensCardapio");
+        if (listaItens) {
+            listaItens.innerHTML = '';
+            listaItens.classList.add('hidden');
+        }
+
+        const msg = document.querySelector("#msg-erro-cardapio");
+        if (msg) msg.classList.remove('hidden');
 
     },
 
@@ -150,8 +179,9 @@ cardapio.method = {
 
                 app.method.loading(false);
 
-                if (response.status == "error") {
+                if (response.status == "error" || !Array.isArray(response.data)) {
                     console.log(response.message)
+                    cardapio.method.exibirErroCardapio();
                     return;
                 }
 
@@ -161,6 +191,7 @@ cardapio.method = {
             (error) => {
                 console.log('error', error)
                 app.method.loading(false);
+                cardapio.method.exibirErroCardapio();
             }, true
         )
 
@@ -177,10 +208,14 @@ cardapio.method = {
             const precoNum = Number(e.valor);
             const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',') : '0,00';
 
-            // Limita descrição
-            let descCorta = typeof e.descricao === "string" && e.descricao.length > 50
-                ? e.descricao.slice(0, 59)+ "..."
-                : (e.descricao || "");
+            // Limita descrição (corta no fim da palavra, não no meio)
+            let descCorta = (e.descricao || "");
+            if (typeof e.descricao === "string" && e.descricao.length > 59) {
+                let corte = e.descricao.slice(0, 59);
+                const ultimoEspaco = corte.lastIndexOf(' ');
+                if (ultimoEspaco > 20) corte = corte.slice(0, ultimoEspaco);
+                descCorta = corte + "...";
+            }
 
             let temp = cardapio.templates.produto.replace(/\${idproduto}/g, e.idproduto)
                 .replace(/\${imagem}/g, _imagem)

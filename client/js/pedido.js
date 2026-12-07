@@ -357,7 +357,7 @@ console.log("total antes:", total, "taxa:", ORDER.taxaentrega); */
 
         // converte para URL
         let encode = encodeURI(texto);
-        let URL = `https://wa.me/5511962795416?text=${encode}`;
+        let URL = `https://wa.me/5519996042597?text=${encode}`;
 
         window.location.href = URL;
 

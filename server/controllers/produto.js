@@ -255,6 +255,39 @@ const controllers = () => {
 
     }
 
+    // Alterna a disponibilidade do produto (ativo 1 = no cardápio, 0 = esgotado)
+    const alternarDisponibilidade = async (req) => {
+
+        try {
+
+            var idproduto = Number(req.body.idproduto);
+            var ativo = Number(req.body.ativo);
+
+            if (!idproduto || idproduto <= 0 || (ativo !== 0 && ativo !== 1)) {
+                return {
+                    status: 'error',
+                    message: 'Dados inválidos para alterar a disponibilidade.'
+                }
+            }
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('atualizarDisponibilidadeProduto', 'produto');
+            await db.Query(ComandoSQL, { idproduto: idproduto, ativo: ativo });
+
+            return {
+                status: 'success',
+                message: ativo === 1 ? 'Produto disponível no cardápio.' : 'Produto marcado como esgotado.'
+            }
+
+        } catch (ex) {
+            console.log(ex);
+            return {
+                status: 'error',
+                message: 'Falha ao alterar a disponibilidade do produto.'
+            }
+        }
+
+    }
+
     return Object.create({
         listaCardapio
         , obterPorId
@@ -263,6 +296,7 @@ const controllers = () => {
         , ordenarProdutos
         , duplicarProduto
         , removerProduto
+        , alternarDisponibilidade
     })
 
 }

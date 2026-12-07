@@ -73,6 +73,13 @@ WHERE idopcionalitem = @idopcionalitem
 
 --END#removerOpcionalItem#
 
+--INIT#removerPorProdutoId#
+
+DELETE FROM produtoopcional
+WHERE idproduto = @idproduto
+
+--END#removerPorProdutoId#
+
 --INIT#obterValorPorId#
 
 SELECT

@@ -46,4 +46,10 @@ module.exports = (server) => {
         res.send(result);
     });
 
+    // marcar o produto como disponível / esgotado
+    server.post('/produto/disponibilidade', Acesso.verificaTokenAcesso, async (req, res) => {
+        const result = await ct.controllers().alternarDisponibilidade(req);
+        res.send(result);
+    });
+
 }

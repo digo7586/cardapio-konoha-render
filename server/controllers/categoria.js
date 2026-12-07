@@ -217,8 +217,13 @@ const controllers = () => {
             await db.Query(ComandoSQLCategoria, { idcategoria: idcategoria });
 
             // por fim, remove as imagens dos produtos da pasta
+            // e os vínculos de opcionais dos produtos removidos
 
             const promises = await produtos_categoria.map(async elem => {
+
+                // remove os opcionais vinculados ao produto
+                var ComandoSQLOpcionais = await readCommandSql.retornaStringSql('removerPorProdutoId', 'opcional');
+                await db.Query(ComandoSQLOpcionais, { idproduto: elem.idproduto });
 
                 // cria um objeto da mesma estrutura que o método espera
                 const requisicao = {

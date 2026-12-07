@@ -28,6 +28,9 @@ relatorio.event = {
         // Bloqueia os inputs de FILTROS por DATA (Histórico)
         relatorio.method.bloquearDatasFiltrosHistorico();
 
+        // Bloqueia os inputs de FILTROS por DATA (Mais Vendidos)
+        relatorio.method.bloquearDatasFiltrosMaisVendidos();
+
     }
 
 }
@@ -52,6 +55,11 @@ relatorio.method = {
             case 'historico':
                 relatorio.method.carregarDataAtualFiltroHistorico();
                 relatorio.method.filtrarHistorico();
+                break;
+
+            case 'mais-vendidos':
+                relatorio.method.carregarDataAtualFiltroMaisVendidos();
+                relatorio.method.filtrarMaisVendidos();
                 break;
 
             default:
@@ -532,6 +540,155 @@ relatorio.method = {
         )
 
     },
+
+    // ---------- MAIS VENDIDOS --------------
+
+    // bloquea o limite das datas pro filtro
+    bloquearDatasFiltrosMaisVendidos: () => {
+
+        // a data inicial poderá ser seleciona até 1 ANO atrás
+        var umAnoAtras = new Date(new Date().setFullYear(new Date().getFullYear() - 1));
+
+        let diaIni = umAnoAtras.getDate();
+        let mesIni = umAnoAtras.getMonth() + 1;
+        let anoIni = umAnoAtras.getFullYear();
+
+        if (diaIni < 10) diaIni = '0' + diaIni;
+        if (mesIni < 10) mesIni = '0' + mesIni;
+
+        // seta o input com a data minima de 1 ano atras
+        $("#txtDataInicioMaisVendidos").attr('min', `${anoIni}-${mesIni}-${diaIni}`);
+        $("#txtDataFimMaisVendidos").attr('min', `${anoIni}-${mesIni}-${diaIni}`);
+
+        // a data de seleção final pode ser somente até o último dia do mes atual
+        var lastDay = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
+
+        let diaFim = lastDay.getDate();
+        let mesFim = lastDay.getMonth() + 1;
+        let anoFim = lastDay.getFullYear();
+
+        if (diaFim < 10) diaFim = '0' + diaFim;
+        if (mesFim < 10) mesFim = '0' + mesFim;
+
+        // seta o input com a data máxima do último dia do mes atual
+        $("#txtDataInicioMaisVendidos").attr('max', `${anoFim}-${mesFim}-${diaFim}`);
+        $("#txtDataFimMaisVendidos").attr('max', `${anoFim}-${mesFim}-${diaFim}`);
+
+    },
+
+    // carrega a data atual para o filtro dos mais vendidos
+    carregarDataAtualFiltroMaisVendidos: () => {
+
+        // Carrega o MÊS atual no filtro
+        var date = new Date();
+        var firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
+        var lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+
+        let diaIni = firstDay.getDate();
+        let mesIni = firstDay.getMonth() + 1;
+        let anoIni = firstDay.getFullYear();
+
+        let diaFim = lastDay.getDate();
+        let mesFim = lastDay.getMonth() + 1;
+        let anoFim = lastDay.getFullYear();
+
+        if (diaIni < 10) diaIni = '0' + diaIni;
+        if (mesIni < 10) mesIni = '0' + mesIni;
+
+        if (diaFim < 10) diaFim = '0' + diaFim;
+        if (mesFim < 10) mesFim = '0' + mesFim;
+
+        $("#txtDataInicioMaisVendidos").val(`${anoIni}-${mesIni}-${diaIni}`);
+        $("#txtDataFimMaisVendidos").val(`${anoFim}-${mesFim}-${diaFim}`);
+        $("#ddlCategoriaMaisVendidos").val(0);
+
+    },
+
+    // filtra os produtos mais vendidos de acordo com o filtro
+    filtrarMaisVendidos: () => {
+
+        let datainicio = $("#txtDataInicioMaisVendidos").val();
+        let datafim = $("#txtDataFimMaisVendidos").val();
+        let categoria = $("#ddlCategoriaMaisVendidos").val();
+
+        if (datainicio == '') {
+            app.method.mensagem("Informe uma data de início válida, por favor.");
+            return;
+        }
+
+        if (datafim == '') {
+            app.method.mensagem("Informe uma data fim válida, por favor.");
+            return;
+        }
+
+        let dados = {
+            datainicio: datainicio,
+            datafim: datafim,
+            categoria: categoria
+        }
+
+        app.method.loading(true);
+
+        app.method.post('/faturamento/mais-vendidos', JSON.stringify(dados),
+            (response) => {
+                console.log(response)
+
+                app.method.loading(false);
+
+                if (response.status === 'error') {
+                    app.method.mensagem(response.message);
+                    return;
+                }
+
+                relatorio.method.listarMaisVendidos(response.data);
+
+            },
+            (error) => {
+                app.method.loading(false);
+                console.log('error', error)
+            }
+        )
+
+    },
+
+    // carrega a tabela de produtos mais vendidos
+    listarMaisVendidos: (list) => {
+
+        const container = $("#containerMaisVendidos");
+        container.html('');
+
+        if (!list || list.length === 0) {
+            container.append('<p class="mb-0">Nenhuma venda no período selecionado.</p>');
+            return;
+        }
+
+        let html = `<table class="table data-table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Produto</th>
+                    <th>Qtd.</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+        $.each(list, (i, e) => {
+            let total = `R$ ${(parseFloat(e.total || 0).toFixed(2)).toString().replace('.', ',')}`;
+            html += `<tr>
+                <td><b>${i + 1}º</b></td>
+                <td>${e.produto}</td>
+                <td>${e.quantidade}</td>
+                <td style="color: #179e40;">${total}</td>
+            </tr>`;
+        });
+
+        html += `</tbody></table>`;
+
+        container.append(html);
+
+    },
+
 
     // carrega a tabela de pedidos
     listarPedidos: (list) => {

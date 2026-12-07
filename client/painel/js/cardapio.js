@@ -251,6 +251,14 @@ cardapio.method = {
                 const precoNum = Number(e.valor);
 const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',') : '0,00';
 
+                // disponibilidade: ativo=1 aparece no cardápio; ativo=0 é "esgotado"
+                // (se o campo não vier do servidor, considera disponível)
+                const disponivel = (e.ativo === undefined || Number(e.ativo) === 1);
+                const seloEsgotado = disponivel ? '' : '<span class="selo-esgotado">Esgotado</span>';
+                const btnDisponivel = disponivel
+                    ? `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Marcar como esgotado" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i class="fas fa-eye-slash"></i></a>`
+                    : `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Disponibilizar" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i class="fas fa-eye"></i></a>`;
+
                             let temp = cardapio.template.produto
                             .replace(/\${id}/g, e.idproduto)
                             .replace(/\${imagem}/g, imagem)
@@ -260,6 +268,9 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
                             .replace(/\${idcategoria}/g, idcategoria)
                             .replace(/\${btnEditar}/g, btnEditar)
                             .replace(/\${btnRemover}/g, btnRemover)
+                            .replace(/\${classeEsgotado}/g, disponivel ? '' : ' produto-esgotado')
+                            .replace(/\${selo}/g, seloEsgotado)
+                            .replace(/\${disponivel}/g, btnDisponivel)
                             .replace(/\${opcionais}/g, e.opcionais > 0 ? `<span class="badge-adicionais">${e.opcionais}</span>` : '');
 
                 document.querySelector("#listaProdutos-" + idcategoria).innerHTML += temp;
@@ -718,6 +729,52 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
 
                 // força o método de obter os produtos da categoria aberta
                 cardapio.method.obterProdutosCategoria(CATEGORIA_ID, true);
+
+            },
+            (error) => {
+                app.method.loading(false);
+                console.log('error', error)
+            }
+        )
+
+    },
+
+    // marca o produto como disponível (ativo=1) ou esgotado (ativo=0)
+    alternarDisponivelProduto: (idcategoria, idproduto) => {
+
+        // obtem o produto da lista global
+        let produto = PRODUTOS[idcategoria].filter((e) => { return e.idproduto == idproduto });
+
+        if (produto.length <= 0) {
+            return;
+        }
+
+        // se o campo ativo não vier do servidor, considera disponível
+        let disponivel = (produto[0].ativo === undefined || Number(produto[0].ativo) === 1);
+        let novoAtivo = disponivel ? 0 : 1;
+
+        var dados = {
+            idproduto: idproduto,
+            ativo: novoAtivo
+        }
+
+        app.method.loading(true);
+
+        app.method.post('/produto/disponibilidade', JSON.stringify(dados),
+            (response) => {
+                console.log(response)
+
+                app.method.loading(false);
+
+                if (response.status === 'error') {
+                    app.method.mensagem(response.message);
+                    return;
+                }
+
+                app.method.mensagem(response.message, 'green');
+
+                // força o método de obter os produtos da categoria aberta
+                cardapio.method.obterProdutosCategoria(idcategoria, true);
 
             },
             (error) => {
@@ -1424,7 +1481,7 @@ cardapio.template = {
   `,
 
   produto: `
-    <div class="card mt-3 pl-0" data-idproduto="\${id}">
+    <div class="card mt-3 pl-0\${classeEsgotado}" data-idproduto="\${id}">
       <div class="d-flex">
         <div class="drag-icon-produto">
           <i class="fas fa-ellipsis-v"></i>
@@ -1439,11 +1496,12 @@ cardapio.template = {
           </a>
         </div>
         <div class="infos-produto">
-          <p class="name"><b>\${nome}</b></p>
+          <p class="name"><b>\${nome}</b> \${selo}</p>
           <p class="description">\${descricao}</p>
           <p class="price"><b>R$ \${preco}</b></p>
         </div>
         <div class="actions">
+          \${disponivel}
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Opcionais" onclick="cardapio.method.abrirModalOpcionaisProduto('\${idcategoria}', '\${id}')">
             \${opcionais}
             <i class="fas fa-layer-group"></i>

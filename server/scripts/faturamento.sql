@@ -16,3 +16,26 @@ ORDER BY
 	filtro ASC
     
 --END#filtrarFaturamento#
+
+--INIT#maisVendidos#
+
+SELECT
+    pi.idproduto
+    , p.nome AS produto
+    , SUM(pi.quantidade) AS quantidade
+    , SUM(pi.quantidade * p.valor) AS total
+FROM
+    pedidoitem AS pi
+    JOIN pedido AS pe ON pe.idpedido = pi.idpedido
+    JOIN produto AS p ON p.idproduto = pi.idproduto
+WHERE
+    pe.idpedidostatus = 5
+    AND pe.datafinalizado BETWEEN @datainicio AND @datafim
+    @filtroCategoria
+GROUP BY
+    pi.idproduto, p.nome
+ORDER BY
+    quantidade DESC, total DESC
+LIMIT 10
+
+--END#maisVendidos#

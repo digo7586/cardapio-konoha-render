@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel - Pizzaria Tech</title>
+    <title>Painel - Pizzaria Konoha</title>
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
@@ -97,6 +97,9 @@
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content" id="tab-historico" onclick="relatorio.method.openTab('historico')">
                                     <i class="fas fa-receipt"></i> Histórico de Pedidos
+                                </a>
+                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-mais-vendidos" onclick="relatorio.method.openTab('mais-vendidos')">
+                                    <i class="fas fa-trophy"></i> Mais Vendidos
                                 </a>
                             </div>
 
@@ -239,6 +242,57 @@
                                            
                                         </tfoot>
                                     </table>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12 mt-5 mb-5 tab-item hidden" id="mais-vendidos">
+
+                            <p class="title-categoria mb-0 mb-4">
+                                <b>Os produtos mais vendidos no período.</b>
+                            </p>
+
+                            <div class="row">
+
+                                <div class="col-3">
+                                    <div class="form-group">
+                                        <p class="title-categoria mb-0"><b>Data início:</b></p>
+                                        <input id="txtDataInicioMaisVendidos" type="date" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="col-3">
+                                    <div class="form-group">
+                                        <p class="title-categoria mb-0"><b>Data fim:</b></p>
+                                        <input id="txtDataFimMaisVendidos" type="date" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="col-3">
+                                    <div class="form-group">
+                                        <p class="title-categoria mb-0"><b>Categoria:</b></p>
+                                        <select id="ddlCategoriaMaisVendidos" class="form-control">
+                                            <option value="0">Todas</option>
+                                            <option value="1">Delivery</option>
+                                            <option value="2">Retirada</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-3">
+                                    <a href="#!" class="btn btn-yellow btn-sm mt-4" onclick="relatorio.method.filtrarMaisVendidos()">
+                                        <i class="fas fa-search"></i>&nbsp; Filtrar Dados
+                                    </a>
+                                </div>
+
+                            </div>
+
+                            <div class="card card-table mt-5">
+
+                                <div class="table-responsive" id="containerMaisVendidos">
+                                    <p class="mb-0">Selecione o período e toque em Filtrar Dados.</p>
                                 </div>
 
                             </div>

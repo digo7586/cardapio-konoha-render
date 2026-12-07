@@ -6,6 +6,7 @@ FROM
 	produto
 WHERE
    apagado = 0
+   AND ativo = 1
 ORDER BY
 	-ordem DESC, idproduto ASC
 
@@ -40,6 +41,7 @@ SELECT
     , p.valor
     , p.imagem
     , p.ordem
+    , p.ativo
 	, COUNT(op.idopcional) AS opcionais 
 FROM 
 	produto AS p
@@ -47,7 +49,7 @@ FROM
     LEFT JOIN opcional AS op ON op.idopcional = po.idopcional
 WHERE
     p.idcategoria = @idcategoria
-    AND p.ativo = 1 AND p.apagado = 0
+    AND p.apagado = 0
 
 GROUP BY
 	p.idproduto
@@ -60,9 +62,9 @@ ORDER BY
 
 INSERT INTO
     produto
-(idcategoria, nome, descricao, valor, imagem, ordem)
+(idcategoria, nome, descricao, valor, imagem, ordem, ativo)
 VALUES
-(@idcategoria, @nome, @descricao, @valor, @imagem, @ordem)
+(@idcategoria, @nome, @descricao, @valor, @imagem, @ordem, 1)
 
 
 --END#adicionarProduto#
@@ -102,7 +104,7 @@ WHERE
 UPDATE
 	produto
 SET
-	ativo = 1
+	apagado = 1
 WHERE
 	idcategoria = @idcategoria
 
@@ -132,6 +134,17 @@ WHERE
 	idproduto = @idproduto
 
 --END#atualizarProduto#
+
+--INIT#atualizarDisponibilidadeProduto#
+
+UPDATE
+	produto
+SET
+	ativo = @ativo
+WHERE
+	idproduto = @idproduto
+
+--END#atualizarDisponibilidadeProduto#
 
 
 --INIT#adicionarImagemProduto#
