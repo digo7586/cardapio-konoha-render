@@ -72,12 +72,22 @@ function criarTransportador() {
     if (!emailConfigurado()) {
         return null;
     }
+    // Porta 465 com TLS implícito (secure: true): a porta 587 (STARTTLS)
+    // deu "Connection timeout" a partir do Render em 07/12/2026 — a conexão
+    // nem chegava ao Gmail. Timeouts curtos para a resposta não ficar
+    // ~2 minutos pendurada quando o envio falha: o erro é registrado no log
+    // e a resposta genérica volta rápido para o usuário.
     return nodemailer.createTransport({
-        service: 'gmail',
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
         auth: {
             user: process.env.GMAIL_USER,
             pass: process.env.GMAIL_APP_PASSWORD
-        }
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 20000
     });
 }
 

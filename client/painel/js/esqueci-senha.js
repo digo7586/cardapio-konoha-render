@@ -57,7 +57,9 @@ esqueciSenha.method = {
                 }
 
                 if (response.status == "success") {
-                    app.method.mensagem(response.message, 'green', 6000);
+                    // Mensagem verde, igual à vermelha de erro, mas de sucesso.
+                    // Fica 10s na tela para dar tempo de ler.
+                    app.method.mensagem(response.message, 'green', 10000);
                     document.querySelector("#txtEmailRecuperacao").value = '';
                 }
 
