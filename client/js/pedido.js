@@ -7,6 +7,11 @@ var pedido = {};
 
 var ORDER = null;
 
+// FIX 2026-12-07: o loader só aparece na primeira carga do pedido.
+// Antes, obterUltimoPedido() chamava loading(true) a cada poll de 3s,
+// então a tela de loading cobria a página de acompanhamento sem parar.
+var PEDIDO_PRIMEIRA_CARGA = true;
+
 var MODAL_DETALHES = new bootstrap.Modal(document.getElementById('modalDetalhes'));
 
 pedido.event = {
@@ -58,12 +63,13 @@ pedido.method = {
                 app.method.gravarValorSessao(JSON.stringify(order), 'order');
             }
 
-            app.method.loading(true);
+            if (PEDIDO_PRIMEIRA_CARGA) app.method.loading(true);
 
             app.method.get('/pedido/' + order.order + '?telefone=' + encodeURIComponent(telefone),
                 (response) => {
 
                     console.log(response)
+                    PEDIDO_PRIMEIRA_CARGA = false;
                     app.method.loading(false);
 
                     if (response.status == "error") {
@@ -97,6 +103,7 @@ pedido.method = {
                 },
                 (error) => {
                     console.log('error', error)
+                    PEDIDO_PRIMEIRA_CARGA = false;
                     app.method.loading(false);
                 }, true
             )

@@ -83,7 +83,7 @@
                 <p class="title-categoria mb-0"><b>Escolha uma opção</b></p>
                 <span class="sub-title-categoria">Como quer receber o pedido?</span>
 
-                <div class="card card-opcionais mt-2 hidden" id="containerTipoEntrega">
+                <div class="card card-opcionais mt-2 hidden" id="containerTipoEntrega" onclick="carrinho.method.selecionarTipo('entrega', event)">
                     <div class="infos-produto-opcional">
                         <p class="name mb-0"><b id="lblTipoEntregaTempo">Entrega</b></p>
                     </div>
@@ -95,7 +95,7 @@
                     </div>
                 </div>
 
-                <div class="card card-opcionais mt-2 hidden" id="containerTipoRetirada">
+                <div class="card card-opcionais mt-2 hidden" id="containerTipoRetirada" onclick="carrinho.method.selecionarTipo('retirada', event)">
                     <div class="infos-produto-opcional">
                         <p class="name mb-0"><b id="lblTipoRetiradaTempo">Retirada</b></p>
                     </div>

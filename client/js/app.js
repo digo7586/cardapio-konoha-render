@@ -297,7 +297,13 @@ app.method = {
 
     validarEmpresaAberta: (home = false) => {
 
-    app.method.loading(true);
+    // FIX 2026-12-07: esta verificação roda em segundo plano e NÃO segura
+    // mais a tela de loading. Ela só atualiza o selo Aberto/Fechado e o
+    // menu inferior quando responde. Antes, o loader ficava na tela até o
+    // /api/horario responder — e essa chamada vai ao banco, então com o
+    // banco acordando a tela de loading durava segundos mesmo com o
+    // cardápio já carregado. O loader agora é controlado só pela carga
+    // dos dados de cada página (ex.: /categoria + /produto no index).
 
     // ✅ MUDANÇA 1: Troca /empresa/open por /api/horario
     // ✅ MUDANÇA 2: Remove o parâmetro "true" (não precisa autenticação)
@@ -311,8 +317,6 @@ app.method = {
 
         xhr.onreadystatechange = function () {
             if (this.readyState == 4) {
-                app.method.loading(false);
-
                 if (this.status == 200) {
                     const response = JSON.parse(xhr.responseText);
 
@@ -362,7 +366,6 @@ app.method = {
 
     } catch (ex) {
         console.error('Erro ao verificar horário:', ex);
-        app.method.loading(false);
     }
 
 },

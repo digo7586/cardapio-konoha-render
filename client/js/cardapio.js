@@ -5,12 +5,24 @@ document.addEventListener("DOMContentLoaded", function(event) {
 
 var cardapio = {};
 
+// FIX 2026-12-07: /produto é buscado em paralelo com /categoria. Os
+// produtos só são renderizados depois que os cabeçalhos das categorias
+// existem no DOM, então a resposta fica guardada aqui até lá.
+var PRODUTOS_PENDENTES = null;
+var CATEGORIAS_PRONTAS = false;
+
 cardapio.event = {
 
     init: () => {
 
+        // mostra o loader já no início (antes, ele só aparecia quando o
+        // /produto começava, depois do /categoria — e a tela ficava com
+        // os textos de lista vazia piscando no meio tempo)
+        app.method.loading(true);
+
         cardapio.method.obterDadosEmpresa();
         cardapio.method.obterCategorias();
+        cardapio.method.obterProdutos();
         cardapio.method.obterItensCarrinho();
 
     }
@@ -107,6 +119,12 @@ cardapio.method = {
     // carrega as categorias na tela
     carregarCategorias: (list) => {
 
+        if (list.length == 0) {
+            // sem categorias não há onde renderizar os produtos
+            app.method.loading(false);
+            return;
+        }
+
         if (list.length > 0) {
 
             // limpa o menu das categorias
@@ -138,9 +156,18 @@ cardapio.method = {
                 // adiciona a categoria no cardápio
                 document.querySelector("#listaItensCardapio").innerHTML += tempHeaderCategoria;
 
-                // No último item, obtem os produtos
+                // No último item, os produtos já podem ser renderizados
+                // (a busca de /produto roda em paralelo desde o init)
                 if (list.length == (i + 1)) {
-                    cardapio.method.obterProdutos();
+                    CATEGORIAS_PRONTAS = true;
+
+                    // se os produtos já chegaram, renderiza agora
+                    if (PRODUTOS_PENDENTES) {
+                        const pendentes = PRODUTOS_PENDENTES;
+                        PRODUTOS_PENDENTES = null;
+                        cardapio.method.carregarProdutos(pendentes);
+                        app.method.loading(false);
+                    }
 
                     // inicia a validação do scroll para setar a categoria ativa
                     document.addEventListener("scroll", (event) => {
@@ -169,15 +196,12 @@ cardapio.method = {
 
     },
 
-    // obtem a lista de produtos
+    // obtem a lista de produtos (roda em paralelo com /categoria desde o
+    // init; a renderização espera os cabeçalhos das categorias existirem)
     obterProdutos: () => {
-
-        app.method.loading(true);
 
         app.method.get('/produto',
             (response) => {
-
-                app.method.loading(false);
 
                 if (response.status == "error" || !Array.isArray(response.data)) {
                     console.log(response.message)
@@ -185,12 +209,19 @@ cardapio.method = {
                     return;
                 }
 
+                // categorias ainda não renderizadas: guarda e renderiza
+                // quando os cabeçalhos existirem
+                if (!CATEGORIAS_PRONTAS) {
+                    PRODUTOS_PENDENTES = response.data;
+                    return;
+                }
+
                 cardapio.method.carregarProdutos(response.data)
+                app.method.loading(false);
 
             },
             (error) => {
                 console.log('error', error)
-                app.method.loading(false);
                 cardapio.method.exibirErroCardapio();
             }, true
         )

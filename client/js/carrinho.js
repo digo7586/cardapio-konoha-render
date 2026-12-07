@@ -306,6 +306,25 @@ carrinho.method = {
 
     },
 
+    // clique na linha inteira do tipo de entrega/retirada (a linha toda
+    // é clicável — antes só o círculo alternava a opção, e o clique no
+    // texto não fazia nada). O clique no círculo (label) já alterna o
+    // checkbox sozinho, então nesse caso não faz nada para não alternar
+    // duas vezes.
+    selecionarTipo: (tipo, event) => {
+
+        if (event && event.target && event.target.closest('label')) return;
+
+        let chk = document.querySelector(tipo == 'retirada' ? '#chkRetirada' : '#chkEntrega');
+        if (!chk) return;
+
+        chk.checked = !chk.checked;
+
+        if (tipo == 'retirada') carrinho.method.changeTipoRetirada();
+        else carrinho.method.changeTipoEntrega();
+
+    },
+
     // botão de tipo entrega clicado
     changeTipoEntrega: () => {
 

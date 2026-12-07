@@ -1149,3 +1149,9 @@ header .card .container-img {
 .cardapio-erro p {
     color: var(--color-text);
 }
+
+/* FIX 2026-12-07: a linha inteira de Entrega/Retirada é clicável */
+#containerTipoEntrega,
+#containerTipoRetirada {
+    cursor: pointer;
+}
