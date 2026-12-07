@@ -36,8 +36,14 @@ function hashToken(token) {
     return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+// O envio usa a API do Gmail via OAuth2 (HTTPS), e NÃO o SMTP: o Render
+// bloqueia as portas SMTP (587 e 465 deram "Connection timeout" em 07/12/2026).
+// O nodemailer renova o access token sozinho usando o refresh token.
+// Variáveis: GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN.
+// A senha de app (GMAIL_APP_PASSWORD) não é mais usada.
 function emailConfigurado() {
-    return !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+    return !!(process.env.GMAIL_USER && process.env.GMAIL_CLIENT_ID
+        && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN);
 }
 
 // INSERT/UPDATE devolvem OkPacket (objeto com affectedRows); SELECT devolve
@@ -72,22 +78,17 @@ function criarTransportador() {
     if (!emailConfigurado()) {
         return null;
     }
-    // Porta 465 com TLS implícito (secure: true): a porta 587 (STARTTLS)
-    // deu "Connection timeout" a partir do Render em 07/12/2026 — a conexão
-    // nem chegava ao Gmail. Timeouts curtos para a resposta não ficar
-    // ~2 minutos pendurada quando o envio falha: o erro é registrado no log
-    // e a resposta genérica volta rápido para o usuário.
+    // OAuth2: o nodemailer busca o access token em oauth2.googleapis.com
+    // (HTTPS, liberado no Render) e o renova sozinho com o refresh token.
     return nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
+        service: 'gmail',
         auth: {
+            type: 'OAuth2',
             user: process.env.GMAIL_USER,
-            pass: process.env.GMAIL_APP_PASSWORD
-        },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 20000
+            clientId: process.env.GMAIL_CLIENT_ID,
+            clientSecret: process.env.GMAIL_CLIENT_SECRET,
+            refreshToken: process.env.GMAIL_REFRESH_TOKEN
+        }
     });
 }
 
