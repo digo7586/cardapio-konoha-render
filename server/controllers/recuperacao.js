@@ -40,6 +40,17 @@ function emailConfigurado() {
     return !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 }
 
+// INSERT/UPDATE devolvem OkPacket (objeto com affectedRows); SELECT devolve
+// array de linhas; erro vira objeto Error (devolvido por db.Query).
+// Um INSERT bem-sucedido NÃO é array — testar Array.isArray aqui diria
+// que ele falhou, e o e-mail nunca seria enviado.
+function escritaOk(resultado) {
+    if (!resultado || typeof resultado !== 'object') return false;
+    if (resultado instanceof Error) return false;
+    if (Array.isArray(resultado)) return true;
+    return typeof resultado.affectedRows === 'number' && resultado.affectedRows >= 1;
+}
+
 // URL pública do app, para montar o link do e-mail. Prefere a variável
 // URL (já usada no config do app); sem ela, usa o host da requisição.
 function baseUrl(req) {
@@ -139,8 +150,9 @@ const controllers = () => {
 
             // Se o INSERT falhou (ex.: tabela ainda não criada), não envia
             // o e-mail: o link seria inútil, pois o token não foi gravado.
-            if (!Array.isArray(inserido)) {
-                console.log('recuperar-senha: não foi possível gravar o token');
+            // (INSERT devolve OkPacket, não array — ver escritaOk.)
+            if (!escritaOk(inserido)) {
+                console.log('recuperar-senha: não foi possível gravar o token', inserido && inserido.code);
                 return {
                     status: 'error',
                     message: 'Não foi possível processar o pedido. Tente novamente mais tarde.'
@@ -203,7 +215,8 @@ const controllers = () => {
             var novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
             var ComandoSenha = await readCommandSql.retornaStringSql('atualizarSenha', 'empresa');
             var resultado = await db.Query(ComandoSenha, { senha: novoHash, idempresa: registro.idempresa });
-            if (!Array.isArray(resultado)) {
+            // UPDATE também devolve OkPacket, não array — ver escritaOk.
+            if (!escritaOk(resultado)) {
                 return {
                     status: 'error',
                     message: 'Não foi possível alterar a senha. Solicite uma nova redefinição de senha.'
