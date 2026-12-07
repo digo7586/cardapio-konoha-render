@@ -227,6 +227,7 @@ p.total-pedido {
 .card-pedido {
     box-shadow: 1px 0px 15px 3px rgba(0, 0, 0, 0.1) !important;
     border-radius: 0px;
+    height: 100%;
 }
 
 .card-pedido:before {
@@ -268,7 +269,8 @@ p.total-pedido {
 }
 
 .card-pedido-body {
-    height: 120px;
+    min-height: 120px;
+    height: auto;
 }
 
 /* MODAL DETALHES*/
@@ -1186,6 +1188,29 @@ body.menu-aberto {
     }
     .lista-pedidos .card-pedido-body {
         min-height: 0;
+    }
+
+    /* --- Abas em uma só linha com rolagem lateral (não empilham) --- */
+    .menus-pedido,
+    .menus-config {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .menus-pedido a,
+    .menus-config a {
+        flex: 0 0 auto;
+    }
+
+    /* --- Modal de detalhes: linhas e botões quebram sem apertar --- */
+    #modalDetalhes .container-dados-pedido .d-flex {
+        flex-wrap: wrap;
+        gap: 2px 12px;
+    }
+    #modalDetalhes .footer-btn {
+        flex-wrap: wrap;
+        gap: 8px;
     }
 
     .footer-btn .btn-red {
