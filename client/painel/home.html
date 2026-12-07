@@ -27,9 +27,9 @@
             </div>
 
             <div class="menus">
-                <!-- <a href="./home.html" class="menu-item active">
+                <a href="./home.html" class="menu-item active">
                     <i class="fas fa-home"></i> Início
-                </a> -->
+                </a>
                 <a href="./pedidos.html" class="menu-item">
                     <i class="fas fa-utensils"></i> Pedidos
                 </a>
@@ -84,11 +84,108 @@
                 <div class="container">
                     <div class="row">
                         <div class="col-12">
-                            
-                            <div class="">
 
+                            <div class="home-hero">
+                                <div class="home-hero-icone">
+                                    <i class="fas fa-pizza-slice"></i>
+                                </div>
+                                <div class="home-hero-texto">
+                                    <h2>Resumo da loja</h2>
+                                    <p>Acompanhe os pedidos e o faturamento de hoje, e cuide do seu cardápio por aqui.</p>
+                                </div>
                             </div>
 
+                        </div>
+                    </div>
+
+                    <div class="row home-stats mt-4">
+                        <div class="col-3">
+                            <div class="card card-address stat-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="text mb-0">Pedidos hoje</p>
+                                    <p class="value-card mb-0"><b id="lblPedidosHoje">-</b></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-3">
+                            <div class="card card-address stat-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-dollar-sign"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="text mb-0">Faturamento hoje</p>
+                                    <p class="value-card mb-0"><b id="lblFaturamentoHoje">-</b></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-3">
+                            <div class="card card-address stat-card">
+                                <div class="img-icon-details">
+                                    <i class="far fa-clock"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="text mb-0">Pendentes agora</p>
+                                    <p class="value-card mb-0"><b id="lblPendentesHoje">-</b></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-3">
+                            <div class="card card-address stat-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-receipt"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="text mb-0">Ticket médio</p>
+                                    <p class="value-card mb-0"><b id="lblTicketMedioHoje">-</b></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row home-acoes mt-4">
+                        <div class="col-4">
+                            <a href="./pedidos.html" class="card card-address acao-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="name mb-0"><b>Ver pedidos</b></p>
+                                    <span class="text">Acompanhe e atualize o status dos pedidos.</span>
+                                </div>
+                                <i class="fas fa-chevron-right acao-seta"></i>
+                            </a>
+                        </div>
+
+                        <div class="col-4">
+                            <a href="./cardapio.html" class="card card-address acao-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-book-open"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="name mb-0"><b>Editar cardápio</b></p>
+                                    <span class="text">Categorias, produtos e preços da loja.</span>
+                                </div>
+                                <i class="fas fa-chevron-right acao-seta"></i>
+                            </a>
+                        </div>
+
+                        <div class="col-4">
+                            <a href="./configuracoes.html" class="card card-address acao-card">
+                                <div class="img-icon-details">
+                                    <i class="fas fa-cog"></i>
+                                </div>
+                                <div class="infos">
+                                    <p class="name mb-0"><b>Configurações</b></p>
+                                    <span class="text">Delivery, taxas de entrega e pagamento.</span>
+                                </div>
+                                <i class="fas fa-chevron-right acao-seta"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
