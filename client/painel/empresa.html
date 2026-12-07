@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel - Pizzaria Tech</title>>
+    <title>Painel - Pizzaria Tech</title>
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
@@ -54,12 +54,17 @@
            
         </div>
 
+        <div class="menu-backdrop" onclick="app.method.fecharMenuMobile()"></div>
+
         <div class="conteudo">
             
             <section class="menu-top">
                 <div class="container">
                     <div class="row">
                         <div class="col-12 d-flex align-items-center mt-4">
+                            <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
+                                <i class="fas fa-bars"></i>
+                            </button>
             
                             <h1 class="title-page"><b><i class="fas fa-building"></i>&nbsp; Configurações da Empresa</b></h1>
                            <!--  <!-- Toggle para abrir/fechar loja AQUI 

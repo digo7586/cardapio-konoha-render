@@ -190,6 +190,24 @@ app.method = {
         window.location.href = '/painel/login.html';
     },
 
+    // menu lateral no celular/tablet: abre e fecha a gaveta
+    alternarMenuMobile: () => {
+        var menu = document.querySelector('.menu-left');
+        var fundo = document.querySelector('.menu-backdrop');
+        if (menu) menu.classList.toggle('aberto');
+        if (fundo) fundo.classList.toggle('ativo');
+        document.body.classList.toggle('menu-aberto');
+    },
+
+    // fecha a gaveta do menu (fundo escuro)
+    fecharMenuMobile: () => {
+        var menu = document.querySelector('.menu-left');
+        var fundo = document.querySelector('.menu-backdrop');
+        if (menu) menu.classList.remove('aberto');
+        if (fundo) fundo.classList.remove('ativo');
+        document.body.classList.remove('menu-aberto');
+    },
+
     // método genérico para mensagens
     mensagem: (texto, cor = 'red', tempo = 3500) => {
 

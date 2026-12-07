@@ -907,3 +907,223 @@ p#lblNenhumFaturamento {
 .valor-normal {
     color: #179e40;
 }
+
+/* ============================================================
+   RESPONSIVO — celular e tablet
+   O painel foi feito só para computador: o menu lateral fixo de
+   250px comia a tela no celular e o conteúdo ficava espremido.
+   Até 991px o menu vira gaveta (abre com o botão ☰ no topo) e
+   as colunas fixas empilham. No computador (992px ou mais) não
+   muda nada.
+   ============================================================ */
+
+/* Botão do menu e fundo da gaveta: escondidos no computador. */
+.btn-menu-mobile {
+    display: none;
+}
+.menu-backdrop {
+    display: none;
+}
+body.menu-aberto {
+    overflow: hidden;
+}
+
+@media (max-width: 991.98px) {
+
+    /* --- Menu lateral vira gaveta --- */
+    .menu-left {
+        transform: translateX(-115%);
+        transition: transform 0.3s ease;
+        z-index: 1050;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.25);
+    }
+    .menu-left.aberto {
+        transform: translateX(0);
+    }
+    .menu-backdrop {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1040;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+    .menu-backdrop.ativo {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .btn-menu-mobile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        margin-right: 10px;
+        border: none;
+        border-radius: 12px;
+        background: var(--color-secondary);
+        color: var(--color-black);
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    /* --- Conteúdo usa a tela toda --- */
+    .conteudo {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+    .conteudo-inner {
+        margin-top: 25px;
+    }
+
+    /* --- Topo: permite quebrar linha --- */
+    .menu-top .col-12 {
+        flex-wrap: wrap;
+    }
+    h1.title-page {
+        font-size: 18px;
+    }
+    .container-dados {
+        margin-right: 10px;
+    }
+
+    /* --- Login com menos respiro nas bordas --- */
+    .card-login {
+        padding: 30px 22px;
+    }
+
+    /* --- Grade: colunas fixas empilham --- */
+    .conteudo .row > .col-2,
+    .conteudo .row > .col-3,
+    .conteudo .row > .col-4,
+    .conteudo .row > .col-6,
+    .conteudo .row > .col-8,
+    .conteudo .row > .col-9 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    /* --- Abas (pedidos, configurações, empresa) quebram em linhas --- */
+    .menus-pedido,
+    .menus-config {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .menus-pedido a,
+    .menus-config a {
+        margin-right: 0;
+    }
+
+    /* --- Cartão de pedido: altura livre, sem cortar o texto --- */
+    .card-pedido-body {
+        height: auto;
+        min-height: 80px;
+    }
+
+    /* --- Configurações: cartões quebram linha --- */
+    .conteudo .card-address {
+        flex-wrap: wrap;
+    }
+    .conteudo .card-address .tempo {
+        flex: 0 0 100%;
+        margin-top: 15px;
+    }
+    .tempo {
+        flex-wrap: wrap;
+    }
+    .tempo .form-group {
+        flex: 1 1 45%;
+        min-width: 140px;
+        margin-right: 0;
+    }
+    .container-group.inline {
+        flex-wrap: wrap;
+    }
+    .group-select {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+    .form-sm {
+        width: 100%;
+    }
+
+    /* --- Empresa: logo em cima, formulário embaixo --- */
+    #sobre > .d-flex {
+        flex-direction: column;
+        align-items: center;
+    }
+    #sobre .detalhes-empresa {
+        width: 100%;
+        margin-top: 20px;
+    }
+
+    /* --- Relatório: paginação da tabela sem sobrepor o texto --- */
+    div.dataTables_wrapper div.dataTables_paginate {
+        position: static;
+        margin-top: 15px;
+        text-align: center;
+    }
+    div.dataTables_wrapper div.dataTables_info {
+        margin-top: 15px;
+        text-align: center;
+    }
+
+    /* --- Modais: colunas empilham --- */
+    #modalCategoria .row > .col-3,
+    #modalCategoria .row > .col-9 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    #modalOpcionaisProduto .linha > .col-8 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    #modalOpcionaisProduto .linha > .col-3 {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+    #modalOpcionaisProduto .linha > .col-1 {
+        flex: 0 0 auto;
+        max-width: none;
+    }
+
+    /* --- Upload: menos respiro --- */
+    .upload #drop-area {
+        padding: 30px 15px;
+    }
+}
+
+/* Tablet: 2 cartões de pedido por linha. */
+@media (max-width: 991.98px) and (min-width: 576px) {
+    .conteudo .lista-pedidos > .col-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+/* Celular: 1 cartão de pedido por linha, topo enxuto. */
+@media (max-width: 575.98px) {
+    .conteudo .lista-pedidos > .col-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    .email-empresa {
+        display: none;
+    }
+    .container-right p {
+        font-size: 14px;
+    }
+    .footer-btn .btn-red {
+        width: 100%;
+    }
+    .modal-form .modal-body {
+        padding: 15px;
+    }
+}
