@@ -43,9 +43,24 @@ pedido.method = {
             document.querySelector('#containerNenhumPedido').classList.add('hidden');
             document.querySelector('#containerAcompanhamento').classList.remove('hidden');
 
+            // Para acompanhar o pedido é preciso informar o telefone usado
+            // no pedido — o servidor só devolve o pedido se o telefone
+            // conferir. Normalmente ele já está salvo junto com o pedido;
+            // se não estiver, pede ao cliente antes de consultar.
+            let telefone = order.telefonecliente;
+            if (!telefone) {
+                telefone = prompt('Informe o telefone usado no pedido para acompanhar:');
+                if (!telefone) {
+                    app.method.loading(false);
+                    return;
+                }
+                order.telefonecliente = telefone;
+                app.method.gravarValorSessao(JSON.stringify(order), 'order');
+            }
+
             app.method.loading(true);
 
-            app.method.get('/pedido/' + order.order,
+            app.method.get('/pedido/' + order.order + '?telefone=' + encodeURIComponent(telefone),
                 (response) => {
 
                     console.log(response)

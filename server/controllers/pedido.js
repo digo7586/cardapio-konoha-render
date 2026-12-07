@@ -3,10 +3,19 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const UsuarioTokenAcesso = require('../common/protecaoAcesso');
+const Acesso = new UsuarioTokenAcesso();
 
-// Chave da APIKEY - https://www.geoapify.com/
-/* const key = '1c4f6098b8144c3aa91d9055eeb4917b'; */
-const key = '2d63bfe3670244e7b83320a10349a397';
+// Chave da API Geoapify — NUNCA escreva a chave no código.
+// Defina a variável de ambiente GEOAPIFY_KEY no Render e no Railway.
+const key = process.env.GEOAPIFY_KEY;
+
+if (!key) {
+    throw new Error(
+        'GEOAPIFY_KEY não definida: configure a variável de ambiente GEOAPIFY_KEY ' +
+        'com a chave da API Geoapify antes de iniciar o aplicativo.'
+    );
+}
 
 const controllers = () => {
 
@@ -168,42 +177,89 @@ const controllers = () => {
 
             var pedido = req.body;
 
+            if (!pedido.cart || !Array.isArray(pedido.cart) || pedido.cart.length === 0) {
+                return {
+                    status: 'error',
+                    message: 'Carrinho vazio. Adicione itens antes de finalizar o pedido.'
+                };
+            }
+
             var idtipoentrega = pedido.entrega ? 1 : 2;
+
+            // Os preços NUNCA vêm do cliente: cada produto e cada opcional
+            // tem o preço buscado no banco, e só entram no pedido produtos
+            // ativos (e opcionais não apagados). Os valores enviados pelo
+            // navegador (e.valor, e.valoropcional, pedido.taxaentrega)
+            // são ignorados — só IDs e quantidades são usados.
+            var ComandoSQLPrecoProduto = await readCommandSql.retornaStringSql('obterPrecoPorId', 'produto');
+            var ComandoSQLPrecoOpcional = await readCommandSql.retornaStringSql('obterValorPorId', 'opcional');
 
             var total = 0;
 
-            // calcula o total do carrinho
-            if (pedido.cart.length > 0) {
-
-                pedido.cart.forEach((e, i) => {
-
-                    let subTotal = 0;
-
-                    if (e.opcionais.length > 0) {
-                        for (let index = 0; index < e.opcionais.length; index++) {
-                            let element = e.opcionais[index];
-                            subTotal += element.valoropcional * e.quantidade;
-                        }
-                    }
-
-                    subTotal += (e.quantidade * e.valor);
-                    total += subTotal;
-
-                });
-
-                // valida se tem taxa 
-                if (pedido.taxaentrega > 0) {
-                    total += Number(pedido.taxaentrega);
+            for (const item of pedido.cart) {
+                var quantidade = Number(item.quantidade);
+                if (!Number.isInteger(quantidade) || quantidade <= 0) {
+                    return {
+                        status: 'error',
+                        message: 'Quantidade inválida em um item do carrinho.'
+                    };
                 }
 
+                var produtoDb = await db.Query(ComandoSQLPrecoProduto, { idproduto: item.idproduto });
+                if (!produtoDb || produtoDb.length === 0 || produtoDb[0].valor == null) {
+                    return {
+                        status: 'error',
+                        message: 'Produto indisponível no cardápio. Revise o carrinho e tente novamente.'
+                    };
+                }
+
+                var subTotal = quantidade * Number(produtoDb[0].valor);
+
+                var opcionais = Array.isArray(item.opcionais) ? item.opcionais : [];
+                for (const opc of opcionais) {
+                    var opcionalDb = await db.Query(ComandoSQLPrecoOpcional, { idopcionalitem: opc.idopcionalitem });
+                    if (!opcionalDb || opcionalDb.length === 0 || opcionalDb[0].valor == null) {
+                        return {
+                            status: 'error',
+                            message: 'Opcional indisponível no cardápio. Revise o carrinho e tente novamente.'
+                        };
+                    }
+                    subTotal += quantidade * Number(opcionalDb[0].valor);
+                }
+
+                total += subTotal;
             }
+
+            // Taxa de entrega: o valor usado é o do banco, nunca o enviado
+            // pelo cliente. A taxa precisa estar entre as taxas ativas
+            // configuradas para a loja (tipo e valor conferidos no banco).
+            var taxaEntregaValor = 0;
+            var idTaxaEntregaFinal = null;
+
+            if (pedido.entrega) {
+                if (pedido.idtaxaentrega !== undefined && pedido.idtaxaentrega !== null && pedido.idtaxaentrega !== '') {
+                    var ComandoSQLTaxasAtivas = await readCommandSql.retornaStringSql('obterTaxaEntregaAtiva', 'entrega');
+                    var taxasAtivas = await db.Query(ComandoSQLTaxasAtivas);
+                    var taxaValida = (taxasAtivas || []).find((t) => Number(t.idtaxaentrega) === Number(pedido.idtaxaentrega));
+                    if (!taxaValida) {
+                        return {
+                            status: 'error',
+                            message: 'Taxa de entrega inválida. Selecione o endereço novamente.'
+                        };
+                    }
+                    taxaEntregaValor = Number(taxaValida.valor);
+                    idTaxaEntregaFinal = taxaValida.idtaxaentrega;
+                }
+                total += taxaEntregaValor;
+            }
+            // Retirada: sem taxa de entrega.
 
             console.log('total', total);
 
             const dados = {
                 idpedidostatus: 1,
                 idtipoentrega: idtipoentrega,
-                idtaxaentrega: pedido.idtaxaentrega != undefined ? pedido.idtaxaentrega : null,
+                idtaxaentrega: idTaxaEntregaFinal,
                 idformapagamento: pedido.idformapagamento,
                 troco: pedido.idformapagamento == 2 ? pedido.troco : null,
                 total: Number(total).toFixed(2),
@@ -306,6 +362,34 @@ const controllers = () => {
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPedidoPorId', 'pedido');
             var pedido = await db.Query(ComandoSQL, { idpedido: idpedido });
+
+            if (!pedido || pedido.length === 0) {
+                return {
+                    status: 'error',
+                    message: 'Pedido não encontrado.'
+                };
+            }
+
+            // Sem token de admin válido, só quem fez o pedido pode
+            // consultá-lo: é preciso informar o telefone usado no pedido
+            // (?telefone=...). Sem o telefone — ou com o telefone errado —
+            // a resposta é a mesma de pedido inexistente, para não revelar
+            // se o pedido existe. O painel (com token válido) continua
+            // consultando só pelo ID, como antes.
+            if (!Acesso.tokenValido(req)) {
+                var telefoneInformado = req.query && req.query.telefone
+                    ? String(req.query.telefone).replace(/\D/g, '')
+                    : '';
+                var telefonePedido = pedido[0].telefonecliente
+                    ? String(pedido[0].telefonecliente).replace(/\D/g, '')
+                    : '';
+                if (!telefoneInformado || telefoneInformado !== telefonePedido) {
+                    return {
+                        status: 'error',
+                        message: 'Pedido não encontrado.'
+                    };
+                }
+            }
 
             // se for pelo painel, retorna o carrinho
             if (painel) {

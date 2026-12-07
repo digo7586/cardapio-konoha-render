@@ -11,7 +11,22 @@ const controllers = () => {
 
             let datainicio = `${req.body.datainicio} 00:00:00`;
             let datafim = `${req.body.datafim} 23:59:59`;
-            let categorias = req.body.categoria == 0 ? '1, 2' : req.body.categoria;
+
+            // O filtro de categoria vira uma lista de inteiros validados.
+            // Só vale o que for um número inteiro do início ao fim —
+            // nada vindo do cliente é interpolado no SQL.
+            let entradaCategorias = req.body.categoria == 0 ? [1, 2] : [req.body.categoria];
+            let categorias = entradaCategorias
+                .map((c) => String(c).trim())
+                .filter((c) => /^-?\d+$/.test(c))
+                .map((c) => parseInt(c, 10));
+
+            if (categorias.length === 0) {
+                return {
+                    status: 'error',
+                    message: 'Filtro de categoria inválido.'
+                };
+            }
 
             console.log(datainicio);
             console.log(datafim);
@@ -19,14 +34,19 @@ const controllers = () => {
 
             var ComandoSQL = await readCommandSql.retornaStringSql('filtrarFaturamento', 'faturamento');
 
-            // faz o replace do filtro
-            ComandoSQL = ComandoSQL.replace('@filtroCategoria', `AND idtipoentrega IN(${categorias})`);
+            // Gera um placeholder "?" por categoria e vincula os valores
+            // como parâmetros nomeados (o Query converte @cat0, @cat1...
+            // em "?" na ordem em que aparecem no SQL).
+            var placeholders = categorias.map((_, i) => `@cat${i}`).join(', ');
+            ComandoSQL = ComandoSQL.replace('@filtroCategoria', `AND idtipoentrega IN(${placeholders})`);
 
-            var result = await db.Query(ComandoSQL, {
+            var parametros = {
                 datainicio: datainicio,
-                datafim: datafim,
-                categorias: categorias
-            });
+                datafim: datafim
+            };
+            categorias.forEach((c, i) => { parametros['cat' + i] = c; });
+
+            var result = await db.Query(ComandoSQL, parametros);
 
             return {
                 status: 'success',
@@ -50,4 +70,3 @@ const controllers = () => {
 }
 
 module.exports = Object.assign({ controllers })
-

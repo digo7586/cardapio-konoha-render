@@ -49,3 +49,10 @@ UPDATE empresa SET nome = @nome, sobre = @sobre WHERE idempresa = @idempresa;
 UPDATE empresa SET cep = @cep, endereco = @endereco, numero = @numero, bairro = @bairro, complemento = @complemento, cidade = @cidade, estado = @estado WHERE idempresa = @idempresa;
 
 --END#salvarDadosEndereco#
+
+
+--INIT#atualizarSenha#
+
+UPDATE empresa SET senha = @senha WHERE idempresa = @idempresa;
+
+--END#atualizarSenha#

@@ -7,6 +7,48 @@ const Acesso = new UsuarioTokenAcesso();
 
 const mv = require('mv');
 const fs = require('fs');
+const path = require('path');
+
+// Pastas onde as imagens podem ficar — nada fora delas pode ser
+// lido, escrito ou apagado por aqui.
+const PASTA_IMAGENS = path.resolve('server/public/images');
+const PASTA_IMAGENS_EMPRESA = path.resolve('server/public/images/empresa');
+
+// Só imagens, no máximo 5 MB por arquivo.
+const EXTENSOES_IMAGEM = ['jpg', 'jpeg', 'png', 'webp'];
+const TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024;
+
+// Devolve o caminho absoluto de um arquivo dentro da pasta base, ou null
+// se o nome for inválido / tentar sair da pasta (path traversal).
+function caminhoSeguro(pastaBase, nomeArquivo) {
+    if (typeof nomeArquivo !== 'string' || nomeArquivo.length === 0) {
+        return null;
+    }
+    // Nome de arquivo não pode conter separador de pasta nem byte nulo.
+    if (nomeArquivo.indexOf('/') !== -1 || nomeArquivo.indexOf('\\') !== -1 || nomeArquivo.indexOf('\0') !== -1) {
+        return null;
+    }
+    var resolvido = path.resolve(pastaBase, nomeArquivo);
+    if (resolvido !== pastaBase && resolvido.indexOf(pastaBase + path.sep) !== 0) {
+        return null;
+    }
+    return resolvido;
+}
+
+function extensaoImagemValida(nomeArquivo) {
+    var partes = String(nomeArquivo || '').split('.');
+    var extensao = partes[partes.length - 1].toLowerCase();
+    return EXTENSOES_IMAGEM.indexOf(extensao) !== -1 ? extensao : null;
+}
+
+function mvAsync(origem, destino, opcoes) {
+    return new Promise((resolve, reject) => {
+        mv(origem, destino, opcoes, (err) => {
+            if (err) reject(err);
+            else resolve();
+        });
+    });
+}
 
 const controllers = () => {
 
@@ -17,7 +59,13 @@ const controllers = () => {
 
             const imagem = req.body.imagem
 
-            var filePath = `server/public/images/${imagem}`; 
+            var filePath = caminhoSeguro(PASTA_IMAGENS, imagem);
+            if (!filePath) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
+                }
+            }
             fs.unlinkSync(filePath);
 
             return {
@@ -40,10 +88,19 @@ const controllers = () => {
         try {
 
             // obtem a imagem atual
-            var inStr = fs.createReadStream(`server/public/images/${imagem}`);
+            var origem = caminhoSeguro(PASTA_IMAGENS, imagem);
+            var destino = caminhoSeguro(PASTA_IMAGENS, `${id}-${imagem}`);
+            if (!origem || !destino) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
+                }
+            }
+
+            var inStr = fs.createReadStream(origem);
 
             // cria um "modelo" da imagem, com o ID na frente (passado nos parâmetros)
-            var outStr = fs.createWriteStream(`server/public/images/${id}-${imagem}`);
+            var outStr = fs.createWriteStream(destino);
 
             // aqui faz a cópia da imagem para o modelo, com o ID na frente (pra diferenciar)
             inStr.pipe(outStr);
@@ -72,32 +129,52 @@ const controllers = () => {
 
             const imagem = req.files.image;
 
-            let name = imagem.name.split('.');
-
-            const extension = name[name.length - 1];
-
-            const new_path = `server/public/images/empresa/${name[0]}.${extension}`
-
-            mv(imagem.path, new_path, {
-                mkdirp: true // se não exisir, cria o diretorio
-            }, (err, result) => {
-
-                if (err) {
-                    console.log('err', err)
-                    return false
+            if (!imagem || !imagem.name) {
+                return {
+                    status: 'error',
+                    message: 'Nenhuma imagem enviada.',
                 }
+            }
 
-                console.log('result', result)
+            let name = imagem.name.split('.');
+            const extension = extensaoImagemValida(imagem.name);
 
-            })
+            if (!extension) {
+                return {
+                    status: 'error',
+                    message: 'Formato de imagem inválido. Envie JPG, PNG ou WEBP.',
+                }
+            }
+
+            if (typeof imagem.size === 'number' && imagem.size > TAMANHO_MAXIMO_IMAGEM) {
+                return {
+                    status: 'error',
+                    message: 'Imagem muito grande. O tamanho máximo é 5 MB.',
+                }
+            }
+
+            const nomeArquivo = `${name[0]}.${extension}`;
+            const new_path = caminhoSeguro(PASTA_IMAGENS_EMPRESA, nomeArquivo);
+
+            if (!new_path) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
+                }
+            }
+
+            // Aguarda o arquivo ser salvo antes de atualizar o banco.
+            await mvAsync(imagem.path, new_path, {
+                mkdirp: true // se não exisir, cria o diretorio
+            });
 
             var ComandoSQL = await readCommandSql.retornaStringSql('adicionarImagem', 'empresa');
-            await db.Query(ComandoSQL, { idempresa: _empresaId, logotipo: `${name[0]}.${extension}` });
+            await db.Query(ComandoSQL, { idempresa: _empresaId, logotipo: nomeArquivo });
 
             return {
                 status: 'success',
                 message: 'Imagem atualizada com sucesso!',
-                logotipo: `${name[0]}.${extension}`
+                logotipo: nomeArquivo
             }
 
         } catch (ex) {
@@ -120,7 +197,13 @@ const controllers = () => {
 
             const imagem = req.body.imagem
 
-            var filePath = `server/public/images/empresa/${imagem}`; 
+            var filePath = caminhoSeguro(PASTA_IMAGENS_EMPRESA, imagem);
+            if (!filePath) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
+                }
+            }
             fs.unlinkSync(filePath);
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerImagem', 'empresa');
@@ -149,29 +232,50 @@ const controllers = () => {
             const idproduto = req.params.idproduto;
             const imagem = req.files.image;
 
+            if (!imagem || !imagem.name) {
+                return {
+                    status: 'error',
+                    message: 'Nenhuma imagem enviada.',
+                }
+            }
+
             const idImagemNovo = new Date().valueOf();
 
             let name = imagem?.name?.split('.');
-            const extension = name[name.length - 1];
+            const extension = extensaoImagemValida(imagem.name);
+
+            if (!extension) {
+                return {
+                    status: 'error',
+                    message: 'Formato de imagem inválido. Envie JPG, PNG ou WEBP.',
+                }
+            }
+
+            if (typeof imagem.size === 'number' && imagem.size > TAMANHO_MAXIMO_IMAGEM) {
+                return {
+                    status: 'error',
+                    message: 'Imagem muito grande. O tamanho máximo é 5 MB.',
+                }
+            }
 
             // nova imagem
-            const new_path = `server/public/images/${idImagemNovo}-${name[0]}.${extension}`
+            const nomeArquivo = `${idImagemNovo}-${name[0]}.${extension}`;
+            const new_path = caminhoSeguro(PASTA_IMAGENS, nomeArquivo);
 
-            mv(imagem.path, new_path, {
-                mkdirp: true // se não exisir, cria o diretorio
-            }, (err, result) => {
-
-                if (err) {
-                    console.log('err', err)
-                    return false
+            if (!new_path) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
                 }
+            }
 
-                console.log('result', result)
-
-            })
+            // Aguarda o arquivo ser salvo antes de atualizar o banco.
+            await mvAsync(imagem.path, new_path, {
+                mkdirp: true // se não exisir, cria o diretorio
+            });
 
             var ComandoSQL = await readCommandSql.retornaStringSql('adicionarImagemProduto', 'produto');
-            await db.Query(ComandoSQL, { idproduto: idproduto, imagem: `${idImagemNovo}-${name[0]}.${extension}` });
+            await db.Query(ComandoSQL, { idproduto: idproduto, imagem: nomeArquivo });
 
             return {
                 status: 'success',
@@ -199,7 +303,20 @@ const controllers = () => {
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPorId', 'produto');
             var dados_produto = await db.Query(ComandoSQL, { idproduto: idproduto });
 
-            var filePath = `server/public/images/${dados_produto[0].imagem}`; 
+            if (!dados_produto || dados_produto.length === 0 || !dados_produto[0].imagem) {
+                return {
+                    status: 'error',
+                    message: 'Produto sem imagem para remover.',
+                }
+            }
+
+            var filePath = caminhoSeguro(PASTA_IMAGENS, dados_produto[0].imagem);
+            if (!filePath) {
+                return {
+                    status: 'error',
+                    message: 'Nome de imagem inválido.',
+                }
+            }
             fs.unlinkSync(filePath);
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerImagemProduto', 'produto');

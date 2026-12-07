@@ -5,35 +5,26 @@ const pool = mysql.createPool(global.config.database);
 module.exports = class AcessoDados {
     async Query(SqlQuery, parametros) {
         try {
-            let SqlQueryUp = SqlQuery;
-
-            // Percorre e substitui os parâmetros na query
-            if (parametros && parametros != undefined) {
-                let p = parametros;
-                for (let key in p) {
-                    if (p.hasOwnProperty(key)) {
-                        let campo = key;
-                        let valor = p[key];
-                        if (campo.indexOf('str') != 0) {
-                            if (valor != '' && !isNaN(valor)) {
-                                if (!Number.isInteger(parseFloat(valor))) // float
-                                    SqlQueryUp = SqlQueryUp.replace('@' + campo, valor);
-                                else // int
-                                    SqlQueryUp = SqlQueryUp.replace('@' + campo, valor);
-                            } else if (valor != '' && valor.split('-').length == 3 && valor.length == 10) // date
-                                SqlQueryUp = SqlQueryUp.replace('@' + campo, `'${valor}'`);
-                            else {
-                                SqlQueryUp = SqlQueryUp.replace('@' + campo, `'${valor}'`);
-                            }
-                        } else {
-                            SqlQueryUp = SqlQueryUp.replace('@' + campo, `'${valor}'`);
-                        }
-                    }
+            // Converte os marcadores @campo do SQL em placeholders "?" e
+            // vincula os valores como dados (prepared statement). Nenhum
+            // valor é concatenado na string SQL — é isso que impede
+            // SQL injection: uma string maliciosa vira apenas um valor.
+            // A ordem dos valores segue a ordem em que os marcadores
+            // aparecem no SQL, não a ordem das chaves do objeto.
+            let valores = [];
+            let sqlFinal = SqlQuery.replace(/@([A-Za-z0-9_]+)/g, (trecho, campo) => {
+                if (parametros && Object.prototype.hasOwnProperty.call(parametros, campo)) {
+                    // undefined vira NULL (o mysql2 rejeita undefined nos valores)
+                    valores.push(parametros[campo] === undefined ? null : parametros[campo]);
+                    return '?';
                 }
-            }
+                // Marcador sem valor correspondente: mantém como está para
+                // não quebrar SQL que use "@" por outro motivo.
+                return trecho;
+            });
 
-            // Executa a query usando pool (safe/melhor para produção)
-            const [rows] = await pool.query(SqlQueryUp);
+            // Executa a query com os valores vinculados (safe/melhor para produção)
+            const [rows] = await pool.execute(sqlFinal, valores);
             return rows;
         } catch (error) {
             console.log('error', error)

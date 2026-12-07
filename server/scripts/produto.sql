@@ -155,3 +155,18 @@ WHERE
 	idproduto = @idproduto
 
 --END#removerImagemProduto#
+
+
+--INIT#obterPrecoPorId#
+
+SELECT
+    idproduto
+    , valor
+FROM
+    produto
+WHERE
+    idproduto = @idproduto
+    AND ativo = 1
+    AND apagado = 0
+
+--END#obterPrecoPorId#

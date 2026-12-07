@@ -72,3 +72,16 @@ SET apagado = 1
 WHERE idopcionalitem = @idopcionalitem
 
 --END#removerOpcionalItem#
+
+--INIT#obterValorPorId#
+
+SELECT
+    idopcionalitem
+    , valor
+FROM
+    opcionalitem
+WHERE
+    idopcionalitem = @idopcionalitem
+    AND apagado = 0
+
+--END#obterValorPorId#
