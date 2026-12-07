@@ -1108,11 +1108,19 @@ body.menu-aberto {
     }
 }
 
-/* Celular: 1 cartão de pedido por linha, topo enxuto. */
+/* Celular: 2 cartões de pedido por linha (compactos) e topo em 2 linhas. */
 @media (max-width: 575.98px) {
-    .conteudo .lista-pedidos > .col-3 {
-        flex: 0 0 100%;
-        max-width: 100%;
+    /* --- Topo: [☰] Título [Sair] na 1ª linha, nome da empresa na 2ª --- */
+    h1.title-page {
+        font-size: 17px;
+    }
+    .menu-top .container-right {
+        display: contents;
+    }
+    .menu-top .container-dados {
+        order: 3;
+        flex: 0 0 calc(100% - 52px);
+        margin: 6px 0 0 52px;
     }
     .email-empresa {
         display: none;
@@ -1120,6 +1128,66 @@ body.menu-aberto {
     .container-right p {
         font-size: 14px;
     }
+
+    /* --- Pedidos: 2 cartões por linha, conteúdo compacto --- */
+    .conteudo .lista-pedidos > .col-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+        padding-left: 7px;
+        padding-right: 7px;
+        margin-bottom: 14px;
+    }
+    .lista-pedidos .card-pedido {
+        padding: 10px 12px;
+        font-size: 14px;
+        height: 100%;
+    }
+    /* Cabeçalho do cartão: número em cima, botão de status embaixo, largura toda. */
+    .lista-pedidos .card-pedido-header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .lista-pedidos .card-pedido-header .dropdown {
+        float: none;
+        order: 2;
+        margin-top: 6px;
+    }
+    .lista-pedidos .card-pedido-header .dropdown .btn {
+        width: 100%;
+    }
+    .lista-pedidos .numero-pedido {
+        order: 1;
+        margin-top: 0;
+    }
+    .lista-pedidos .numero-pedido {
+        font-size: 14px;
+    }
+    .lista-pedidos p.info-pedido {
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+    .lista-pedidos .info-pedido i {
+        width: 18px;
+    }
+    .lista-pedidos .info-pedido span {
+        font-size: 11px;
+    }
+    .lista-pedidos p.horario-pedido {
+        font-size: 11px;
+    }
+    .lista-pedidos p.total-pedido {
+        font-size: 16px;
+        margin-top: 6px;
+    }
+    .lista-pedidos .card-pedido .dropdown .btn {
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+    .lista-pedidos .card-pedido-body {
+        min-height: 0;
+    }
+
     .footer-btn .btn-red {
         width: 100%;
     }
