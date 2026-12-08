@@ -169,8 +169,8 @@ lojas.method = {
                             : `<a class="btn btn-yellow" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
                                     <i class="fas fa-check"></i>&nbsp; Desbloquear
                                 </a>`;
-                        botaoExcluir = `<a class="btn btn-excluir" onclick="lojas.method.excluirLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                <i class="fas fa-trash"></i>&nbsp; Excluir
+                        botaoExcluir = `<a class="btn btn-excluir" title="Excluir" aria-label="Excluir loja" onclick="lojas.method.excluirLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                                <i class="fas fa-trash"></i>
                             </a>`;
                     }
 

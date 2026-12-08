@@ -1038,12 +1038,18 @@ div.dataTables_wrapper div.dataTables_length select {
 .pagina-lojas .loja-card-acoes .btn-white {
     border: 1px solid var(--brand-border-strong) !important;
 }
-/* Excluir: contorno vermelho (perigo) sem pesar como o Bloquear,
-   que é vermelho sólido. No hover vira vermelho sólido. */
+/* Excluir: só o ícone da lixeira, botão quadrado compacto que não
+   estica no celular (o .btn da fileira vira flex: 1 no mobile).
+   Contorno vermelho (perigo) sem pesar como o Bloquear, que é
+   vermelho sólido. No hover vira vermelho sólido. */
 .pagina-lojas .loja-card-acoes .btn-excluir {
     background-color: var(--brand-surface);
     color: var(--brand-danger) !important;
     border: 1px solid var(--brand-danger) !important;
+    flex: 0 0 auto !important;
+    width: 44px;
+    min-width: 44px;
+    padding: 10px 0 !important;
 }
 .pagina-lojas .loja-card-acoes .btn-excluir:hover {
     background-color: var(--brand-danger);
