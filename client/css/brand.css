@@ -646,6 +646,68 @@ p.quant-item {
 }
 
 /* ============================================================
+   12c. PEDIDO — busca por telefone (2026-12-08)
+   ============================================================ */
+
+/* Botão de busca ocupa a largura toda no celular. */
+.btn-busca-pedido {
+    width: 100%;
+}
+
+/* Mensagem amigável da busca (telefone curto, sem pedidos,
+   falha de rede): texto secundário, sem vermelho de erro. */
+.busca-pedido-mensagem {
+    color: var(--brand-text-2);
+    font-size: 14px;
+}
+
+.busca-pedido-titulo {
+    color: var(--brand-ink);
+}
+
+/* Linha de resultado da busca / "Seus pedidos recentes":
+   cartão clicável em largura total, mesmo padrão dos cartões
+   de status do acompanhamento. */
+.card-busca-pedido {
+    display: flex;
+    flex-direction: row; /* o .card do Bootstrap fixa column */
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    color: var(--brand-ink);
+}
+.card-busca-pedido:hover {
+    background: var(--brand-accent-softer);
+    border-color: var(--brand-accent);
+}
+.card-busca-pedido.ativo {
+    border-color: var(--brand-accent);
+    background: var(--brand-accent-soft);
+}
+.card-busca-pedido .infos .name {
+    color: var(--brand-ink);
+}
+.card-busca-pedido .infos .text {
+    color: var(--brand-text-2);
+}
+.card-busca-pedido .detalhes-produto-acoes {
+    flex-shrink: 0;
+}
+
+.titulo-outros-pedidos {
+    color: var(--brand-ink);
+}
+
+/* ============================================================
    13. MODAIS, TOASTS E ESTADOS VAZIOS
    ============================================================ */
 

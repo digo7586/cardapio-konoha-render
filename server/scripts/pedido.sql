@@ -67,6 +67,30 @@ WHERE
 
 --END#obterPedidoPorId#
 
+--INIT#obterPedidosPorTelefone#
+
+SELECT
+    p.idpedido
+    , p.idpedidostatus
+    , ps.descricao AS pedidostatus
+    , p.idtipoentrega
+    , p.total
+    , p.nomecliente
+    , p.telefonecliente
+    , p.datacadastro
+    , p.codigo_retirada
+FROM
+    pedido AS p
+    JOIN pedidostatus AS ps ON ps.idpedidostatus = p.idpedidostatus
+WHERE
+    p.idempresa = @idempresa
+    AND REGEXP_REPLACE(p.telefonecliente, '[^0-9]', '') = @telefone
+ORDER BY
+    p.idpedido DESC
+LIMIT 5
+
+--END#obterPedidosPorTelefone#
+
 --INIT#obterPedidoPorStatus#
 
 SELECT

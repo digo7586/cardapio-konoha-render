@@ -1,6 +1,23 @@
 var pedido = {};
 
+// Pedido carregado no modal de detalhes (2026-12-08, impressão):
+// guarda os dados já buscados para montar o comprovante sem
+// buscar o pedido de novo. Preenchido por carregarModalDetalhes
+// e limpo a cada abertura do modal (abrirModalDetalhes).
+pedido.pedidoAtual = null;
+
 var MODAL_DETALHES = new bootstrap.Modal(document.getElementById('modalDetalhes'));
+
+// Escapa texto vindo do pedido antes de montar o HTML do
+// comprovante (nome, endereço e observações são dados do cliente).
+function escaparHtml(valor) {
+    return String(valor == null ? '' : valor)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 
 pedido.event = {
@@ -314,6 +331,11 @@ datahora = `${dataFormatada} às ${horarioFormatado}`;
 
         MODAL_DETALHES.show();
 
+        // Limpa o pedido anterior: o botão Imprimir do modal só
+        // vale depois que ESTE pedido carregar (imprimirPedido
+        // avisa se ainda estiver carregando).
+        pedido.pedidoAtual = null;
+
         app.method.loading(true);
 
         app.method.get('/pedido/' + idpedido,
@@ -441,53 +463,9 @@ document.querySelector("#lblDataHora").innerText = `Recebido em ${dataFormatada}
 
         document.querySelector("#itensPedido").innerHTML = '';
 
-        // organiza o carrinho em grupo
-        var itens_pedido = cart.reduce(function (results, item) {
-            (results[item.idpedidoitem] = results[item.idpedidoitem] || []).push(item);
-            return results;
-        }, {});
-
-        console.log('itens_pedido', itens_pedido);
-
-        var order = [];
-
-        for (var key in itens_pedido) {
-
-            var obj = itens_pedido[key];
-
-            // cria o objeto principal do item
-            var _item = {
-                idpedidoitem: obj[0].idpedidoitem,
-                nome: obj[0].nome,
-                observacao: obj[0].observacao,
-                quantidade: obj[0].quantidade,
-                valor: obj[0].valor,
-                opcionais: []
-            }
-
-            obj.forEach((e, i) => {
-
-                // monta a lista de opcionais
-                if (e.idopcionalitem != null) {
-
-                    var _opc = {
-                        idopcionalitem: e.idopcionalitem,
-                        nomeopcional: e.nomeopcional,
-                        valoropcional: e.valoropcional,
-                    }
-
-                    // adiciona o opcional na lista
-                    _item.opcionais.push(_opc);
-
-                }
-
-            })
-
-            // adiciona o item no objeto de order
-            order.push(_item);
-
-        }
-
+        // organiza o carrinho em grupo (mesmo agrupamento usado
+        // pelo comprovante de impressão — ver agruparItensPedido)
+        var order = pedido.method.agruparItensPedido(cart);
 
         console.log('order', order)
 
@@ -534,6 +512,241 @@ document.querySelector("#lblDataHora").innerText = `Recebido em ${dataFormatada}
         let temptotal = pedido.template.total.replace(/\${total}/g, `R$ ${Number(data.total).toFixed(2).replace('.', ',')}`)
 
         document.querySelector("#itensPedido").innerHTML += temptotal;
+
+        // Guarda os dados já carregados para a impressão do
+        // comprovante (imprimirPedido usa isto, sem buscar de novo).
+        pedido.pedidoAtual = { data: data, idpedido: idpedido, order: order };
+
+    },
+
+    // agrupa as linhas do carrinho por item (1 linha por item, com
+    // seus opcionais) — era o bloco inline de carregarModalDetalhes,
+    // extraído para reutilizar na impressão: o cartão busca o pedido
+    // e agrupa igual, sem duplicar a lógica.
+    agruparItensPedido: (cart) => {
+
+        var itens_pedido = (cart || []).reduce(function (results, item) {
+            (results[item.idpedidoitem] = results[item.idpedidoitem] || []).push(item);
+            return results;
+        }, {});
+
+        var order = [];
+
+        for (var key in itens_pedido) {
+
+            var obj = itens_pedido[key];
+
+            // cria o objeto principal do item
+            var _item = {
+                idpedidoitem: obj[0].idpedidoitem,
+                nome: obj[0].nome,
+                observacao: obj[0].observacao,
+                quantidade: obj[0].quantidade,
+                valor: obj[0].valor,
+                opcionais: []
+            }
+
+            obj.forEach((e, i) => {
+
+                // monta a lista de opcionais
+                if (e.idopcionalitem != null) {
+
+                    var _opc = {
+                        idopcionalitem: e.idopcionalitem,
+                        nomeopcional: e.nomeopcional,
+                        valoropcional: e.valoropcional,
+                    }
+
+                    // adiciona o opcional na lista
+                    _item.opcionais.push(_opc);
+
+                }
+
+            })
+
+            // adiciona o item no objeto de order
+            order.push(_item);
+
+        }
+
+        return order;
+
+    },
+
+    // monta o comprovante de impressão a partir dos dados do pedido
+    // já carregados (modal ou busca do cartão) e o coloca no
+    // #comprovante-impressao. O @media print (brand.css, seção 23)
+    // esconde o resto do painel e mostra só ele.
+    montarComprovante: (data, idpedido, order) => {
+
+        function toMoneyBR(value) {
+            if (value === null || value === undefined || value === '') return '0,00';
+            const num = Number(String(value).replace(',', '.'));
+            return Number.isFinite(num) ? num.toFixed(2).replace('.', ',') : '0,00';
+        }
+
+        // Nome da loja: vem da sessão (mesma fonte do topo do
+        // painel, app.method.carregarDadosEmpresa).
+        var nomeLoja = '';
+        try { nomeLoja = (app.method.obterValorSessao('Nome') || '').trim(); } catch (e) {}
+        if (!nomeLoja) {
+            var elNome = document.querySelector('.nome-empresa');
+            nomeLoja = elNome ? (elNome.innerText || '').trim() : '';
+        }
+        if (!nomeLoja) nomeLoja = 'Cardápio Online';
+
+        var dataFormatada = '-';
+        var horarioFormatado = '--:--';
+        try {
+            if (data && data.datacadastro) {
+                var dt = new Date(data.datacadastro);
+                dt.setHours(dt.getHours() - 0);
+                dataFormatada = dt.toLocaleDateString('pt-BR');
+                horarioFormatado = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
+            }
+        } catch (ex) {}
+
+        var ehEntrega = Number(data.idtipoentrega) == 1;
+        var codigoRetirada = (!ehEntrega && data.codigo_retirada) ? String(data.codigo_retirada) : '';
+
+        // endereço completo (só entrega)
+        var enderecoHtml = '';
+        if (ehEntrega) {
+            var complemento = String(data.complemento || '').trim();
+            enderecoHtml = `
+                <p class="comp-endereco">${escaparHtml(data.endereco)}, ${escaparHtml(data.numero)}, ${escaparHtml(data.bairro)}${complemento ? ` (${escaparHtml(complemento)})` : ''}</p>
+                <p class="comp-endereco">${escaparHtml(data.cidade)}-${escaparHtml(data.estado)} / CEP: ${escaparHtml(data.cep)}</p>`;
+        }
+
+        // forma de pagamento + descrição (mesma regra do modal;
+        // em retirada o pagamento é "na retirada do pedido")
+        var pagamentoNome = data.formapagamento || '';
+        if (!pagamentoNome) {
+            pagamentoNome = { 1: 'Pix', 2: 'Dinheiro', 3: 'Cartão de Crédito', 4: 'Cartão de Débito' }[Number(data.idformapagamento)] || '';
+        }
+        var pagamentoDesc = '';
+        if (Number(data.idformapagamento) == 2) {
+            pagamentoDesc = Number(data.troco) > 0
+                ? `Troco para: R$ ${toMoneyBR(data.troco)} reais`
+                : (ehEntrega ? 'Pagamento na entrega do pedido.' : 'Pagamento na retirada do pedido.');
+        }
+        else if (Number(data.idformapagamento) == 3 || Number(data.idformapagamento) == 4) {
+            pagamentoDesc = ehEntrega ? 'Levar maquininha de cartão.' : 'Pagamento na retirada do pedido.';
+        }
+        else {
+            pagamentoDesc = ehEntrega ? 'Pagamento na entrega do pedido.' : 'Pagamento na retirada do pedido.';
+        }
+
+        // itens (com opcionais e observação, como no modal)
+        var itensHtml = '';
+        (order || []).forEach((e) => {
+            itensHtml += `
+                <div class="comp-item">
+                    <span class="comp-item-nome">${Number(e.quantidade)}x ${escaparHtml(e.nome)}</span>
+                    <span class="comp-item-preco">R$ ${toMoneyBR(Number(e.quantidade) * Number(e.valor))}</span>
+                </div>`;
+            (e.opcionais || []).forEach((opc) => {
+                itensHtml += `
+                    <div class="comp-item comp-item-opcional">
+                        <span class="comp-item-nome">${Number(e.quantidade)}x ${escaparHtml(opc.nomeopcional)}</span>
+                        <span class="comp-item-preco">+ R$ ${toMoneyBR(Number(opc.valoropcional) * Number(e.quantidade))}</span>
+                    </div>`;
+            });
+            if (e.observacao) {
+                itensHtml += `<p class="comp-item-obs">- ${escaparHtml(e.observacao)}</p>`;
+            }
+        });
+
+        // taxa de entrega (só entrega e só quando maior que zero)
+        var taxaHtml = '';
+        if (ehEntrega && Number(data.taxaentrega) > 0) {
+            taxaHtml = `
+                <div class="comp-linha">
+                    <span>Taxa de entrega</span>
+                    <span>+ R$ ${toMoneyBR(data.taxaentrega)}</span>
+                </div>`;
+        }
+
+        // código de retirada em destaque (só retirada com código;
+        // pedidos antigos sem código não mostram nada)
+        var codigoHtml = codigoRetirada ? `
+            <div class="comp-codigo">
+                <p class="comp-codigo-rotulo">Código de retirada</p>
+                <p class="comp-codigo-numero">${escaparHtml(codigoRetirada)}</p>
+                <p class="comp-codigo-dica">Confira este código com o cliente antes de entregar o pedido.</p>
+            </div>` : '';
+
+        var html = `
+            <div class="comprovante">
+                <p class="comp-loja">${escaparHtml(nomeLoja)}</p>
+                <p class="comp-sub">Comprovante de pedido</p>
+                <div class="comp-separador"></div>
+                <div class="comp-linha"><span>Pedido</span><b>#${escaparHtml(idpedido)}</b></div>
+                <div class="comp-linha"><span>Data/hora</span><span>${dataFormatada} às ${horarioFormatado}</span></div>
+                <div class="comp-linha"><span>Cliente</span><span>${escaparHtml(data.nomecliente)}</span></div>
+                <div class="comp-linha"><span>Telefone</span><span>${escaparHtml(data.telefonecliente)}</span></div>
+                <div class="comp-separador"></div>
+                <p class="comp-tipo">${ehEntrega ? 'Entrega' : 'Retirada'}</p>
+                ${codigoHtml}
+                ${enderecoHtml}
+                <div class="comp-separador"></div>
+                ${itensHtml}
+                ${taxaHtml}
+                <div class="comp-linha comp-total"><span>Total</span><b>R$ ${toMoneyBR(data.total)}</b></div>
+                <div class="comp-separador"></div>
+                <div class="comp-linha"><span>Pagamento</span><span>${escaparHtml(pagamentoNome)}</span></div>
+                ${pagamentoDesc ? `<p class="comp-pag-desc">${escaparHtml(pagamentoDesc)}</p>` : ''}
+            </div>`;
+
+        document.querySelector('#comprovante-impressao').innerHTML = html;
+
+    },
+
+    // imprime o comprovante do pedido aberto no modal, usando os
+    // dados já carregados (sem buscar o pedido de novo). Abre o
+    // diálogo de impressão do navegador (window.print).
+    imprimirPedido: () => {
+
+        if (!pedido.pedidoAtual || !pedido.pedidoAtual.data) {
+            app.method.mensagem('Aguarde o pedido carregar para imprimir.');
+            return;
+        }
+
+        pedido.method.montarComprovante(pedido.pedidoAtual.data, pedido.pedidoAtual.idpedido, pedido.pedidoAtual.order);
+        window.print();
+
+    },
+
+    // imprime o comprovante direto do cartão da lista. O cartão
+    // não tem os itens nem o endereço, então busca o pedido no
+    // endpoint que o modal já usa (GET /pedido/:id) — nenhum
+    // endpoint novo — e imprime com os mesmos dados.
+    imprimirPedidoCard: (idpedido) => {
+
+        app.method.loading(true);
+
+        app.method.get('/pedido/' + idpedido,
+            (response) => {
+
+                app.method.loading(false);
+
+                if (response.status == 'error') {
+                    console.log(response.message);
+                    app.method.mensagem(response.message || 'Não foi possível carregar o pedido para imprimir.');
+                    return;
+                }
+
+                var order = pedido.method.agruparItensPedido(response.cart || []);
+                pedido.method.montarComprovante(response.data, idpedido, order);
+                window.print();
+
+            },
+            (error) => {
+                app.method.loading(false);
+                console.log('error', error);
+                app.method.mensagem('Não foi possível carregar o pedido para imprimir.');
+            }, true
+        );
 
     },
 
@@ -645,6 +858,9 @@ pedido.template = {
                         <p class="total-pedido"><b>R$ \${total}</b></p>
                     </div>
                 </div>
+                <button type="button" class="btn-imprimir-card" onclick="pedido.method.imprimirPedidoCard('\${idpedido}')">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
                 
             </div>
         </div>

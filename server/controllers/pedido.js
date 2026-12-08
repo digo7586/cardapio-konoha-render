@@ -695,6 +695,53 @@ const controllers = () => {
 
     }
 
+    // obtem os pedidos recentes pelo telefone do cliente (busca
+    // pública, sem login — 2026-12-08). O telefone é a credencial:
+    // só devolve os pedidos daquele telefone E da loja da
+    // requisição, mais recentes primeiro, no máximo 5. Telefone sem
+    // pedidos devolve lista vazia com success — a resposta é
+    // indistinguível de "telefone inexistente", para não permitir
+    // enumeração. Telefone curto/inválido devolve o mesmo erro
+    // genérico de "Pedido não encontrado." usado em obterPedidoPorId.
+    const obterPedidosPorTelefone = async (req) => {
+
+        try {
+
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // Normaliza para só dígitos, no mesmo padrão da conferência
+            // de telefone de obterPedidoPorId. Exige o telefone
+            // completo (mínimo 10 dígitos): menos que isso é recusado
+            // com o erro genérico, sem oráculo.
+            var telefone = req.params && req.params.telefone
+                ? String(req.params.telefone).replace(/\D/g, '')
+                : '';
+            if (!telefone || telefone.length < 10) {
+                return {
+                    status: 'error',
+                    message: 'Pedido não encontrado.'
+                };
+            }
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('obterPedidosPorTelefone', 'pedido');
+            var pedidos = await db.Query(ComandoSQL, { idempresa: empresaId, telefone: telefone });
+
+            return {
+                status: 'success',
+                data: pedidos || []
+            }
+
+        } catch (ex) {
+            console.log(ex);
+            return {
+                status: 'error',
+                message: 'Falha ao buscar os pedidos. Por favor, tente novamente.'
+            }
+        }
+
+    }
+
     // obtem o pedido por status
     const obterPedidoPorStatus = async (req) => {
 
@@ -813,6 +860,7 @@ const controllers = () => {
         calcularTaxaDelivery
         , salvarPedido
         , obterPedidoPorId
+        , obterPedidosPorTelefone
         , obterPedidoPorStatus
         , atualizarStatusPedido
         , historicoPedidos

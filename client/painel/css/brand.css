@@ -1500,3 +1500,194 @@ div.dataTables_wrapper div.dataTables_length select {
     background: var(--brand-surface-soft);
     color: var(--brand-text-2);
 }
+
+/* ============================================================
+   23. IMPRESSÃO DE PEDIDO (2026-12-08)
+
+   Botão "Imprimir" no modal de detalhes e no cartão do pedido
+   (pedidos.js). O comprovante é montado em
+   #comprovante-impressao e só existe na impressão: na tela o
+   contêiner fica escondido; no @media print o resto do painel
+   some e só o comprovante aparece. Impressão via diálogo do
+   navegador (window.print) — sem integração com impressora
+   térmica (ESC/POS); isso fica para depois, se houver esse
+   tipo de impressora.
+
+   Visual do comprovante: preto e branco, simples, no formato
+   de cupom (largura máxima 72 mm — cabe numa térmica de 80 mm
+   via navegador e numa folha A4). Sem cores da brand: só o
+   essencial, legível em qualquer impressora.
+   ============================================================ */
+
+/* --- Botão "Imprimir" no cartão da lista: linha própria abaixo
+   do rodapé do cartão, fora da área clicável que abre o modal.
+   Não aperta a largura: o layout 2 por 2 do celular é mantido
+   (o cartão só fica um pouco mais alto). --- */
+.btn-imprimir-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--brand-surface);
+    color: var(--brand-text-2);
+    border: 1px solid var(--brand-border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+.btn-imprimir-card:hover {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+    border-color: var(--brand-accent);
+}
+.btn-imprimir-card:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+@media (max-width: 575.98px) {
+    .btn-imprimir-card {
+        font-size: 12px;
+        padding: 7px 8px;
+    }
+}
+
+/* --- Comprovante: escondido na tela --- */
+#comprovante-impressao {
+    display: none;
+}
+
+/* --- Comprovante: desenho (vale na tela e na impressão; na
+   tela o contêiner está escondido, então nada disto aparece) --- */
+.comprovante {
+    color: #000;
+    background: #fff;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.45;
+}
+.comprovante p {
+    margin: 0;
+}
+.comp-loja {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+}
+.comp-sub {
+    text-align: center;
+    font-size: 12px;
+    color: #333;
+}
+.comp-separador {
+    border-top: 1px dashed #000;
+    margin: 8px 0;
+}
+.comp-linha {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.comp-linha span:last-child,
+.comp-linha b {
+    text-align: right;
+}
+.comp-tipo {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+.comp-endereco {
+    margin: 2px 0;
+}
+.comp-codigo {
+    border: 2px solid #000;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 6px 0;
+    text-align: center;
+}
+.comp-codigo-rotulo {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.comp-codigo-numero {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.35em;
+    line-height: 1.2;
+    /* Centraliza o código mesmo com o espaçamento entre dígitos. */
+    text-indent: 0.35em;
+}
+.comp-codigo-dica {
+    font-size: 11px;
+    color: #333;
+}
+.comp-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.comp-item-opcional {
+    font-size: 12px;
+    color: #333;
+    padding-left: 12px;
+}
+.comp-item-preco {
+    white-space: nowrap;
+    text-align: right;
+}
+.comp-item-obs {
+    font-size: 12px;
+    font-style: italic;
+    color: #333;
+    padding-left: 12px;
+}
+.comp-total {
+    font-size: 15px;
+    margin-top: 4px;
+}
+.comp-pag-desc {
+    font-size: 12px;
+    color: #333;
+    text-align: right;
+}
+
+/* --- @media print: só o comprovante aparece --- */
+@media print {
+    /* Esconde tudo do painel (menu, topo, lista, modal, toast,
+       backdrop) e mostra só o comprovante. visibility (e não
+       display) porque o modal aberto e o backdrop são fixos e
+       continuam ocupando a página mesmo escondidos com display. */
+    body * {
+        visibility: hidden !important;
+    }
+    #comprovante-impressao,
+    #comprovante-impressao * {
+        visibility: visible !important;
+    }
+    #comprovante-impressao {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    .comprovante {
+        width: 100%;
+        max-width: 72mm;
+        margin: 0 auto;
+    }
+}
+
+@page {
+    margin: 10mm;
+}

@@ -18,6 +18,15 @@ module.exports = (server) => {
         responder(res, result);
     });
 
+    // busca os pedidos recentes pelo telefone do cliente (público,
+    // sem login). Registrada ANTES de /pedido/:idpedido: o caminho
+    // tem dois segmentos e não casa com :idpedido, mas a ordem deixa
+    // a intenção explícita.
+    server.get('/pedido/telefone/:telefone', resolverLojaPublica, async (req, res) => {
+        const result = await ct.controllers().obterPedidosPorTelefone(req);
+        responder(res, result);
+    });
+
     // obtem o pedido por id
     server.get('/pedido/:idpedido', resolverLojaPublica, async (req, res) => {
         const result = await ct.controllers().obterPedidoPorId(req);
