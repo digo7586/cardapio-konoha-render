@@ -1922,3 +1922,88 @@ a.link:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
+
+/* Formulário "Criar uma loja nova" (Lojas): espaçamento e legibilidade.
+   Rótulos mais leves e com respiro, campos mais altos, texto de ajuda
+   legível e botão do CEP sempre centralizado no campo. */
+.secao-criar-loja > .title-categoria {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+
+.form-criar-loja .form-group {
+    margin-bottom: 22px;
+}
+
+.form-criar-loja .title-categoria {
+    font-size: 15px;
+    font-weight: 700;
+    color: #3a332a;
+    line-height: 1.4;
+    letter-spacing: .2px;
+    margin-bottom: 8px !important;
+}
+
+.form-criar-loja .title-categoria::before {
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    vertical-align: 0;
+}
+
+.form-criar-loja .form-control {
+    min-height: 52px;
+    padding: 12px 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #2b2620;
+    background-color: #fff;
+    border: 1.5px solid #e3ddd2;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.form-criar-loja .form-control::placeholder {
+    color: #9a938a;
+    opacity: 1;
+}
+
+.form-criar-loja .form-control:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(255, 191, 0, .35) !important;
+}
+
+.form-criar-loja #lblLojaUrl {
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #6f675e;
+}
+
+.form-criar-loja .cep-wrap {
+    position: relative;
+}
+
+.form-criar-loja .cep-wrap .form-control {
+    padding-right: 56px;
+}
+
+.form-criar-loja .cep-wrap .btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    margin: 0;
+    float: none;
+}
+
+.form-criar-loja .cep-wrap .btn:active {
+    transform: translateY(-50%) scale(.96);
+}

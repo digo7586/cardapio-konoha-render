@@ -102,11 +102,11 @@
 
                         </div>
 
-                        <div class="col-12 mt-5">
+                        <div class="col-12 mt-5 secao-criar-loja">
 
                             <p class="title-categoria mb-0"><b>Criar uma loja nova</b></p>
 
-                            <div class="row mt-4">
+                            <div class="row mt-4 form-criar-loja">
 
                                 <div class="col-6">
                                     <div class="form-group">
@@ -125,39 +125,41 @@
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>E-mail (login da loja):*</b></p>
+                                        <p class="title-categoria mb-0"><b>E-mail (login da loja):*</b></p>
                                         <input id="txtLojaEmail" type="email" class="form-control" placeholder="Ex.: contato@pizzadozezinho.com.br" />
                                     </div>
                                 </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Senha (login da loja):*</b></p>
+                                        <p class="title-categoria mb-0"><b>Senha (login da loja):*</b></p>
                                         <input id="txtLojaSenha" type="text" class="form-control" placeholder="Mínimo 6 caracteres" />
                                     </div>
                                 </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>WhatsApp da loja:*</b></p>
+                                        <p class="title-categoria mb-0"><b>WhatsApp da loja:*</b></p>
                                         <input id="txtLojaWhatsapp" type="text" class="form-control whatsapp" placeholder="Ex.: (19) 99604-2597" />
                                     </div>
                                 </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Sobre a loja:</b></p>
+                                        <p class="title-categoria mb-0"><b>Sobre a loja:</b></p>
                                         <input id="txtLojaSobre" type="text" class="form-control" placeholder="Ex.: Pizzaria de bairro, massa artesanal" />
                                     </div>
                                 </div>
 
                                 <div class="col-3">
                                     <div class="form-group container-cep">
-                                        <p class="title-categoria mb-0 mt-4"><b>CEP:*</b></p>
-                                        <input id="txtLojaCep" type="text" class="form-control cep" />
-                                        <a class="btn btn-yellow btn-sm" onclick="lojas.method.buscarCep()">
-                                            <i class="fa fa-search"></i>
-                                        </a>
+                                        <p class="title-categoria mb-0"><b>CEP:*</b></p>
+                                        <div class="cep-wrap">
+                                            <input id="txtLojaCep" type="text" class="form-control cep" />
+                                            <a class="btn btn-yellow btn-sm" onclick="lojas.method.buscarCep()">
+                                                <i class="fa fa-search"></i>
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -165,42 +167,42 @@
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Endereço:*</b></p>
+                                        <p class="title-categoria mb-0"><b>Endereço:*</b></p>
                                         <input id="txtLojaEndereco" type="text" class="form-control" />
                                     </div>
                                 </div>
 
                                 <div class="col-4">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Bairro:*</b></p>
+                                        <p class="title-categoria mb-0"><b>Bairro:*</b></p>
                                         <input id="txtLojaBairro" type="text" class="form-control" />
                                     </div>
                                 </div>
 
                                 <div class="col-2">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Número:*</b></p>
+                                        <p class="title-categoria mb-0"><b>Número:*</b></p>
                                         <input id="txtLojaNumero" type="text" class="form-control" />
                                     </div>
                                 </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Cidade:*</b></p>
+                                        <p class="title-categoria mb-0"><b>Cidade:*</b></p>
                                         <input id="txtLojaCidade" type="text" class="form-control" />
                                     </div>
                                 </div>
 
                                 <div class="col-4">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>Complemento:</b></p>
+                                        <p class="title-categoria mb-0"><b>Complemento:</b></p>
                                         <input id="txtLojaComplemento" type="text" class="form-control" />
                                     </div>
                                 </div>
 
                                 <div class="col-2">
                                     <div class="form-group">
-                                        <p class="title-categoria mb-0 mt-4"><b>UF:*</b></p>
+                                        <p class="title-categoria mb-0"><b>UF:*</b></p>
                                         <select id="ddlLojaUf" class="form-control">
                                             <option value="-1">...</option>
                                             <option value="AC">AC</option>
