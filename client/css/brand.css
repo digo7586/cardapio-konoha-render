@@ -665,25 +665,25 @@ p.quant-item {
     color: var(--brand-ink);
 }
 
-/* Linha de resultado da busca / "Seus pedidos recentes":
-   cartão clicável em largura total, mesmo padrão dos cartões
-   de status do acompanhamento. */
+/* Linha fina de "Meus pedidos" (2026-12-08): uma linha só,
+   "Pedido Nº N · DD/MM", fonte pequena, sem sombra — o mesmo
+   cartão clicável em largura total, agora enxuto. O texto não
+   quebra (nowrap + ellipsis como segurança). */
 .card-busca-pedido {
     display: flex;
     flex-direction: row; /* o .card do Bootstrap fixa column */
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     width: 100%;
     text-align: left;
-    padding: 14px 16px;
-    margin-bottom: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
     background: var(--brand-surface);
     border: 1px solid var(--brand-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
     cursor: pointer;
     color: var(--brand-ink);
+    font-size: 13px;
+    line-height: 1.35;
 }
 .card-busca-pedido:hover {
     background: var(--brand-accent-softer);
@@ -693,14 +693,15 @@ p.quant-item {
     border-color: var(--brand-accent);
     background: var(--brand-accent-soft);
 }
-.card-busca-pedido .infos .name {
+.card-busca-pedido .name {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--brand-ink);
-}
-.card-busca-pedido .infos .text {
-    color: var(--brand-text-2);
-}
-.card-busca-pedido .detalhes-produto-acoes {
-    flex-shrink: 0;
 }
 
 .titulo-outros-pedidos {

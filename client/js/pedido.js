@@ -57,6 +57,10 @@ pedido.event = {
         // Histórico "Meus pedidos": limita o histórico a 10
         // entradas e busca os dados dos pedidos no servidor.
         pedido.method.carregarHistorico();
+        // Busca automática por telefone (2026-12-08): a lista
+        // "Meus pedidos" já vem com os 3 últimos pedidos, sem o
+        // cliente digitar o telefone.
+        pedido.method.buscarPedidosAutomaticamente();
 
     }
 
@@ -207,6 +211,51 @@ pedido.method = {
 
     },
 
+    // Busca automática por telefone (2026-12-08): ao abrir a
+    // página, a lista "Meus pedidos" já vem com os pedidos
+    // recentes, sem o cliente digitar o telefone. O telefone vem
+    // da entrada mais recente do histórico local que tenha um;
+    // se não houver, do `telefonecliente` do pedido salvo. Sem
+    // telefone guardado no aparelho, não faz nada — o formulário
+    // "Buscar meu pedido" continua como antes. Silenciosa: sem
+    // overlay de loading, sem mensagem de erro e sem abrir nenhum
+    // pedido. TELEFONE_BUSCA é preenchido antes da chamada para
+    // a busca manual não repetir o mesmo telefone depois. O
+    // enriquecimento individual de carregarHistorico continua
+    // existindo (cobre entradas com telefone diferente deste);
+    // a mescla sem duplicar já existe em mesclarLista().
+    buscarPedidosAutomaticamente: () => {
+
+        let telefone = '';
+        let historico = pedido.method.limitarHistoricoLocal();
+        for (let i = 0; i < historico.length; i++) {
+            telefone = (historico[i].telefone || '').replace(/\D/g, '');
+            if (telefone) break;
+        }
+        if (!telefone) {
+            let pedidoLocal = app.method.obterValorSessao('order');
+            if (pedidoLocal) {
+                try { telefone = (JSON.parse(pedidoLocal).telefonecliente || '').replace(/\D/g, ''); } catch (e) {}
+            }
+        }
+        if (!telefone) return;
+        if (telefone === TELEFONE_BUSCA) return;
+        TELEFONE_BUSCA = telefone;
+
+        app.method.get('/pedido/telefone/' + telefone,
+            (response) => {
+                if (response.status == "error") return;
+                PEDIDOS_BUSCA = response.data || [];
+                pedido.method.mesclarLista();
+                pedido.method.renderizarLista();
+            },
+            (error) => {
+                console.log('error', error);
+            }, true
+        );
+
+    },
+
     // normaliza uma linha da busca por telefone para o formato da
     // lista única.
     normalizarPedidoBusca: (p) => {
@@ -275,9 +324,12 @@ pedido.method = {
     // pode aparecer — no formulário (#listaPedidosBusca) e ao lado
     // do acompanhamento (#listaOutrosPedidos). Só um deles está
     // visível por vez (a lateral só aparece com o acompanhamento
-    // aberto), então a lista nunca aparece duplicada na tela. O
-    // pedido aberto fica marcado. Não reescreve o HTML quando
-    // nada mudou — o poll de 3s chama isto toda vez.
+    // aberto), então a lista nunca aparece duplicada na tela.
+    // Exibe só os 3 mais recentes ALÉM do pedido aberto (2026-12-08):
+    // o aberto já está no cartão de acompanhamento acima, então
+    // não se repete na lista; sem pedido aberto, mostra os 3
+    // primeiros da lista. Não reescreve o HTML quando nada
+    // mudou — o poll de 3s chama isto toda vez.
     renderizarLista: () => {
 
         let aberto = PEDIDO_BUSCADO ? Number(PEDIDO_BUSCADO.idpedido)
@@ -288,33 +340,46 @@ pedido.method = {
         if (assinatura === LISTA_ASSINATURA) return;
         LISTA_ASSINATURA = assinatura;
 
+        // Os 3 mais recentes além do aberto (o aberto não se
+        // repete na lista). Sem aberto, são os 3 primeiros.
+        let outros = PEDIDOS_LISTA.filter((p) => aberto === null || Number(p.idpedido) !== aberto).slice(0, 3);
+
         let titulo = document.querySelector('#tituloListaBusca');
         let listaForm = document.querySelector('#listaPedidosBusca');
         if (listaForm) {
             listaForm.innerHTML = '';
-            PEDIDOS_LISTA.forEach((p) => {
+            outros.forEach((p) => {
                 listaForm.innerHTML += pedido.method.montarItemBusca(p, false);
             });
         }
-        if (titulo) titulo.classList.toggle('hidden', PEDIDOS_LISTA.length === 0);
+        if (titulo) titulo.classList.toggle('hidden', outros.length === 0);
 
         let secao = document.querySelector('#containerOutrosPedidos');
         let lista = document.querySelector('#listaOutrosPedidos');
         let acompanhamentoVisivel = document.querySelector('#containerAcompanhamento')
             && !document.querySelector('#containerAcompanhamento').classList.contains('hidden');
         if (secao && lista) {
-            if (PEDIDOS_LISTA.length === 0 || !acompanhamentoVisivel) {
+            if (outros.length === 0 || !acompanhamentoVisivel) {
                 secao.classList.add('hidden');
             } else {
                 lista.innerHTML = '';
-                PEDIDOS_LISTA.forEach((p) => {
-                    let ativo = aberto !== null && Number(p.idpedido) === aberto;
-                    lista.innerHTML += pedido.method.montarItemBusca(p, ativo);
+                outros.forEach((p) => {
+                    lista.innerHTML += pedido.method.montarItemBusca(p, false);
                 });
                 secao.classList.remove('hidden');
             }
         }
 
+    },
+
+    // "DD/MM" a partir de "2026-12-08 19:32:00" ou ISO. Só para
+    // a linha compacta da lista "Meus pedidos" — o cartão
+    // principal do acompanhamento continua usando
+    // formatarDataPedido ("DD/MM às HH:MM").
+    formatarDataCurtaPedido: (valor) => {
+        let d = new Date(valor);
+        if (isNaN(d.getTime())) return '';
+        return d.getDate().toString().padStart(2, '0') + '/' + (d.getMonth() + 1).toString().padStart(2, '0');
     },
 
     // "08/12 às 19:32" a partir de "2026-12-08 19:32:00" ou ISO.
@@ -420,6 +485,17 @@ pedido.method = {
             return;
         }
 
+        // Busca automática (2026-12-08) já trouxe os pedidos
+        // deste telefone: não busca o mesmo telefone de novo, só
+        // reexibe a lista e abre o mais recente direto.
+        if (telefone === TELEFONE_BUSCA && PEDIDOS_BUSCA.length > 0) {
+            if (msg) msg.classList.add('hidden');
+            pedido.method.mesclarLista();
+            pedido.method.renderizarLista();
+            pedido.method.abrirPedidoBuscado(PEDIDOS_BUSCA[0], telefone);
+            return;
+        }
+
         if (msg) msg.classList.add('hidden');
         app.method.loading(true);
 
@@ -475,22 +551,18 @@ pedido.method = {
 
     },
 
-    // uma linha da lista única (número, data/hora, tipo,
-    // status e total). O clique abre o pedido pelo id em
-    // PEDIDOS_LISTA. Pendente mostra "Aguardando confirmação". A
-    // classe `ativo` marca o pedido aberto na lista ao lado do
-    // acompanhamento.
+    // uma linha fina da lista única (só "Pedido Nº N · DD/MM",
+    // 2026-12-08): sem tipo, sem status e sem total. O clique
+    // abre o pedido pelo id em PEDIDOS_LISTA. A classe `ativo`
+    // marca o pedido aberto — hoje o aberto não se repete na
+    // lista (renderizarLista o exclui), então a classe fica
+    // guardada para o caso de a lista voltar a incluí-lo.
     montarItemBusca: (p, ativo) => {
-
-        let status = Number(p.idpedidostatus) === 1 ? 'Aguardando confirmação' : (p.pedidostatus || '');
 
         return pedido.template.itemBusca
             .replace(/\${idpedido}/g, p.idpedido)
             .replace(/\${ativo}/g, ativo ? 'ativo' : '')
-            .replace(/\${data}/g, pedido.method.formatarDataPedido(p.datacadastro))
-            .replace(/\${tipo}/g, p.idtipoentrega == 1 ? 'Entrega' : 'Retirada')
-            .replace(/\${status}/g, status)
-            .replace(/\${total}/g, `R$ ${Number(p.total).toFixed(2).replace('.', ',')}`);
+            .replace(/\${data}/g, pedido.method.formatarDataCurtaPedido(p.datacadastro));
 
     },
 
@@ -1018,20 +1090,14 @@ pedido.template = {
         </div>
     `,
 
-    // Linha da lista única ("Meus pedidos", 2026-12-08):
-    // número, data/hora, tipo (Entrega/Retirada), status e total.
-    // O clique abre o pedido pelo id em PEDIDOS_LISTA. A classe
-    // `ativo` marca o pedido aberto na lista ao lado do
-    // acompanhamento.
+    // Linha fina da lista única ("Meus pedidos", 2026-12-08):
+    // só "Pedido Nº N · DD/MM", uma linha só, fonte pequena.
+    // Sem tipo, sem status, sem total e sem setinha — a linha
+    // inteira é o botão que abre o pedido pelo id em
+    // PEDIDOS_LISTA. A classe `ativo` marca o pedido aberto.
     itemBusca: `
         <button type="button" class="card card-busca-pedido \${ativo}" onclick="pedido.method.abrirPedido(\${idpedido})">
-            <div class="infos">
-                <p class="name mb-1"><b>Pedido Nº \${idpedido} · \${data}</b></p>
-                <span class="text mb-0">\${tipo} · \${status} · \${total}</span>
-            </div>
-            <div class="detalhes-produto-acoes">
-                <i class="fas fa-chevron-right"></i>
-            </div>
+            <span class="name">Pedido Nº \${idpedido} · \${data}</span>
         </button>
     `,
 
