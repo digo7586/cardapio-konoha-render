@@ -614,6 +614,38 @@ p.quant-item {
 }
 
 /* ============================================================
+   12b. PEDIDO — código de retirada
+   ============================================================ */
+
+/* Cartão em destaque com o código de 4 dígitos da retirada
+   (2026-12-08): fundo branco, borda em brasa, número grande em
+   Sora com espaçamento largo. Só existe no DOM quando o pedido
+   é de retirada e o servidor devolveu o código. */
+.card-codigo-retirada {
+    border: 2px solid var(--brand-accent) !important;
+    background: var(--brand-surface);
+}
+.card-codigo-retirada .img-icon-details {
+    background-color: var(--brand-accent);
+    color: #FFFFFF;
+}
+.card-codigo-retirada .infos .name {
+    color: var(--brand-ink);
+}
+.codigo-retirada-numero {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.35em;
+    color: var(--brand-accent-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.card-codigo-retirada .infos .text {
+    color: var(--brand-text-2);
+}
+
+/* ============================================================
    13. MODAIS, TOASTS E ESTADOS VAZIOS
    ============================================================ */
 

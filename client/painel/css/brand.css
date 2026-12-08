@@ -595,6 +595,43 @@ p.total-pedido {
     color: var(--brand-ink);
 }
 
+/* Código de retirada (2026-12-08) — linha pequena no cartão do
+   pedido, abaixo do número, só em retirada com código. Uma linha
+   curta: não aperta o layout 2 por 2 do celular. */
+.codigo-retirada-card {
+    font-size: 13px;
+    color: var(--brand-accent-strong);
+}
+.codigo-retirada-card i {
+    color: var(--brand-accent);
+}
+.codigo-retirada-card b {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+}
+
+/* Código de retirada no modal de detalhes: cartão em destaque
+   com o número grande em Sora, igual ao do cliente. */
+#modalDetalhes .card-codigo-retirada {
+    /* !important: .card no brand.css já usa !important na borda. */
+    border: 2px solid var(--brand-accent) !important;
+    background: var(--brand-surface);
+}
+#modalDetalhes .card-codigo-retirada .img-icon-details {
+    background-color: var(--brand-accent);
+    color: #FFFFFF;
+}
+#modalDetalhes .codigo-retirada-numero {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.35em;
+    color: var(--brand-accent-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
 /* ============================================================
    10. SELOS DE STATUS — cor + texto (+ ícone onde já existe)
    ============================================================ */

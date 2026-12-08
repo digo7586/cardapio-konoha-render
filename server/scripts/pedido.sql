@@ -2,9 +2,9 @@
 
 INSERT INTO
     pedido
-(idpedidostatus, idtipoentrega, idtaxaentrega, idformapagamento, troco, total, cep, endereco, numero, bairro, complemento, cidade, estado, nomecliente, telefonecliente, datacadastro, idempresa)
+(idpedidostatus, idtipoentrega, idtaxaentrega, idformapagamento, troco, total, cep, endereco, numero, bairro, complemento, cidade, estado, nomecliente, telefonecliente, datacadastro, idempresa, codigo_retirada)
     VALUES
-(@idpedidostatus, @idtipoentrega, @idtaxaentrega, @idformapagamento, @troco, @total, @cep, @endereco, @numero, @bairro, @complemento, @cidade, @estado, @nomecliente, @telefonecliente, @datacadastro, @idempresa)
+(@idpedidostatus, @idtipoentrega, @idtaxaentrega, @idformapagamento, @troco, @total, @cep, @endereco, @numero, @bairro, @complemento, @cidade, @estado, @nomecliente, @telefonecliente, @datacadastro, @idempresa, @codigo_retirada)
 
 --END#salvarPedido#
 
@@ -53,6 +53,7 @@ SELECT
     , p.telefonecliente
     , p.datacadastro
     , p.idempresa
+    , p.codigo_retirada
     , te.valor AS taxaentrega
     , te.tempominimo AS entregatempominimo
     , te.tempomaximo AS entregatempomaximo
@@ -78,6 +79,7 @@ SELECT
     , p.datafinalizado
     , p.total
     , p.troco
+    , p.codigo_retirada
 FROM
 	pedido AS p
 WHERE
@@ -87,6 +89,13 @@ WHERE
     p.idpedido DESC
 
 --END#obterPedidoPorStatus#
+
+
+--INIT#obterCodigosRetiradaAbertos#
+
+SELECT codigo_retirada FROM pedido WHERE idempresa = @idempresa AND codigo_retirada IS NOT NULL AND idpedidostatus NOT IN (5, 6)
+
+--END#obterCodigosRetiradaAbertos#
 
 
 --INIT#obterTotaisPedidos#

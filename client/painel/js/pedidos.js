@@ -232,7 +232,16 @@ try {
 datahora = `${dataFormatada} às ${horarioFormatado}`;
                 datahora = `${dataFormatada} às ${horarioFormatado}`;
 
+                // Código de retirada (2026-12-08): linha pequena no
+                // cartão, só em retirada com código. Cabe sem apertar
+                // o layout 2 por 2 do celular: é uma linha curta
+                // abaixo do número do pedido, no cabeçalho do cartão.
+                let codigoRetirada = (e.idtipoentrega == 2 && e.codigo_retirada)
+                    ? `<p class="codigo-retirada-card mb-0"><i class="fas fa-key"></i> Código: <b>${e.codigo_retirada}</b></p>`
+                    : '';
+
                 let temp = pedido.template.card.replace(/\${idpedido}/g, e.idpedido)
+                    .replace(/\${codigoRetirada}/g, codigoRetirada)
                     .replace(/\${btnAcoes}/g, btnAcoes)
                     .replace(/\${acoes}/g, acoesFinal)
                     .replace(/\${nome}/g, e.nomecliente)
@@ -358,6 +367,20 @@ document.querySelector("#lblDataHora").innerText = `Recebido em ${dataFormatada}
 
         document.querySelector("#lblNomeCliente").innerText = data.nomecliente;
         document.querySelector("#lblTelefoneCliente").innerText = data.telefonecliente;
+
+        // Código de retirada (2026-12-08): em destaque no modal, só
+        // em retirada e só quando o servidor devolveu o código
+        // (pedidos antigos sem código não mostram nada). O modal é
+        // reutilizado entre pedidos, então o bloco é escondido de
+        // novo a cada abertura sem código.
+        var codigoRetirada = (data.idtipoentrega == 2 && data.codigo_retirada) ? String(data.codigo_retirada) : '';
+        var containerCodigo = document.querySelector("#container-codigo-retirada");
+        if (codigoRetirada) {
+            document.querySelector("#lblCodigoRetirada").innerText = codigoRetirada;
+            containerCodigo.classList.remove('hidden');
+        } else {
+            containerCodigo.classList.add('hidden');
+        }
 
         document.querySelector("#lblTipoEntrega").innerHTML = data.idtipoentrega == 1 ? `<i class="fas fa-motorcycle"></i> Entrega` : '<i class="fas fa-box"></i> Retirada'
 
@@ -597,6 +620,7 @@ pedido.template = {
                         \${acoes}
                     </div>
                     <p class="numero-pedido mt-2">#\${idpedido}</p>
+                    \${codigoRetirada}
                 </div>
                 <div class="card-content" onclick="pedido.method.abrirModalDetalhes('\${idpedido}')">
                     <div class="card-pedido-body mt-3">

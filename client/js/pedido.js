@@ -96,6 +96,19 @@ pedido.method = {
 
                     document.querySelector("#containerAcompanhamento").innerHTML += temp;
 
+                    // Código de retirada (2026-12-08): cartão em destaque
+                    // com o código de 4 dígitos, só em retirada e só
+                    // quando o servidor devolveu o código. Pedidos de
+                    // entrega e pedidos antigos sem código não mostram
+                    // nada. Pedido cancelado também não mostra (o código
+                    // perde o sentido). A tela de acompanhamento é a
+                    // tela de confirmação (o carrinho redireciona para
+                    // /pedido.html após fazer o pedido), então este
+                    // cartão cobre os dois casos.
+                    if (response.data.idtipoentrega == 2 && response.data.codigo_retirada && response.data.idpedidostatus != 6) {
+                        document.querySelector("#containerAcompanhamento").innerHTML += pedido.template.codigoRetirada.replace(/\${codigo}/g, response.data.codigo_retirada);
+                    }
+
                     pedido.method.carregarEtapas(response.data);
 
                     pedido.method.carregarModalDetalhes(response.data)
@@ -487,6 +500,23 @@ pedido.template = {
                     <p class="name-total mb-0"><b>Total</b></p>
                     <p class="price-total mb-0"><b>\${total}</b></p>
                 </div>
+            </div>
+        </div>
+    `,
+
+    // Código de retirada (2026-12-08): cartão em destaque com o
+    // código de 4 dígitos, logo abaixo do cartão principal do
+    // pedido. Mesma estrutura dos cartões de etapa
+    // (.card-status-pedido + .img-icon-details + .infos).
+    codigoRetirada: `
+        <div class="card card-status-pedido card-codigo-retirada mt-2">
+            <div class="img-icon-details">
+                <i class="fas fa-key"></i>
+            </div>
+            <div class="infos">
+                <p class="name mb-1"><b>Código de retirada</b></p>
+                <p class="codigo-retirada-numero mb-1">\${codigo}</p>
+                <span class="text mb-0">Informe este código na retirada</span>
             </div>
         </div>
     `

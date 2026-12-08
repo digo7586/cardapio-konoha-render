@@ -178,6 +178,24 @@ const controllers = () => {
 
     }
 
+    // Sorteia um código de retirada de 4 números (1000–9999) que ainda
+    // não esteja em uso por um pedido de retirada aberto da mesma loja
+    // (status diferente de 5 Concluído e 6 Cancelado). Tenta até 10
+    // vezes; se não achar um código livre, devolve null e quem chamou
+    // responde erro pedindo para tentar novamente.
+    const gerarCodigoRetirada = async (empresaId) => {
+        var ComandoSQLCodigos = await readCommandSql.retornaStringSql('obterCodigosRetiradaAbertos', 'pedido');
+        var emUso = await db.Query(ComandoSQLCodigos, { idempresa: empresaId });
+        var usados = new Set((Array.isArray(emUso) ? emUso : []).map((linha) => String(linha.codigo_retirada)));
+        for (var tentativa = 0; tentativa < 10; tentativa++) {
+            var codigo = String(Math.floor(Math.random() * 9000) + 1000);
+            if (!usados.has(codigo)) {
+                return codigo;
+            }
+        }
+        return null;
+    };
+
     // salva o novo pedido
     const salvarPedido = async (req) => {
 
@@ -288,6 +306,21 @@ const controllers = () => {
 
             console.log('total', total);
 
+            // Código de retirada (só para retirada): 4 números gerados
+            // no servidor, único entre os pedidos de retirada ainda
+            // abertos da loja. O cliente informa o código na retirada
+            // e a loja confere no painel. Entrega não tem código.
+            var codigoRetirada = null;
+            if (idtipoentrega === 2) {
+                codigoRetirada = await gerarCodigoRetirada(empresaId);
+                if (codigoRetirada === null) {
+                    return {
+                        status: 'error',
+                        message: 'Não foi possível gerar o código de retirada. Por favor, tente novamente.'
+                    };
+                }
+            }
+
             const dados = {
                 idpedidostatus: 1,
                 idtipoentrega: idtipoentrega,
@@ -305,7 +338,8 @@ const controllers = () => {
                 nomecliente: pedido.nomecliente,
                 telefonecliente: pedido.telefonecliente,
                 datacadastro: moment().tz('America/Sao_Paulo').format('YYYY-MM-DD HH:mm:ss'),
-                idempresa: empresaId
+                idempresa: empresaId,
+                codigo_retirada: codigoRetirada
             }
 
             console.log('dados', dados)
@@ -354,11 +388,17 @@ const controllers = () => {
 
                 /* var hash = new Date().getTime() + '' + novoPedido.insertId; */
 
-                return {
+                var resposta = {
                     status: 'success',
                     message: 'Pedido realizado!',
                     order: novoPedidoId // <--- Só o id do pedido
+                };
+                // Retirada: o cliente precisa do código para informar na
+                // retirada. Entrega não tem código — a resposta não o traz.
+                if (codigoRetirada !== null) {
+                    resposta.codigo_retirada = codigoRetirada;
                 }
+                return resposta;
 
             }
 
