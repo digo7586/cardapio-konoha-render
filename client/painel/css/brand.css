@@ -36,11 +36,18 @@
     --brand-text-3: #78716C;
     --brand-border: #E7E5E4;
     --brand-border-strong: #D6D3D1;
-    --brand-accent: #C2410C;          /* brasa */
-    --brand-accent-strong: #9A3412;   /* brasa escuro (texto/hover) */
-    --brand-accent-bright: #FB923C;   /* brasa claro (sobre fundo escuro) */
-    --brand-accent-soft: #FFEDD5;
-    --brand-accent-softer: #FFF7ED;
+    --brand-accent: #F6A91B;          /* amarelo da nuvem Konoha, levemente puxado p/ o laranja */
+    --brand-accent-strong: #8A5200;   /* âmbar escuro (texto/ícone sobre claro) */
+    --brand-accent-bright: #FBBF24;   /* amarelo claro (sobre fundo escuro) */
+    --brand-accent-soft: #FEF3C7;
+    --brand-accent-softer: #FFFBEB;
+    /* --- Em entrega (status 4): cor SEMÂNTICA, desacoplada do acento
+       de marca (2026-12-08) — os tons brasa antigos (#FFEDD5/#FDBA74/
+       #9A3412) são a cor do status, verificada ao vivo, e NÃO mudam
+       quando o acento da marca muda. */
+    --status-entrega-bg: #FFEDD5;
+    --status-entrega-fg: #9A3412;
+    --status-entrega-border: #FDBA74;
     --brand-success: #15803D;
     --brand-success-bg: #E9F7EE;
     --brand-success-text: #166534;
@@ -67,7 +74,7 @@
     --radius-pill: 999px;
     --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
     --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.06), 0 12px 24px -8px rgba(28, 25, 23, 0.14);
-    --shadow-focus: 0 0 0 3px rgba(194, 65, 12, 0.28);
+    --shadow-focus: 0 0 0 3px rgba(138, 82, 0, 0.35);
     --shadow-focus-danger: 0 0 0 3px rgba(185, 28, 28, 0.25);
 
     /* --- Aurora: tipografia --- */
@@ -81,15 +88,15 @@
     --color-black: #1C1917;
     --color-text: #57534E;
     --color-text-out: #78716C;
-    --color-primary: #C2410C;
-    --color-primary-out: #FFEDD5;
+    --color-primary: #F6A91B;
+    --color-primary-out: #FEF3C7;
     --color-secondary: #F5F1EB;
     --color-white: #FFFFFF;
     --color-red: #B91C1C;
     --color-green: #15803D;
     --color-separate: #E7E5E4;
     --color-input-out: #E7E5E4;
-    --color-gold: #9A3412;
+    --color-gold: #8A5200;
     --color-green-open: #15803D;
     --color-green-open-bg: #E9F7EE;
     --color-red-closed-bg: #FDECEC;
@@ -159,14 +166,14 @@ h1, h2, h3, h4, h5, h6,
     background: var(--brand-surface);
 }
 
-/* Ícone em losango dos cartões: brasa suave por padrão. */
+/* Ícone em losango dos cartões: amarelo suave por padrão. */
 .img-icon-details {
     background-color: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
     border-radius: var(--radius-md);
 }
 
-/* Título de seção: marcador em brasa (via token) + Sora. */
+/* Título de seção: marcador em amarelo da nuvem (via token) + Sora. */
 .title-categoria {
     font-family: var(--font-display);
     font-size: 17px;
@@ -179,14 +186,14 @@ h1, h2, h3, h4, h5, h6,
     background: var(--brand-border);
 }
 
-/* Links de ação: brasa escuro (legível sobre branco). */
+/* Links de ação: âmbar escuro (legível sobre branco). */
 a.link,
 .link {
     color: var(--brand-accent-strong) !important;
 }
 a.link:active,
 a.link.pressionado {
-    background-color: rgba(194, 65, 12, 0.12);
+    background-color: rgba(246, 169, 27, 0.20);
 }
 .icon-edit {
     color: var(--brand-accent-strong);
@@ -208,7 +215,7 @@ a.link.pressionado {
 
 .btn-yellow {
     background-color: var(--brand-accent) !important;
-    color: #FFFFFF !important;
+    color: var(--brand-ink) !important;
     border-radius: var(--radius-md);
     padding: 13px 22px;
     font-size: 16px;
@@ -217,7 +224,7 @@ a.link.pressionado {
 }
 .btn-yellow:hover {
     background-color: var(--brand-accent-strong) !important;
-    color: #FFFFFF !important;
+    color: #FFFFFF !important; /* strong #8A5200 x branco = 6.39:1 */
 }
 
 .btn-white {
@@ -316,7 +323,7 @@ a.menu-item.active:after {
     color: var(--brand-text-3);
 }
 
-/* Avatar: brasa suave. */
+/* Avatar: amarelo suave. */
 .avatar-circulo {
     background: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
@@ -337,14 +344,14 @@ a.menu-item.active:after {
     color: var(--brand-danger);
 }
 
-/* Título da página: barra em brasa + Sora. */
+/* Título da página: barra em amarelo da nuvem + Sora. */
 .titulo-pagina {
     border-left-color: var(--brand-accent);
     color: var(--brand-ink);
     font-weight: 800;
 }
 .titulo-pagina i {
-    color: var(--brand-accent);
+    color: var(--brand-accent-strong);
 }
 
 /* ============================================================
@@ -478,7 +485,7 @@ span.icon-form {
     color: var(--brand-accent-strong);
 }
 
-/* Toggle: liga em brasa. */
+/* Toggle: liga em amarelo da nuvem. */
 .slider {
     background-color: var(--brand-border-strong);
 }
@@ -486,10 +493,10 @@ input:checked + .slider {
     background-color: var(--brand-accent);
 }
 input:focus + .slider {
-    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.28);
+    box-shadow: 0 0 0 3px rgba(138, 82, 0, 0.35);
 }
 
-/* Checkbox redondo: marcado em brasa. */
+/* Checkbox redondo: marcado em amarelo da nuvem. */
 .container-check input:checked ~ .checkmark {
     background-color: var(--brand-accent);
 }
@@ -504,7 +511,7 @@ input:focus + .slider {
     background-color: var(--brand-surface-soft);
 }
 
-/* Cartão de escolha marcado (taxas): borda em brasa via token. */
+/* Cartão de escolha marcado (taxas): borda em amarelo da nuvem via token. */
 .container-group.inline .card:has(input:checked) {
     background: var(--brand-accent-softer);
 }
@@ -559,13 +566,14 @@ p.total-pedido {
     font-variant-numeric: tabular-nums;
 }
 
-/* Botão de status do cartão: pílula em brasa suave com o nome do
+/* Botão de status do cartão: pílula na cor do status (padrão:
+   entrega, tons brasa antigos — ver --status-entrega-*) com o nome do
    status em texto (a cor por status depende de classe no botão —
    ver BRAND-NOVA.md; fase 2 pode acrescentar). */
 .card-pedido .dropdown .btn {
-    background-color: var(--brand-accent-soft);
-    color: var(--brand-accent-strong) !important;
-    border: 1px solid rgba(194, 65, 12, 0.25) !important;
+    background-color: var(--status-entrega-bg);
+    color: var(--status-entrega-fg) !important;
+    border: 1px solid var(--status-entrega-border) !important;
     box-shadow: none;
 }
 .card-pedido .dropdown .btn:hover {
@@ -603,7 +611,7 @@ p.total-pedido {
     color: var(--brand-accent-strong);
 }
 .codigo-retirada-card i {
-    color: var(--brand-accent);
+    color: var(--brand-accent-strong);
 }
 .codigo-retirada-card b {
     font-variant-numeric: tabular-nums;
@@ -619,7 +627,7 @@ p.total-pedido {
 }
 #modalDetalhes .card-codigo-retirada .img-icon-details {
     background-color: var(--brand-accent);
-    color: #FFFFFF;
+    color: var(--brand-ink);
 }
 #modalDetalhes .codigo-retirada-numero {
     display: block;
@@ -661,10 +669,10 @@ p.total-pedido {
     opacity: 0.65;
 }
 
-/* Selo de opcionais no botão de ação: brasa com texto branco. */
+/* Selo de opcionais no botão de ação: amarelo da nuvem com texto grafite. */
 span.badge-adicionais {
     background: var(--brand-accent);
-    color: #FFFFFF;
+    color: var(--brand-ink);
 }
 
 /* Valores do relatório. */
@@ -743,16 +751,16 @@ span.badge-adicionais {
     border-radius: var(--radius-md);
 }
 
-/* Opcional marcado: destaque em brasa suave (via token). */
+/* Opcional marcado: destaque em amarelo suave (via token). */
 .card-opcionais:has(.container-check input:checked) {
     background: var(--brand-accent-softer);
 }
 
-/* Estados vazios: borda tracejada em brasa claro. */
+/* Estados vazios: borda tracejada em amarelo claro. */
 #categoriasMenu:empty::after,
 #lista-pedidos:empty::after,
 #listaHorarios:empty::after {
-    border: 2px dashed #FDBA74;
+    border: 2px dashed var(--brand-accent-bright);
     background: var(--brand-surface);
     color: var(--brand-text-2);
     border-radius: var(--radius-card);
@@ -858,10 +866,10 @@ div.dataTables_wrapper div.dataTables_length select {
 .dataTables_wrapper .dataTables_paginate .paginate_button.current {
     background: var(--brand-accent) !important;
     border-color: var(--brand-accent) !important;
-    color: #FFFFFF !important;
+    color: var(--brand-ink) !important;
 }
 .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-    color: #FFFFFF !important;
+    color: var(--brand-ink) !important;
 }
 
 /* ============================================================
@@ -921,7 +929,7 @@ div.dataTables_wrapper div.dataTables_length select {
     background-color: var(--brand-surface);
 }
 
-/* Upload de logo: área tracejada em brasa. */
+/* Upload de logo: área tracejada em amarelo da nuvem. */
 .upload #drop-area {
     border: 2px dashed var(--brand-accent);
     border-radius: var(--radius-card);
@@ -1052,7 +1060,7 @@ div.dataTables_wrapper div.dataTables_length select {
 .pagina-lojas .lojas-stepper li.ativo .lojas-stepper-num {
     background-color: var(--brand-accent);
     border-color: var(--brand-accent);
-    color: #FFFFFF;
+    color: var(--brand-ink);
 }
 .pagina-lojas .lojas-stepper li.concluido .lojas-stepper-num {
     background-color: var(--brand-success);
@@ -1187,9 +1195,9 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 .status-entrega,
 .tab-status-entrega {
-    --status-bg: var(--brand-accent-soft);
-    --status-fg: var(--brand-accent-strong);
-    --status-border: #FDBA74;
+    --status-bg: var(--status-entrega-bg);
+    --status-fg: var(--status-entrega-fg);
+    --status-border: var(--status-entrega-border);
 }
 .status-concluido,
 .tab-status-concluido {
@@ -1213,7 +1221,7 @@ div.dataTables_wrapper div.dataTables_length select {
     font-weight: 700;
     background-color: var(--status-bg, var(--brand-accent-soft));
     color: var(--status-fg, var(--brand-accent-strong)) !important;
-    border-color: var(--status-border, rgba(194, 65, 12, 0.25)) !important;
+    border-color: var(--status-border, var(--status-entrega-border)) !important;
 }
 /* No celular o botão ocupa a largura do cartão (2 por linha): volta
    ao tamanho compacto de 12px que o painel.css prevê — sem ele o
@@ -1349,7 +1357,7 @@ div.dataTables_wrapper div.dataTables_length select {
 
 /* ============================================================
    21. PEDIDO NOVO — bolinha no cabeçalho, selo na gaveta e
-   toast brasa (2026-12-08)
+   toast amarelo (2026-12-08)
 
    O usuário pediu um sinal visível em QUALQUER página do painel
    quando chega um pedido novo. Os elementos são INJETADOS pelo
@@ -1357,7 +1365,7 @@ div.dataTables_wrapper div.dataTables_length select {
    logo depois do botão do hambúrguer (.btn-menu-mobile) e o selo
    é um <span> dentro do item "Pedidos" da gaveta.
 
-   Cor: brasa (#C2410C via token), como todo destaque Aurora.
+   Cor: amarelo da nuvem (#F6A91B via token), como todo destaque Aurora.
    Verde NÃO é usado aqui — verde é só para "concluído".
    ============================================================ */
 
@@ -1374,7 +1382,7 @@ div.dataTables_wrapper div.dataTables_length select {
     padding: 0 8px;
     border-radius: var(--radius-pill);
     background: var(--brand-accent);
-    color: #FFFFFF;
+    color: var(--brand-ink);
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
@@ -1393,24 +1401,24 @@ div.dataTables_wrapper div.dataTables_length select {
     box-shadow: var(--shadow-focus);
 }
 
-/* Pulso discreto: um anel brasa que se expande e some. Só
+/* Pulso discreto: um anel amarelo que se expande e some. Só
    box-shadow — não mexe em tamanho nem posição, então nada na
    página pula junto. */
 @keyframes alerta-pedido-novo-pulso {
     0% {
-        box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45), var(--shadow-sm);
+        box-shadow: 0 0 0 0 rgba(246, 169, 27, 0.45), var(--shadow-sm);
     }
     70% {
-        box-shadow: 0 0 0 9px rgba(194, 65, 12, 0), var(--shadow-sm);
+        box-shadow: 0 0 0 9px rgba(246, 169, 27, 0), var(--shadow-sm);
     }
     100% {
-        box-shadow: 0 0 0 0 rgba(194, 65, 12, 0), var(--shadow-sm);
+        box-shadow: 0 0 0 0 rgba(246, 169, 27, 0), var(--shadow-sm);
     }
 }
 
 /* Selo com contador no item "Pedidos" da gaveta. O item é
    display block, então o selo flutua para a direita. O fundo
-   da gaveta é grafite escuro — o brasa contrasta sem precisar
+   da gaveta é grafite escuro — o amarelo contrasta sem precisar
    de borda. */
 .selo-pedido-novo {
     float: right;
@@ -1419,16 +1427,18 @@ div.dataTables_wrapper div.dataTables_length select {
     padding: 0 7px;
     border-radius: var(--radius-pill);
     background: var(--brand-accent);
-    color: #FFFFFF;
+    color: var(--brand-ink);
     font-size: 12px;
     font-weight: 700;
     line-height: 22px;
     text-align: center;
 }
 
-/* Toast de pedido novo: brasa, como os demais destaques Aurora. */
+/* Toast de pedido novo: amarelo da nuvem com texto grafite,
+   como os demais destaques Aurora. */
 .toast.brasa {
     background-color: var(--brand-accent);
+    color: var(--brand-ink);
 }
 
 /* Toast clicável (o de pedido novo leva para Pedidos). */
@@ -1459,7 +1469,7 @@ div.dataTables_wrapper div.dataTables_length select {
    localStorage (konoha_som_pedido_novo: 'on' | 'off').
 
    Visual Aurora: círculo de 28px (mesma altura da bolinha),
-   contorno e ícone brasa (#C2410C via token) quando ligado;
+   contorno e ícone amarelo da nuvem (#F6A91B via token) quando ligado;
    mudo vira cinza, com o ícone de alto-falante cortado.
    ============================================================ */
 
@@ -1475,7 +1485,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border: 1px solid var(--brand-accent);
     border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--brand-accent);
+    color: var(--brand-accent-strong);
     cursor: pointer;
     line-height: 1;
 }
