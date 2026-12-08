@@ -1443,3 +1443,60 @@ div.dataTables_wrapper div.dataTables_length select {
         animation: none;
     }
 }
+
+/* ============================================================
+   22. SOM DE PEDIDO NOVO — botão mudo/ligar (2026-12-08)
+
+   O botão é INJETADO pelo app.js (nada de HTML editado): um
+   <button> inserido logo ANTES do hambúrguer (.btn-menu-mobile).
+   Como é irmão do botão (não filho), continua visível no
+   computador, onde o hambúrguer some (painel.css: display none
+   a partir de 992px). Fica visível mesmo sem pedidos novos —
+   é ele que liga/desliga o som do alerta.
+
+   Som: 3 bipes via Web Audio (sem arquivo de áudio), tocados no
+   mesmo instante do toast de pedido novo. Estado persistido em
+   localStorage (konoha_som_pedido_novo: 'on' | 'off').
+
+   Visual Aurora: círculo de 28px (mesma altura da bolinha),
+   contorno e ícone brasa (#C2410C via token) quando ligado;
+   mudo vira cinza, com o ícone de alto-falante cortado.
+   ============================================================ */
+
+/* Botão de som no cabeçalho, antes do hambúrguer. */
+.botao-som-pedido-novo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--brand-accent);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--brand-accent);
+    cursor: pointer;
+    line-height: 1;
+}
+.botao-som-pedido-novo:hover {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+}
+.botao-som-pedido-novo:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+.botao-som-pedido-novo svg {
+    display: block;
+}
+
+/* Mudo: cinza, sem destaque — o som está desligado. */
+.botao-som-pedido-novo.mudo {
+    border-color: var(--brand-border-strong);
+    color: var(--brand-text-3);
+}
+.botao-som-pedido-novo.mudo:hover {
+    background: var(--brand-surface-soft);
+    color: var(--brand-text-2);
+}

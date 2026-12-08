@@ -186,6 +186,7 @@ WHERE
 SELECT
     idproduto
     , valor
+    , nome
 FROM
     produto
 WHERE

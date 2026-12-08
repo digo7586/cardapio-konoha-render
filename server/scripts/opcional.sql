@@ -87,6 +87,7 @@ WHERE idproduto = @idproduto
 SELECT
     idopcionalitem
     , valor
+    , nome
 FROM
     opcionalitem
 WHERE

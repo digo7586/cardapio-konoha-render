@@ -341,7 +341,10 @@ app.method = {
     monitorPedidoNovo: {
         intervaloId: null,   // id do setInterval de 30s (null = parado)
         novosAnterior: null, // contagem de novos da verificação anterior
-        emAndamento: false   // evita duas verificações sobrepostas
+        emAndamento: false,  // evita duas verificações sobrepostas
+        audioContexto: null, // AudioContext do som (criado no 1º gesto)
+        audioDesbloqueado: false, // true após o 1º gesto do usuário
+        listenerAudioRegistrado: false // evita registrar o gesto 2x
     },
 
     // Indica se esta página é do painel logado: existe o botão do
@@ -445,6 +448,170 @@ app.method = {
         } catch (e) {}
     },
 
+    // ------------------------------------------------------------------
+    // Som de alerta de pedido novo (2026-12-08) — Web Audio API, sem
+    // arquivo de áudio. Toca 3 bipes curtos (880 Hz, seno, ~0,15 s
+    // cada) no mesmo instante em que o toast de pedido novo dispara
+    // (verificarPedidosNovos, quando `subiu` é true).
+    //
+    // Regras:
+    // - Navegadores bloqueiam áudio antes de interação do usuário:
+    //   o AudioContext só é criado/liberado no primeiro gesto
+    //   (pointerdown/keydown, once) e o som só toca depois disso.
+    // - Nunca toca na primeira visita (referência sendo
+    //   inicializada) nem na inicialização do monitor — só quando
+    //   um pedido NOVO é detectado (tocarSomPedidoNovo só é chamado
+    //   no ponto do `subiu`).
+    // - Não toca com a aba oculta (check de document.hidden no
+    //   momento do disparo; o polling já pausa com a aba oculta e
+    //   a verificação imediata na volta roda com a aba visível,
+    //   então ali pode tocar).
+    // - Botão mudo/ligar injetado no topo do painel (antes do
+    //   hambúrguer, visível mesmo sem pedidos novos), com estado
+    //   persistido em localStorage (konoha_som_pedido_novo:
+    //   'on' | 'off', padrão 'on').
+    // - Tudo dentro de try/catch: se Web Audio não existir ou
+    //   falhar, monitor, bolinha e toast continuam funcionando.
+    // ------------------------------------------------------------------
+
+    // Som ligado? Padrão LIGADO; só 'off' explícito desliga.
+    somPedidoNovoLigado: () => {
+        try {
+            return localStorage.getItem('konoha_som_pedido_novo') !== 'off';
+        } catch (e) {
+            return true;
+        }
+    },
+
+    // Persiste a preferência de som ('on' | 'off').
+    gravarSomPedidoNovo: (ligado) => {
+        try {
+            localStorage.setItem('konoha_som_pedido_novo', ligado ? 'on' : 'off');
+        } catch (e) {}
+    },
+
+    // Cria (na primeira vez) e libera o AudioContext. Chamado no
+    // primeiro gesto do usuário — sem gesto, o navegador mantém o
+    // contexto suspenso e o som não toca.
+    desbloquearAudioPedidoNovo: () => {
+        try {
+            var estado = app.method.monitorPedidoNovo;
+            if (estado.audioDesbloqueado) return;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!estado.audioContexto) estado.audioContexto = new AC();
+            var ctx = estado.audioContexto;
+            if (ctx.state === 'suspended') {
+                var p = ctx.resume();
+                if (p && typeof p.catch === 'function') p.catch(function () {});
+            }
+            estado.audioDesbloqueado = true;
+        } catch (e) {}
+    },
+
+    // Registra o desbloqueio no primeiro gesto (pointerdown ou
+    // keydown, uma única vez). Só no painel logado — chamado por
+    // iniciarMonitorPedidoNovo, depois dos gates do monitor.
+    registrarDesbloqueioAudio: () => {
+        try {
+            var estado = app.method.monitorPedidoNovo;
+            if (estado.listenerAudioRegistrado) return;
+            estado.listenerAudioRegistrado = true;
+            var desbloquear = function () { app.method.desbloquearAudioPedidoNovo(); };
+            document.addEventListener('pointerdown', desbloquear, { once: true });
+            document.addEventListener('keydown', desbloquear, { once: true });
+        } catch (e) {}
+    },
+
+    // Toca os 3 bipes do alerta. Só chamada no ponto do `subiu`.
+    // Condições para tocar: som ligado, aba visível e áudio já
+    // desbloqueado por gesto do usuário. Falha silenciosa.
+    // Para teste/QA: a cada toque, incrementa o contador
+    // window.__konohaSomPedidosTocados e dispara o evento
+    // 'konoha-som-pedido-novo' — sem interferir no som real.
+    tocarSomPedidoNovo: () => {
+        try {
+            if (!app.method.somPedidoNovoLigado()) return;
+            if (document.hidden) return;
+            var estado = app.method.monitorPedidoNovo;
+            if (!estado.audioDesbloqueado || !estado.audioContexto) return;
+            var ctx = estado.audioContexto;
+            if (ctx.state === 'suspended') return;
+            var agora = ctx.currentTime;
+            for (var i = 0; i < 3; i++) {
+                var osc = ctx.createOscillator();
+                var ganho = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                var inicio = agora + i * 0.22;
+                ganho.gain.setValueAtTime(0.0001, inicio);
+                ganho.gain.exponentialRampToValueAtTime(0.25, inicio + 0.02);
+                ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.15);
+                osc.connect(ganho);
+                ganho.connect(ctx.destination);
+                osc.start(inicio);
+                osc.stop(inicio + 0.16);
+            }
+            try {
+                window.__konohaSomPedidosTocados = (window.__konohaSomPedidosTocados || 0) + 1;
+                window.dispatchEvent(new CustomEvent('konoha-som-pedido-novo'));
+            } catch (e2) {}
+        } catch (e) {}
+    },
+
+    // Botão mudo/ligar do som de pedido novo. Injetado no topo do
+    // painel, ANTES do hambúrguer (irmão dele, como a bolinha é
+    // depois): fica visível mesmo sem pedidos novos e no
+    // computador, onde o hambúrguer some. Ícone SVG inline de
+    // alto-falante (ligado / mudo) — sem emoji. Só no painel
+    // logado (mesmo gate do monitor).
+    criarBotaoSomPedidoNovo: () => {
+        try {
+            if (!app.method.painelLogado()) return;
+            if (document.querySelector('#botao-som-pedido-novo')) return;
+            var botaoMenu = document.querySelector('.btn-menu-mobile');
+            if (!botaoMenu || !botaoMenu.parentNode) return;
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.id = 'botao-som-pedido-novo';
+            botao.className = 'botao-som-pedido-novo';
+            botao.addEventListener('click', function () {
+                app.method.alternarSomPedidoNovo();
+            });
+            botaoMenu.parentNode.insertBefore(botao, botaoMenu);
+            app.method.atualizarBotaoSomPedidoNovo();
+        } catch (e) {}
+    },
+
+    // Atualiza ícone, rótulos e estado do botão conforme a
+    // preferência salva (ligado = alto-falante com ondas; mudo =
+    // alto-falante com X, em cinza).
+    atualizarBotaoSomPedidoNovo: () => {
+        try {
+            var botao = document.querySelector('#botao-som-pedido-novo');
+            if (!botao) return;
+            var ligado = app.method.somPedidoNovoLigado();
+            botao.classList.toggle('mudo', !ligado);
+            botao.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+            botao.setAttribute('aria-label', ligado
+                ? 'Som de pedido novo ligado — clicar para silenciar'
+                : 'Som de pedido novo silenciado — clicar para ligar');
+            botao.title = ligado ? 'Som de pedido novo: ligado' : 'Som de pedido novo: silenciado';
+            botao.innerHTML = ligado
+                ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+        } catch (e) {}
+    },
+
+    // Inverte a preferência de som e atualiza o botão na hora.
+    alternarSomPedidoNovo: () => {
+        try {
+            var ligado = !app.method.somPedidoNovoLigado();
+            app.method.gravarSomPedidoNovo(ligado);
+            app.method.atualizarBotaoSomPedidoNovo();
+        } catch (e) {}
+    },
+
     // Uma verificação: busca os totais e atualiza bolinha/selo; se
     // a contagem de novos SUBIU desde a verificação anterior, avisa
     // com o toast padrão (brasa, clicável para Pedidos).
@@ -489,6 +656,8 @@ app.method = {
                         var texto = novos === 1
                             ? 'Novo pedido recebido!'
                             : novos + ' novos pedidos recebidos!';
+                        // Som junto com o toast (mesmo instante).
+                        app.method.tocarSomPedidoNovo();
                         app.method.mensagem(texto, 'brasa', 6000, function () {
                             window.location.href = './pedidos.html';
                         });
@@ -508,6 +677,12 @@ app.method = {
             if (!app.method.painelLogado()) return;
             if (app.method.estaNaAbaPedidos()) return;
             var estado = app.method.monitorPedidoNovo;
+
+            // Botão mudo/ligar + desbloqueio de áudio no 1º gesto:
+            // mesmo gate do monitor (painel logado, fora de Pedidos).
+            app.method.criarBotaoSomPedidoNovo();
+            app.method.registrarDesbloqueioAudio();
+
             if (estado.intervaloId !== null) return;
 
             var iniciarIntervalo = function () {

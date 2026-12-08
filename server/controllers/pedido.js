@@ -4,6 +4,7 @@ const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
 const isolamento = require('../common/isolamentoLoja.js');
+const email = require('../common/email.js');
 const UsuarioTokenAcesso = require('../common/protecaoAcesso');
 const Acesso = new UsuarioTokenAcesso();
 
@@ -196,6 +197,118 @@ const controllers = () => {
         return null;
     };
 
+    // Formata um valor em reais (ex.: 127 -> "R$ 127,00").
+    const formatarReal = (valor) => {
+        return 'R$ ' + Number(valor || 0).toFixed(2).replace('.', ',');
+    };
+
+    // "2026-12-08 12:30:00" -> "08/12/2026 12:30". Sem o formato
+    // esperado, devolve o valor como veio.
+    const formatarDataHora = (dataHora) => {
+        var m = String(dataHora || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+        if (!m) return String(dataHora || '');
+        return m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5];
+    };
+
+    // Endereço completo de entrega em uma linha.
+    const montarEnderecoEntrega = (endereco) => {
+        if (!endereco) return '';
+        var partes = [];
+        var ruaNumero = [endereco.endereco, endereco.numero].filter(Boolean).join(', ');
+        if (ruaNumero) partes.push(ruaNumero);
+        if (endereco.bairro) partes.push(endereco.bairro);
+        var cidadeEstado = [endereco.cidade, endereco.estado].filter(Boolean).join('-');
+        if (cidadeEstado) partes.push(cidadeEstado);
+        if (endereco.cep) partes.push('CEP ' + endereco.cep);
+        var texto = partes.join(', ');
+        if (endereco.complemento) texto += ' (' + endereco.complemento + ')';
+        return texto;
+    };
+
+    // Monta o conteúdo (assunto, texto e HTML) do e-mail de pedido novo.
+    // dadosPedido: { idpedido, empresa, nomeCliente, telefoneCliente,
+    //   entrega, endereco, codigoRetirada, itens, total, taxaEntrega,
+    //   formaPagamento, dataCadastro } — itens: [{ nome, quantidade,
+    //   observacao, opcionais: [nome] }].
+    const montarEmailPedidoNovo = (dadosPedido, linkPainel) => {
+        var nomeLoja = ((dadosPedido.empresa && dadosPedido.empresa.nome) || '').trim() || 'Cardápio Online';
+        var assunto = 'Novo pedido #' + dadosPedido.idpedido + ' — ' + nomeLoja;
+
+        var linhasTexto = [
+            'Novo pedido #' + dadosPedido.idpedido + ' — ' + nomeLoja,
+            '',
+            'Data/hora: ' + formatarDataHora(dadosPedido.dataCadastro),
+            'Cliente: ' + (dadosPedido.nomeCliente || ''),
+            'Telefone: ' + (dadosPedido.telefoneCliente || ''),
+            'Tipo: ' + (dadosPedido.entrega ? 'Entrega' : 'Retirada')
+        ];
+        var linhasHtml = [
+            '<p><strong>Novo pedido #' + dadosPedido.idpedido + '</strong> — ' + nomeLoja + '</p>',
+            '<p>Data/hora: ' + formatarDataHora(dadosPedido.dataCadastro) + '<br>'
+            + 'Cliente: ' + (dadosPedido.nomeCliente || '') + '<br>'
+            + 'Telefone: ' + (dadosPedido.telefoneCliente || '') + '<br>'
+            + 'Tipo: ' + (dadosPedido.entrega ? 'Entrega' : 'Retirada') + '</p>'
+        ];
+
+        if (dadosPedido.entrega) {
+            var enderecoTexto = montarEnderecoEntrega(dadosPedido.endereco);
+            linhasTexto.push('Endereço: ' + enderecoTexto);
+            linhasHtml.push('<p>Endereço: ' + enderecoTexto + '</p>');
+        } else {
+            linhasTexto.push('Código de retirada: ' + dadosPedido.codigoRetirada);
+            linhasHtml.push('<p>Código de retirada: <strong>' + dadosPedido.codigoRetirada + '</strong></p>');
+        }
+
+        linhasTexto.push('', 'Itens:');
+        var itensTexto = (dadosPedido.itens || []).map((item) => {
+            var linha = item.quantidade + 'x ' + item.nome;
+            if (item.opcionais && item.opcionais.length > 0) {
+                linha += ' (+ ' + item.opcionais.join(', ') + ')';
+            }
+            if (item.observacao) linha += ' — obs.: ' + item.observacao;
+            return linha;
+        });
+        itensTexto.forEach((linha) => linhasTexto.push('- ' + linha));
+        linhasHtml.push('<p>Itens:</p><ul>' + itensTexto.map((linha) => '<li>' + linha + '</li>').join('') + '</ul>');
+
+        if (dadosPedido.entrega) {
+            linhasTexto.push('', 'Taxa de entrega: ' + formatarReal(dadosPedido.taxaEntrega));
+            linhasHtml.push('<p>Taxa de entrega: ' + formatarReal(dadosPedido.taxaEntrega) + '</p>');
+        }
+        linhasTexto.push('Total: ' + formatarReal(dadosPedido.total));
+        linhasTexto.push('Pagamento: ' + (dadosPedido.formaPagamento || ''));
+        linhasTexto.push('', 'Ver no painel: ' + linkPainel);
+        linhasHtml.push('<p>Total: <strong>' + formatarReal(dadosPedido.total) + '</strong><br>'
+            + 'Pagamento: ' + (dadosPedido.formaPagamento || '') + '</p>'
+            + '<p><a href="' + linkPainel + '">Ver no painel</a></p>');
+
+        return { assunto: assunto, texto: linhasTexto.join('\n'), html: linhasHtml.join('\n') };
+    };
+
+    // Dispara o e-mail de pedido novo para a loja (fire-and-forget).
+    // Nunca rejeita e nunca quebra o pedido: sem e-mail na loja ou sem
+    // configuração do Gmail, só registra no log e segue; qualquer falha
+    // no envio também só vai para o log.
+    const notificarPedidoNovo = async (req, dadosPedido) => {
+        try {
+            var emailLoja = ((dadosPedido.empresa && dadosPedido.empresa.email) || '').trim();
+            if (!emailLoja) {
+                console.log('pedido: loja sem e-mail cadastrado — e-mail de pedido novo não enviado (pedido #' + dadosPedido.idpedido + ')');
+                return;
+            }
+            if (!email.emailConfigurado()) {
+                console.log('pedido: e-mail não configurado — e-mail de pedido novo não enviado (pedido #' + dadosPedido.idpedido + ')');
+                return;
+            }
+            var linkPainel = email.baseUrl(req) + '/painel/pedidos.html';
+            var conteudo = montarEmailPedidoNovo(dadosPedido, linkPainel);
+            await email.enviarEmail(emailLoja, conteudo.assunto, conteudo.texto, conteudo.html);
+            console.log('pedido: e-mail de pedido novo enviado (pedido #' + dadosPedido.idpedido + ')');
+        } catch (erro) {
+            console.log('pedido: falha ao enviar e-mail de pedido novo', erro && erro.message);
+        }
+    };
+
     // salva o novo pedido
     const salvarPedido = async (req) => {
 
@@ -233,6 +346,10 @@ const controllers = () => {
 
             var total = 0;
 
+            // Itens com nomes (o SELECT de preço já traz o nome): vão no
+            // e-mail de pedido novo. Sem nome (defensivo), usa o id.
+            var itensEmail = [];
+
             for (const item of pedido.cart) {
                 var quantidade = Number(item.quantidade);
                 if (!Number.isInteger(quantidade) || quantidade <= 0) {
@@ -251,6 +368,8 @@ const controllers = () => {
                 }
 
                 var subTotal = quantidade * Number(produtoDb[0].valor);
+                var nomeProduto = (produtoDb[0].nome || '').toString().trim() || ('Produto #' + item.idproduto);
+                var opcionaisEmail = [];
 
                 var opcionais = Array.isArray(item.opcionais) ? item.opcionais : [];
                 for (const opc of opcionais) {
@@ -262,9 +381,16 @@ const controllers = () => {
                         };
                     }
                     subTotal += quantidade * Number(opcionalDb[0].valor);
+                    opcionaisEmail.push((opcionalDb[0].nome || '').toString().trim() || ('Opcional #' + opc.idopcionalitem));
                 }
 
                 total += subTotal;
+                itensEmail.push({
+                    nome: nomeProduto,
+                    quantidade: quantidade,
+                    observacao: (item.observacao || '').toString().trim(),
+                    opcionais: opcionaisEmail
+                });
             }
 
             // Taxa de entrega: o valor usado é o do banco, nunca o enviado
@@ -398,6 +524,33 @@ const controllers = () => {
                 if (codigoRetirada !== null) {
                     resposta.codigo_retirada = codigoRetirada;
                 }
+
+                // E-mail de pedido novo para a loja: fire-and-forget (sem
+                // await) — o envio nunca pode quebrar ou atrasar a
+                // resposta do pedido. notificarPedidoNovo já trata as
+                // falhas internamente; o .catch aqui é só uma segunda
+                // rede de segurança.
+                try {
+                    notificarPedidoNovo(req, {
+                        idpedido: novoPedidoId,
+                        empresa: empresaPedido[0],
+                        nomeCliente: pedido.nomecliente,
+                        telefoneCliente: pedido.telefonecliente,
+                        entrega: !!pedido.entrega,
+                        endereco: pedido.entrega ? pedido.endereco : null,
+                        codigoRetirada: codigoRetirada,
+                        itens: itensEmail,
+                        total: total,
+                        taxaEntrega: taxaEntregaValor,
+                        formaPagamento: formaValida.nome,
+                        dataCadastro: dados.datacadastro
+                    }).catch((erro) => {
+                        console.log('pedido: falha ao enviar e-mail de pedido novo', erro && erro.message);
+                    });
+                } catch (erro) {
+                    console.log('pedido: falha ao enviar e-mail de pedido novo', erro && erro.message);
+                }
+
                 return resposta;
 
             }

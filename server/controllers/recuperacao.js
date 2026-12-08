@@ -5,7 +5,7 @@ const readCommandSql = new ReadCommandSql();
 
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
-const https = require('https');
+const email = require('../common/email.js');
 
 const SALT_ROUNDS = 12;
 const SENHA_MINIMA = 6;
@@ -36,18 +36,13 @@ function hashToken(token) {
     return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-// O envio usa a API REST do Gmail (HTTPS, porta 443) e NÃO o SMTP.
-// Atenção: o nodemailer, mesmo com OAuth2, entrega a mensagem por SMTP
-// (smtp.gmail.com, portas 587/465) — só a autenticação muda (token em vez
-// de senha). O Render bloqueia SMTP: as duas portas deram "Connection
-// timeout" em 07/12/2026, com senha de app E com OAuth2. Por isso o envio
-// vai direto pela API do Gmail; o OAuth2 aqui serve só para trocar o
-// refresh token por um access token, também por HTTPS (porta 443, liberada).
-// Variáveis: GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN.
-// A senha de app (GMAIL_APP_PASSWORD) não é mais usada.
+// O envio usa a API REST do Gmail (HTTPS, porta 443) e NÃO o SMTP —
+// ver server/common/email.js, que concentra o transporte, as
+// credenciais (GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET,
+// GMAIL_REFRESH_TOKEN) e o formato da mensagem. A senha de app
+// (GMAIL_APP_PASSWORD) não é mais usada.
 function emailConfigurado() {
-    return !!(process.env.GMAIL_USER && process.env.GMAIL_CLIENT_ID
-        && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN);
+    return email.emailConfigurado();
 }
 
 // INSERT/UPDATE devolvem OkPacket (objeto com affectedRows); SELECT devolve
@@ -61,74 +56,16 @@ function escritaOk(resultado) {
     return typeof resultado.affectedRows === 'number' && resultado.affectedRows >= 1;
 }
 
-// URL pública do app, para montar o link do e-mail. Prefere a variável
-// URL (já usada no config do app); sem ela, usa o host da requisição.
+// URL pública do app, para montar o link do e-mail (ver email.js).
 function baseUrl(req) {
-    var url = (process.env.URL || '').replace(/\/+$/, '');
-    if (url) {
-        return url;
-    }
-    var host = req && req.headers && req.headers.host;
-    if (!host) {
-        return '';
-    }
-    var proto = ((req.headers['x-forwarded-proto'] || 'https') + '').split(',')[0].trim();
-    return proto + '://' + host;
+    return email.baseUrl(req);
 }
 
-// POST HTTPS genérico com timeout curto; resolve com o JSON da resposta
-// (2xx) ou rejeita com o erro HTTP. Usado para o Google (token e Gmail).
-function postHttps(hostname, path, headers, corpo) {
-    return new Promise((resolve, reject) => {
-        var req = https.request({
-            hostname: hostname,
-            path: path,
-            method: 'POST',
-            headers: headers,
-            timeout: 15000
-        }, (res) => {
-            var dados = '';
-            res.on('data', (chunk) => { dados += chunk; });
-            res.on('end', () => {
-                var json;
-                try {
-                    json = JSON.parse(dados);
-                } catch (e) {
-                    return reject(new Error('resposta inválida de ' + hostname + ': HTTP ' + res.statusCode));
-                }
-                if (res.statusCode >= 200 && res.statusCode < 300) {
-                    return resolve(json);
-                }
-                var detalhe = json.error && (json.error.message || json.error);
-                reject(new Error('HTTP ' + res.statusCode + ' de ' + hostname + (detalhe ? ': ' + detalhe : '')));
-            });
-        });
-        req.on('timeout', () => { req.destroy(new Error('timeout ao falar com ' + hostname)); });
-        req.on('error', reject);
-        req.write(corpo);
-        req.end();
-    });
-}
-
-// Troca o refresh token por um access token (oauth2.googleapis.com, HTTPS).
-async function obterAccessToken() {
-    var corpo = 'client_id=' + encodeURIComponent(process.env.GMAIL_CLIENT_ID)
-        + '&client_secret=' + encodeURIComponent(process.env.GMAIL_CLIENT_SECRET)
-        + '&refresh_token=' + encodeURIComponent(process.env.GMAIL_REFRESH_TOKEN)
-        + '&grant_type=refresh_token';
-    var json = await postHttps('oauth2.googleapis.com', '/token',
-        { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(corpo) }, corpo);
-    if (!json.access_token) {
-        throw new Error('Google não devolveu access_token');
-    }
-    return json.access_token;
-}
-
-// Monta a mensagem RFC 2822 (texto + HTML) que a API do Gmail espera.
+// Conteúdo (assunto, texto e HTML) do e-mail de recuperação.
 // nomeLoja é o nome da empresa dona do e-mail (Marco 5, multi-loja):
 // o corpo e o assunto usam o nome da LOJA; o remetente/nome do sistema
 // ("Cardápio Online") é fixo. Sem nome (defensivo), usa "Cardápio Online".
-function montarMensagem(email, link, nomeLoja) {
+function conteudoRecuperacao(link, nomeLoja) {
     var nome = (nomeLoja || '').trim() || 'Cardápio Online';
     var texto = 'Olá!\n\n'
         + 'Você pediu para redefinir a senha do painel da ' + nome + '.\n\n'
@@ -143,46 +80,20 @@ function montarMensagem(email, link, nomeLoja) {
         + '<p>O link vale por <strong>1 hora</strong> e só pode ser usado uma vez.</p>'
         + '<p>Se não foi você quem pediu, ignore este e-mail.</p>'
         + '<p>' + nome + '</p>';
-    var boundary = 'konoha_' + crypto.randomBytes(8).toString('hex');
-    var assunto = '=?UTF-8?B?' + Buffer.from('Redefinição de senha — ' + nome, 'utf8').toString('base64') + '?=';
-    var linhas = [
-        'From: "Cardápio Online" <' + process.env.GMAIL_USER + '>',
-        'To: ' + email,
-        'Subject: ' + assunto,
-        'MIME-Version: 1.0',
-        'Content-Type: multipart/alternative; boundary="' + boundary + '"',
-        '',
-        '--' + boundary,
-        'Content-Type: text/plain; charset="UTF-8"',
-        'Content-Transfer-Encoding: 8bit',
-        '',
-        texto,
-        '',
-        '--' + boundary,
-        'Content-Type: text/html; charset="UTF-8"',
-        'Content-Transfer-Encoding: 8bit',
-        '',
-        html,
-        '',
-        '--' + boundary + '--'
-    ];
-    return linhas.join('\r\n');
+    return { assunto: 'Redefinição de senha — ' + nome, texto: texto, html: html };
 }
 
-// Envia pela API do Gmail: POST /gmail/v1/users/me/messages/send com a
-// mensagem em base64url. Nada de SMTP — só HTTPS (porta 443).
-async function enviarEmailRecuperacao(email, link, nomeLoja) {
-    var accessToken = await obterAccessToken();
-    var mensagem = montarMensagem(email, link, nomeLoja);
-    var raw = Buffer.from(mensagem, 'utf8').toString('base64')
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    var corpo = JSON.stringify({ raw: raw });
-    await postHttps('gmail.googleapis.com', '/gmail/v1/users/me/messages/send',
-        {
-            'Authorization': 'Bearer ' + accessToken,
-            'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(corpo)
-        }, corpo);
+// Monta a mensagem RFC 2822 (texto + HTML) do e-mail de recuperação,
+// delegando o envelope ao módulo compartilhado (email.montarMensagem).
+function montarMensagem(emailDestino, link, nomeLoja) {
+    var conteudo = conteudoRecuperacao(link, nomeLoja);
+    return email.montarMensagem(emailDestino, conteudo.assunto, conteudo.texto, conteudo.html);
+}
+
+// Envia o e-mail de recuperação pela API do Gmail (ver email.js).
+async function enviarEmailRecuperacao(emailDestino, link, nomeLoja) {
+    var conteudo = conteudoRecuperacao(link, nomeLoja);
+    await email.enviarEmail(emailDestino, conteudo.assunto, conteudo.texto, conteudo.html);
     console.log('recuperar-senha: e-mail enviado');
 }
 
