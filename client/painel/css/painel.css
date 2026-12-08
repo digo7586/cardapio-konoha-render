@@ -2591,20 +2591,46 @@ a.link:focus-visible {
    empilhados, 8px entre rótulo e campo.
    ============================================================ */
 
-/* ---------- Abas: quebram em linhas, nunca cortam texto ---------- */
-/* O mesmo comportamento em todas as larguras e em todas as
-   páginas com abas (pedidos, relatório, empresa,
-   configurações). Os botões mantêm o texto inteiro e nunca
-   encolhem; a fileira não empurra a página para o lado. */
+/* ---------- Abas: fileira única com rolagem horizontal ---------- */
+/* A pedido do usuário (2026-12-08): as pílulas ficam lado a
+   lado numa só linha, com a largura natural de cada uma, e a
+   fileira rola na horizontal — o mesmo nas 4 páginas com
+   abas (pedidos, relatório, empresa, configurações).
+   Por que desta vez NÃO empurra a página (o bug original):
+   a fileira é um contêiner de rolagem limitado à tela
+   (max-width: 100% + overflow-x: auto) e a coluna que a
+   segura tem min-width: 0 — sem isso, a largura mínima do
+   conteúdo (pílulas com white-space: nowrap) vencia o
+   max-width: 100% da coluna e expandia a página inteira.
+   Com min-width: 0 a coluna fica na largura da tela e SÓ a
+   fileira rola. O padding direito dá respiro à última
+   pílula; a barra de rolagem fica escondida. */
 .menus-pedido,
 .menus-config {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 2px 16px 8px 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.menus-pedido::-webkit-scrollbar,
+.menus-config::-webkit-scrollbar {
+    display: none;
 }
 .menus-pedido a,
 .menus-config a {
     flex: 0 0 auto;
+}
+/* A coluna que segura a fileira de abas (estrutura igual nas
+   4 páginas: .conteudo-inner > .container > .row > .col-12)
+   precisa poder encolher abaixo do conteúdo mínimo das
+   pílulas; senão o min-content empurra a página para o lado. */
+.conteudo-inner .container > .row > .col-12 {
+    min-width: 0;
 }
 
 /* ---------- Título da página ---------- */
@@ -2667,18 +2693,6 @@ a.link:focus-visible {
     }
 }
 
-@media (max-width: 575.98px) {
-    /* Anula a rolagem lateral antiga das abas: com quebra de
-       linha o texto nunca é cortado na borda e a página não
-       ganha rolagem horizontal. */
-    .menus-pedido,
-    .menus-config {
-        flex-wrap: wrap;
-        overflow-x: visible;
-        padding-bottom: 0;
-    }
-}
-
 /* ============================================================
    PEDIDOS + CARDÁPIO — 2026-12-08
    Correção da tela de Pedidos e do Cardápio a pedido do
@@ -2688,73 +2702,18 @@ a.link:focus-visible {
    endpoint ou lógica muda.
    ============================================================ */
 
-/* ---------- Pedidos: pílulas de status em grade limpa ---------- */
-/* No celular 2 por linha e no tablet 3 por linha, todas com a
-   mesma largura — antes cada pílula tinha um tamanho e as
-   linhas ficavam irregulares. No desktop segue a fileira
-   natural (cabe tudo numa linha). */
-@media (max-width: 991.98px) {
-    .menus-pedido {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-    }
-    .menus-pedido a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        margin-right: 0;
-    }
-}
-@media (max-width: 575.98px) {
-    .menus-pedido {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
+/* ---------- Pedidos: pílulas de status ---------- */
+/* REMOVIDO em 2026-12-08: a grade (2 por linha no celular,
+   3 no tablet) foi substituída pela fileira única com
+   rolagem horizontal, igual às demais abas — ver a seção
+   RESPIRO acima. Nada aqui. */
 
-/* ---------- Pedidos: 1 cartão por linha no celular ---------- */
-/* Com 2 colunas o cartão ficava espremido e o texto cortava.
-   No tablet segue 2 por linha e no desktop 4 por linha. */
-@media (max-width: 575.98px) {
-    .conteudo .lista-pedidos > .col-3 {
-        flex: 0 0 100%;
-        max-width: 100%;
-        padding-left: 15px;
-        padding-right: 15px;
-        margin-bottom: 16px;
-    }
-    /* Com largura total o cartão respira de novo. */
-    .lista-pedidos .card-pedido {
-        padding: 16px;
-        font-size: 15px;
-    }
-    .lista-pedidos .numero-pedido {
-        font-size: 16px;
-    }
-    .lista-pedidos p.info-pedido {
-        font-size: 14px;
-        margin-bottom: 8px;
-    }
-    .lista-pedidos .info-pedido i {
-        width: 22px;
-    }
-    .lista-pedidos .info-pedido span {
-        font-size: 12px;
-    }
-    .lista-pedidos p.horario-pedido {
-        font-size: 12px;
-    }
-    .lista-pedidos p.total-pedido {
-        font-size: 18px;
-        margin-top: 8px;
-    }
-    .lista-pedidos .card-pedido-header .dropdown .btn,
-    .lista-pedidos .card-pedido .dropdown .btn {
-        font-size: 14px;
-        padding: 8px 12px;
-    }
-}
+/* ---------- Pedidos: cartões em 2 colunas no celular ---------- */
+/* REVOGADO em 2026-12-08: a regra de 1 cartão por linha foi
+   retirada a pedido do usuário — volta a valer a regra
+   original (2 cartões por linha no celular, compactos, ver o
+   bloco "Pedidos: 2 cartões por linha" no responsivo
+   antigo). Nada aqui. */
 
 /* ---------- Cardápio: descrição limitada a 3 linhas ---------- */
 /* O texto completo continua no modal de edição (vem da lista

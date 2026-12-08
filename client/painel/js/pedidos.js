@@ -28,7 +28,14 @@ pedido.method = {
 
         Array.from(document.querySelectorAll(".tab-content")).forEach(e => e.classList.remove('active'));
 
-        document.querySelector("#tab-" + tab).classList.add('active');
+        var abaAtiva = document.querySelector("#tab-" + tab);
+        abaAtiva.classList.add('active');
+        // Aba ativa sempre visível na fileira com rolagem
+        // horizontal (block: 'nearest' não move a página
+        // na vertical).
+        if (abaAtiva.scrollIntoView) {
+            abaAtiva.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        }
         document.querySelector("#lista-pedidos").innerHTML = '';
 
         app.method.loading(true);
