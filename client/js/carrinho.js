@@ -431,7 +431,16 @@ carrinho.method = {
                         console.log('response', response)
 
                         if (response.status == "error") {
-                            console.log(response.message)
+                            // Endereço fora da área de entrega (modo distância):
+                            // avisa o cliente, zera a taxa (para não ficar uma
+                            // taxa antiga/stale no pedido) e atualiza o total.
+                            var msgForaArea = (response.message && response.message.length > 0)
+                                ? response.message
+                                : 'Endereço fora da área de entrega da loja.';
+                            app.method.mensagem(msgForaArea);
+                            TAXA_ATUAL = 0;
+                            TAXA_ATUAL_ID = null;
+                            carrinho.method.atualizarValorTotal();
                             return;
                         }
 
@@ -871,6 +880,13 @@ carrinho.method = {
 
             if (FORMA_SELECIONADA == null) {
                 app.method.mensagem("Selecione a forma de pagamento.")
+                return;
+            }
+
+            // Modo distância: sem taxa válida (endereço fora da área de
+            // entrega), o pedido não pode ser enviado.
+            if (checkEntrega && TAXAS_ENTREGA.length > 0 && TAXAS_ENTREGA[0].idtaxaentregatipo == 2 && TAXA_ATUAL_ID == null) {
+                app.method.mensagem('Endereço fora da área de entrega da loja.');
                 return;
             }
 

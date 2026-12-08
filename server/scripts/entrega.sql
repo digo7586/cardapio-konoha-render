@@ -67,5 +67,8 @@ WHERE
 	AND idtaxaentregatipo = 2
     AND ativo = 1
     AND idempresa = @idempresa
+ORDER BY
+    distancia ASC
+LIMIT 1
 
 --END#obterValorTaxaPorKm#

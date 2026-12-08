@@ -137,10 +137,12 @@ const controllers = () => {
                 }
             }
             else {
+                // Nenhuma faixa cobre a distância: o endereço está fora
+                // da área de entrega da loja. Erro em vez de taxa 0 —
+                // taxa 0 aqui seria entrega grátis fora da área.
                 return {
-                    status: 'success',
-                    taxa: 0,
-                    idtaxa: null
+                    status: 'error',
+                    message: 'Endereço fora da área de entrega da loja.'
                 }
             }
 
@@ -412,6 +414,22 @@ const controllers = () => {
                     }
                     taxaEntregaValor = Number(taxaValida.valor);
                     idTaxaEntregaFinal = taxaValida.idtaxaentrega;
+                } else {
+                    // Entrega sem taxa informada: no modo distância isso
+                    // significa endereço fora da área (o cálculo não
+                    // achou faixa ou o carrinho não o chamou) — o pedido
+                    // não pode passar sem taxa válida, senão seria
+                    // entrega grátis. Nos modos taxa única (1) e sem
+                    // taxa (3) a taxa null continua como hoje.
+                    var ComandoSQLTaxasAtivas = await readCommandSql.retornaStringSql('obterTaxaEntregaAtiva', 'entrega');
+                    var taxasAtivas = await db.Query(ComandoSQLTaxasAtivas, { idempresa: empresaId });
+                    var modoTaxa = (taxasAtivas && taxasAtivas.length > 0) ? Number(taxasAtivas[0].idtaxaentregatipo) : null;
+                    if (modoTaxa === 2) {
+                        return {
+                            status: 'error',
+                            message: 'Endereço fora da área de entrega da loja.'
+                        };
+                    }
                 }
                 total += taxaEntregaValor;
             }
