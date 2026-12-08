@@ -248,9 +248,10 @@ app.method = {
     // Histórico "Meus pedidos" (2026-12-08): lista no localStorage
     // com os pedidos feitos neste aparelho — { idpedido, data (ISO
     // da hora local do aparelho no momento do pedido), telefone
-    // (só dígitos) } — no máx. 10, mais recentes primeiro. A
-    // página de acompanhamento mostra só os pedidos de hoje e
-    // descarta os de outros dias.
+    // (só dígitos) } — no máx. 10, mais recentes primeiro. Salvo
+    // sempre, sem descartar por data (desde 2026-12-08): a
+    // página de acompanhamento lista os pedidos antigos junto
+    // com os de hoje.
     lerHistoricoPedidos: () => {
         try {
             let lista = JSON.parse(app.method.obterValorSessao('meus_pedidos') || '[]');

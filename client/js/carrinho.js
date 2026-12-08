@@ -931,7 +931,7 @@ carrinho.method = {
 
                     // Histórico "Meus pedidos" (2026-12-08): guarda o
                     // id deste pedido no aparelho para a página de
-                    // acompanhamento listar os pedidos de hoje. A
+                    // acompanhamento listar os pedidos. A
                     // resposta do servidor não traz a data, então a
                     // data/hora local do aparelho é usada.
                     app.method.registrarPedidoHistorico(response.order, dados.telefonecliente);

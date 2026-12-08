@@ -22,20 +22,23 @@ var PEDIDO_BUSCADO = null; // { idpedido, telefone }
 var PEDIDOS_BUSCA = [];
 var TELEFONE_BUSCA = ''; // telefone (só dígitos) da última busca
 
-// Histórico "Meus pedidos" (2026-12-08): a lista de hoje é a
-// união do histórico local (`meus_pedidos`, no aparelho) com o
-// resultado da busca por telefone — sem repetir o mesmo id, no
-// máx. 10, mais recente primeiro. PEDIDOS_HISTORICO guarda as
-// entradas do histórico já enriquecidas com os dados do
-// servidor (número, total, status, tipo); PEDIDOS_HOJE é a
-// lista única que a página renderiza, no formulário e ao lado
-// do acompanhamento. LISTA_HOJE_ASSINATURA evita reescrever o
-// HTML da lista no poll de 3s quando nada mudou.
-var PEDIDOS_HOJE = [];
+// Histórico "Meus pedidos" (2026-12-08, salvo sempre desde
+// 2026-12-08): a lista é a união do histórico local
+// (`meus_pedidos`, no aparelho) com o resultado da busca por
+// telefone — sem repetir o mesmo id, no máx. 10, mais recente
+// primeiro. Nada é descartado por data: um pedido de ontem (ou
+// de semanas atrás) continua na lista, igual ao iFood.
+// PEDIDOS_HISTORICO guarda as entradas do histórico já
+// enriquecidas com os dados do servidor (número, total, status,
+// tipo); PEDIDOS_LISTA é a lista única que a página renderiza,
+// no formulário e ao lado do acompanhamento. LISTA_ASSINATURA
+// evita reescrever o HTML da lista no poll de 3s quando nada
+// mudou.
+var PEDIDOS_LISTA = [];
 var PEDIDOS_HISTORICO = [];
-var LISTA_HOJE_ASSINATURA = '';
-// O pedido salvo é de outro dia, ou o cliente voltou para a
-// busca: o poll de 3s não reabre o pedido salvo sozinho.
+var LISTA_ASSINATURA = '';
+// O cliente voltou para a busca: o poll de 3s não reabre o
+// pedido salvo sozinho.
 var NAO_ABRIR_PEDIDO_SALVO = false;
 
 var MODAL_DETALHES = new bootstrap.Modal(document.getElementById('modalDetalhes'));
@@ -51,9 +54,9 @@ pedido.event = {
 
         pedido.method.obterItensCarrinho();
         pedido.method.inicializarBuscaPorTelefone();
-        // Histórico "Meus pedidos": poda os pedidos de outros dias
-        // e busca os dados dos pedidos de hoje no servidor.
-        pedido.method.carregarHistoricoHoje();
+        // Histórico "Meus pedidos": limita o histórico a 10
+        // entradas e busca os dados dos pedidos no servidor.
+        pedido.method.carregarHistorico();
 
     }
 
@@ -67,7 +70,7 @@ pedido.method = {
         // Pedido escolhido na lista "Meus pedidos" (busca por
         // telefone ou histórico local): o poll de 3s acompanha
         // ele, não o pedido salvo — o cliente pode ter tocado
-        // num pedido mais antigo da lista de hoje.
+        // num pedido mais antigo da lista.
         if (PEDIDO_BUSCADO) {
             pedido.method.carregarPedidoBuscado(PEDIDO_BUSCADO.idpedido, PEDIDO_BUSCADO.telefone);
             return;
@@ -84,19 +87,9 @@ pedido.method = {
 
             console.log('order', order);
 
-            // Regra do mesmo dia (2026-12-08): se o pedido salvo
-            // está no histórico com data de outro dia, ele não
-            // abre direto amanhã — mostra o formulário de busca.
-            // Sem entrada no histórico (pedido de antes da
-            // feature), a data do servidor decide no callback.
-            let entradaHistorico = app.method.lerHistoricoPedidos()
-                .find((e) => Number(e.idpedido) === Number(order.order));
-            if (entradaHistorico && !pedido.method.ehHoje(entradaHistorico.data)) {
-                NAO_ABRIR_PEDIDO_SALVO = true;
-                pedido.method.mostrarFormularioBusca();
-                return;
-            }
-
+            // Salvo sempre (2026-12-08): o pedido salvo abre
+            // direto mesmo que seja de outro dia — a lista
+            // "Meus pedidos" não descarta por data.
             document.querySelector('#containerNenhumPedido').classList.add('hidden');
             document.querySelector('#containerAcompanhamento').classList.remove('hidden');
 
@@ -129,16 +122,6 @@ pedido.method = {
                         return;
                     }
 
-                    // Regra do mesmo dia: o pedido salvo é de outro
-                    // dia (a data veio do servidor) — não abre
-                    // direto; mostra o formulário de busca. O poll
-                    // não tenta de novo (NAO_ABRIR_PEDIDO_SALVO).
-                    if (!pedido.method.ehHoje(response.data.datacadastro)) {
-                        NAO_ABRIR_PEDIDO_SALVO = true;
-                        pedido.method.mostrarFormularioBusca();
-                        return;
-                    }
-
                     pedido.method.mesclarPedidoServidor(response.data, order.order);
                     pedido.method.exibirAcompanhamento(response);
 
@@ -160,55 +143,43 @@ pedido.method = {
 
     // mostra o formulário de busca (sem pedido aberto): esconde o
     // acompanhamento e a lista lateral e renderiza a lista única
-    // de hoje no formulário.
+    // no formulário.
     mostrarFormularioBusca: () => {
 
         ORDER = null;
         document.querySelector('#containerNenhumPedido').classList.remove('hidden');
         document.querySelector('#containerAcompanhamento').classList.add('hidden');
         document.querySelector('#containerOutrosPedidos').classList.add('hidden');
-        pedido.method.mesclarListaHoje();
-        pedido.method.renderizarListaHoje();
+        pedido.method.mesclarLista();
+        pedido.method.renderizarLista();
 
     },
 
-    // "é de hoje?" — compara ano/mês/dia LOCAIS do aparelho, não
-    // milissegundos: à meia-noite o dia vira e o pedido de ontem
-    // deixa de ser "de hoje". Vale para a data ISO do histórico
-    // local e para o `datacadastro` do servidor ("YYYY-MM-DD
-    // HH:mm:ss", horário de São Paulo, mesmo fuso do aparelho).
-    ehHoje: (valor) => {
-        let d = new Date(valor);
-        if (isNaN(d.getTime())) return false;
-        let hoje = new Date();
-        return d.getFullYear() === hoje.getFullYear()
-            && d.getMonth() === hoje.getMonth()
-            && d.getDate() === hoje.getDate();
-    },
-
-    // descarta do histórico local tudo que não for de hoje e
-    // grava a lista podada de volta (máx. 10). Roda no
-    // carregamento da página, dentro de carregarHistoricoHoje.
-    podarHistoricoLocal: () => {
+    // limita o histórico local às 10 entradas mais recentes e
+    // grava a lista limitada de volta. Não descarta por data:
+    // salvo sempre (2026-12-08), o pedido de ontem continua na
+    // lista. Roda no carregamento da página, dentro de
+    // carregarHistorico.
+    limitarHistoricoLocal: () => {
         let historico = app.method.lerHistoricoPedidos()
-            .filter((e) => e && e.idpedido != null && pedido.method.ehHoje(e.data));
+            .filter((e) => e && e.idpedido != null);
         app.method.gravarHistoricoPedidos(historico);
         // gravarHistoricoPedidos já limita a 10, mas a lista lida pode
         // ter mais de 10 se foi gravada por outro caminho: devolver
-        // podada também, para carregarHistoricoHoje não buscar
+        // limitada também, para carregarHistorico não buscar
         // detalhes de pedidos que nem cabem na lista.
         return historico.slice(0, 10);
     },
 
-    // busca no servidor os dados dos pedidos do histórico local de
-    // hoje (número, total, status, tipo) para exibir na lista
+    // busca no servidor os dados dos pedidos do histórico local
+    // (número, total, status, tipo) para exibir na lista
     // "Meus pedidos". O telefone guardado junto com cada entrada é
     // o usado na consulta — sem telefone, a entrada só aparece
     // depois que o cliente buscar por telefone. O pedido salvo
     // não é buscado aqui: o fluxo principal já o carrega.
-    carregarHistoricoHoje: () => {
+    carregarHistorico: () => {
 
-        let historico = pedido.method.podarHistoricoLocal();
+        let historico = pedido.method.limitarHistoricoLocal();
         if (historico.length === 0) return;
 
         let pedidoLocal = app.method.obterValorSessao('order');
@@ -237,7 +208,7 @@ pedido.method = {
     },
 
     // normaliza uma linha da busca por telefone para o formato da
-    // lista única de hoje.
+    // lista única.
     normalizarPedidoBusca: (p) => {
         return {
             idpedido: Number(p.idpedido),
@@ -251,7 +222,7 @@ pedido.method = {
     },
 
     // normaliza a resposta de GET /pedido/:id para o formato da
-    // lista única de hoje. O `data` não traz o id — vem do pedido
+    // lista única. O `data` não traz o id — vem do pedido
     // consultado.
     normalizarPedidoServidor: (data, idpedido) => {
         return {
@@ -266,33 +237,29 @@ pedido.method = {
     },
 
     // acrescenta (ou atualiza) um pedido na parte do histórico da
-    // lista de hoje, a partir dos dados do servidor, e re-renderiza
-    // a lista. Só entra se for de hoje.
+    // lista, a partir dos dados do servidor, e re-renderiza
+    // a lista.
     mesclarPedidoServidor: (data, idpedido) => {
-        if (!pedido.method.ehHoje(data.datacadastro)) return;
         let normalizado = pedido.method.normalizarPedidoServidor(data, idpedido);
         let i = PEDIDOS_HISTORICO.findIndex((e) => Number(e.idpedido) === Number(idpedido));
         if (i >= 0) PEDIDOS_HISTORICO[i] = normalizado;
         else PEDIDOS_HISTORICO.push(normalizado);
-        pedido.method.mesclarListaHoje();
-        pedido.method.renderizarListaHoje();
+        pedido.method.mesclarLista();
+        pedido.method.renderizarLista();
     },
 
-    // monta a lista única de hoje: união do resultado da busca por
+    // monta a lista única: união do resultado da busca por
     // telefone com o histórico local enriquecido, sem repetir o
-    // mesmo id, mais recente primeiro, no máx. 10. Os dois lados
-    // são filtrados por hoje — um pedido de ontem some da lista
-    // mesmo que a busca o devolva.
-    mesclarListaHoje: () => {
+    // mesmo id, mais recente primeiro, no máx. 10. Sem filtro
+    // por data: pedidos de outros dias continuam na lista.
+    mesclarLista: () => {
         let mapa = new Map();
         PEDIDOS_BUSCA
-            .filter((p) => pedido.method.ehHoje(p.datacadastro))
             .forEach((p) => {
                 let n = pedido.method.normalizarPedidoBusca(p);
                 mapa.set(n.idpedido, n);
             });
         PEDIDOS_HISTORICO
-            .filter((p) => pedido.method.ehHoje(p.datacadastro))
             .forEach((n) => {
                 if (!mapa.has(n.idpedido)) mapa.set(n.idpedido, n);
             });
@@ -301,46 +268,46 @@ pedido.method = {
             let diff = new Date(b.datacadastro) - new Date(a.datacadastro);
             return diff !== 0 ? diff : b.idpedido - a.idpedido;
         });
-        PEDIDOS_HOJE = lista.slice(0, 10);
+        PEDIDOS_LISTA = lista.slice(0, 10);
     },
 
-    // renderiza a lista única de hoje nos dois lugares onde ela
+    // renderiza a lista única nos dois lugares onde ela
     // pode aparecer — no formulário (#listaPedidosBusca) e ao lado
     // do acompanhamento (#listaOutrosPedidos). Só um deles está
     // visível por vez (a lateral só aparece com o acompanhamento
     // aberto), então a lista nunca aparece duplicada na tela. O
     // pedido aberto fica marcado. Não reescreve o HTML quando
     // nada mudou — o poll de 3s chama isto toda vez.
-    renderizarListaHoje: () => {
+    renderizarLista: () => {
 
         let aberto = PEDIDO_BUSCADO ? Number(PEDIDO_BUSCADO.idpedido)
             : (ORDER && ORDER.order != null ? Number(ORDER.order) : null);
 
-        let assinatura = PEDIDOS_HOJE.map((p) => p.idpedido + ':' + p.idpedidostatus + ':' + p.total).join('|')
+        let assinatura = PEDIDOS_LISTA.map((p) => p.idpedido + ':' + p.idpedidostatus + ':' + p.total).join('|')
             + '#aberto=' + aberto;
-        if (assinatura === LISTA_HOJE_ASSINATURA) return;
-        LISTA_HOJE_ASSINATURA = assinatura;
+        if (assinatura === LISTA_ASSINATURA) return;
+        LISTA_ASSINATURA = assinatura;
 
         let titulo = document.querySelector('#tituloListaBusca');
         let listaForm = document.querySelector('#listaPedidosBusca');
         if (listaForm) {
             listaForm.innerHTML = '';
-            PEDIDOS_HOJE.forEach((p) => {
+            PEDIDOS_LISTA.forEach((p) => {
                 listaForm.innerHTML += pedido.method.montarItemBusca(p, false);
             });
         }
-        if (titulo) titulo.classList.toggle('hidden', PEDIDOS_HOJE.length === 0);
+        if (titulo) titulo.classList.toggle('hidden', PEDIDOS_LISTA.length === 0);
 
         let secao = document.querySelector('#containerOutrosPedidos');
         let lista = document.querySelector('#listaOutrosPedidos');
         let acompanhamentoVisivel = document.querySelector('#containerAcompanhamento')
             && !document.querySelector('#containerAcompanhamento').classList.contains('hidden');
         if (secao && lista) {
-            if (PEDIDOS_HOJE.length === 0 || !acompanhamentoVisivel) {
+            if (PEDIDOS_LISTA.length === 0 || !acompanhamentoVisivel) {
                 secao.classList.add('hidden');
             } else {
                 lista.innerHTML = '';
-                PEDIDOS_HOJE.forEach((p) => {
+                PEDIDOS_LISTA.forEach((p) => {
                     let ativo = aberto !== null && Number(p.idpedido) === aberto;
                     lista.innerHTML += pedido.method.montarItemBusca(p, ativo);
                 });
@@ -473,16 +440,15 @@ pedido.method = {
                 let pedidos = response.data || [];
                 TELEFONE_BUSCA = telefone;
 
-                // Regra do mesmo dia: a busca só mostra os pedidos
-                // de hoje — os de ontem são descartados antes de
-                // exibir. Se só houver pedidos de ontem, é como se
-                // não existisse pedido: mensagem amigável.
-                pedidos = pedidos.filter((p) => pedido.method.ehHoje(p.datacadastro));
-
+                // Salvo sempre (2026-12-08): a busca mostra os 5
+                // recentes independente da data — pedidos de
+                // outros dias continuam na lista. Só cai na
+                // mensagem amigável quando o servidor não devolve
+                // nenhum pedido.
                 if (pedidos.length === 0) {
                     PEDIDOS_BUSCA = [];
-                    pedido.method.mesclarListaHoje();
-                    pedido.method.renderizarListaHoje();
+                    pedido.method.mesclarLista();
+                    pedido.method.renderizarLista();
                     if (msg) {
                         msg.textContent = 'Não encontramos pedidos com esse telefone nesta loja. Confira o número e tente novamente.';
                         msg.classList.remove('hidden');
@@ -491,8 +457,8 @@ pedido.method = {
                 }
 
                 PEDIDOS_BUSCA = pedidos;
-                pedido.method.mesclarListaHoje();
-                pedido.method.renderizarListaHoje();
+                pedido.method.mesclarLista();
+                pedido.method.renderizarLista();
                 // abre o mais recente direto
                 pedido.method.abrirPedidoBuscado(pedidos[0], telefone);
 
@@ -509,9 +475,9 @@ pedido.method = {
 
     },
 
-    // uma linha da lista única de hoje (número, data/hora, tipo,
+    // uma linha da lista única (número, data/hora, tipo,
     // status e total). O clique abre o pedido pelo id em
-    // PEDIDOS_HOJE. Pendente mostra "Aguardando confirmação". A
+    // PEDIDOS_LISTA. Pendente mostra "Aguardando confirmação". A
     // classe `ativo` marca o pedido aberto na lista ao lado do
     // acompanhamento.
     montarItemBusca: (p, ativo) => {
@@ -528,13 +494,13 @@ pedido.method = {
 
     },
 
-    // abre um pedido da lista única de hoje pelo id: resolve o
+    // abre um pedido da lista única pelo id: resolve o
     // telefone da entrada (histórico local ou busca) e reaproveita
     // o caminho do pedido buscado — mesmo GET /pedido/:id, mesmo
     // acompanhamento, mesmo modal, com código de retirada.
-    abrirPedidoHoje: (idpedido) => {
+    abrirPedido: (idpedido) => {
 
-        let p = PEDIDOS_HOJE.find((e) => Number(e.idpedido) === Number(idpedido));
+        let p = PEDIDOS_LISTA.find((e) => Number(e.idpedido) === Number(idpedido));
         if (!p) return;
 
         let telefone = (p.telefone || '').replace(/\D/g, '') || TELEFONE_BUSCA;
@@ -560,7 +526,7 @@ pedido.method = {
 
         document.querySelector('#containerNenhumPedido').classList.add('hidden');
         document.querySelector('#containerAcompanhamento').classList.remove('hidden');
-        pedido.method.renderizarListaHoje();
+        pedido.method.renderizarLista();
         pedido.method.obterUltimoPedido();
 
     },
@@ -650,7 +616,7 @@ pedido.method = {
     },
 
     // volta ao formulário de busca (mantém o telefone digitado e a
-    // lista de hoje). O poll não reabre o pedido salvo sozinho: o
+    // lista). O poll não reabre o pedido salvo sozinho: o
     // cliente voltou para a busca de propósito. Ele reabre o pedido
     // salvo tocando nele na lista "Meus pedidos".
     voltarParaBusca: () => {
@@ -662,8 +628,8 @@ pedido.method = {
         document.querySelector('#containerAcompanhamento').classList.add('hidden');
         document.querySelector('#containerOutrosPedidos').classList.add('hidden');
         document.querySelector('#containerNenhumPedido').classList.remove('hidden');
-        pedido.method.mesclarListaHoje();
-        pedido.method.renderizarListaHoje();
+        pedido.method.mesclarLista();
+        pedido.method.renderizarLista();
 
     },
 
@@ -1052,13 +1018,13 @@ pedido.template = {
         </div>
     `,
 
-    // Linha da lista única de hoje ("Meus pedidos", 2026-12-08):
+    // Linha da lista única ("Meus pedidos", 2026-12-08):
     // número, data/hora, tipo (Entrega/Retirada), status e total.
-    // O clique abre o pedido pelo id em PEDIDOS_HOJE. A classe
+    // O clique abre o pedido pelo id em PEDIDOS_LISTA. A classe
     // `ativo` marca o pedido aberto na lista ao lado do
     // acompanhamento.
     itemBusca: `
-        <button type="button" class="card card-busca-pedido \${ativo}" onclick="pedido.method.abrirPedidoHoje(\${idpedido})">
+        <button type="button" class="card card-busca-pedido \${ativo}" onclick="pedido.method.abrirPedido(\${idpedido})">
             <div class="infos">
                 <p class="name mb-1"><b>Pedido Nº \${idpedido} · \${data}</b></p>
                 <span class="text mb-0">\${tipo} · \${status} · \${total}</span>
