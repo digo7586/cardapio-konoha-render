@@ -245,6 +245,48 @@ app.method = {
 
     },
 
+    // Histórico "Meus pedidos" (2026-12-08): lista no localStorage
+    // com os pedidos feitos neste aparelho — { idpedido, data (ISO
+    // da hora local do aparelho no momento do pedido), telefone
+    // (só dígitos) } — no máx. 10, mais recentes primeiro. A
+    // página de acompanhamento mostra só os pedidos de hoje e
+    // descarta os de outros dias.
+    lerHistoricoPedidos: () => {
+        try {
+            let lista = JSON.parse(app.method.obterValorSessao('meus_pedidos') || '[]');
+            return Array.isArray(lista) ? lista : [];
+        } catch (e) {
+            return [];
+        }
+    },
+
+    gravarHistoricoPedidos: (lista) => {
+        app.method.gravarValorSessao(JSON.stringify((lista || []).slice(0, 10)), 'meus_pedidos');
+    },
+
+    // acrescenta um pedido ao histórico, sem duplicar o id.
+    registrarPedidoHistorico: (idpedido, telefone) => {
+        try {
+            let historico = app.method.lerHistoricoPedidos();
+            historico.unshift({
+                idpedido: idpedido,
+                data: new Date().toISOString(),
+                telefone: (telefone || '').replace(/\D/g, '')
+            });
+            let vistos = {};
+            historico = historico.filter((e) => {
+                if (!e || e.idpedido == null) return false;
+                let id = Number(e.idpedido);
+                if (vistos[id]) return false;
+                vistos[id] = true;
+                return true;
+            });
+            app.method.gravarHistoricoPedidos(historico);
+        } catch (e) {
+            console.log('meus_pedidos', e);
+        }
+    },
+
     // remove uma sessao 
     removerSessao: (local) => {
         localStorage.removeItem(local);

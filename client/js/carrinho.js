@@ -929,6 +929,13 @@ carrinho.method = {
 
                     app.method.gravarValorSessao(JSON.stringify(dados), 'order');
 
+                    // Histórico "Meus pedidos" (2026-12-08): guarda o
+                    // id deste pedido no aparelho para a página de
+                    // acompanhamento listar os pedidos de hoje. A
+                    // resposta do servidor não traz a data, então a
+                    // data/hora local do aparelho é usada.
+                    app.method.registrarPedidoHistorico(response.order, dados.telefonecliente);
+
                     // envia pra tela de pedidos
                     setTimeout(() => {
                         // limpa o carrinho
