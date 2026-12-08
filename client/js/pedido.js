@@ -554,23 +554,49 @@ pedido.method = {
     // Ícone e cor por status da linha de "Meus pedidos"
     // (2026-12-08): a linha usa a mesma estrutura da linha do
     // tempo (quadradinho com ícone + texto) e o fundo levemente
-    // tingido com a cor do status — Pendente âmbar; Aceito, Em
-    // preparo, Em entrega e Concluído verde; Cancelado vermelho.
+    // tingido com a cor do PASSO ATIVO correspondente lá em cima
+    // — as MESMAS cores da linha do tempo, não cores por status
+    // inventadas aqui. A cor da etapa ativa é por POSIÇÃO
+    // (nth-child) e DESLOCA quando há cartão de código de
+    // retirada (exibirAcompanhamento insere o cartão dentro de
+    // #containerAcompanhamento ANTES das 3 etapas, só em
+    // retirada com código e nunca quando cancelado), por isso o
+    // mapeamento depende do tipo do pedido:
+    // Entrega (idtipoentrega 1, sem cartão): 1 Pendente âmbar,
+    // 2/3 Aceito/Em preparo lavanda, 4 Em entrega brasa,
+    // 5 Concluído verde, 6 Cancelado vermelho.
+    // Retirada (idtipoentrega 2, com cartão): 1 Pendente lavanda,
+    // 2/3 Aceito/Em preparo brasa, 4 Pronta brasa com borda
+    // neutra (fallback real da parte de cima, sem regra
+    // nth-child(5)), 5 Concluído verde, 6 Cancelado vermelho.
+    // Tipo desconhecido/ausente usa a tabela de entrega.
     // Ícones reaproveitados do conjunto que a linha do tempo já
     // usa (Font Awesome 5.15.4 Free, carregado em pedido.html):
     // relógio, check, talheres e caixa já existiam em pedido.js;
     // caminhão (fa-truck) e check em círculo (fa-check-circle)
     // existem na mesma fonte — nenhuma biblioteca nova.
-    // Status desconhecido/ausente cai no visual de Pendente.
-    iconeStatusPedido: (idpedidostatus) => {
+    // Status desconhecido/ausente cai no visual de Pendente do
+    // respectivo tipo.
+    iconeStatusPedido: (idpedidostatus, idtipoentrega) => {
+        let retirada = Number(idtipoentrega) === 2;
         switch (Number(idpedidostatus)) {
-            case 1: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
-            case 2: return { classe: 'busca-aceito', icone: '<i class="fas fa-check"></i>' };
-            case 3: return { classe: 'busca-preparo', icone: '<i class="fas fa-utensils"></i>' };
-            case 4: return { classe: 'busca-entrega', icone: '<i class="fas fa-truck"></i>' };
+            case 1: return retirada
+                ? { classe: 'busca-pendente-ret', icone: '<i class="fas fa-clock"></i>' }
+                : { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+            case 2: return retirada
+                ? { classe: 'busca-aceito-ret', icone: '<i class="fas fa-check"></i>' }
+                : { classe: 'busca-aceito', icone: '<i class="fas fa-check"></i>' };
+            case 3: return retirada
+                ? { classe: 'busca-preparo-ret', icone: '<i class="fas fa-utensils"></i>' }
+                : { classe: 'busca-preparo', icone: '<i class="fas fa-utensils"></i>' };
+            case 4: return retirada
+                ? { classe: 'busca-entrega-ret', icone: '<i class="fas fa-truck"></i>' }
+                : { classe: 'busca-entrega', icone: '<i class="fas fa-truck"></i>' };
             case 5: return { classe: 'busca-concluido', icone: '<i class="fas fa-check-circle"></i>' };
             case 6: return { classe: 'busca-cancelado', icone: '<i class="fas fa-times"></i>' };
-            default: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+            default: return retirada
+                ? { classe: 'busca-pendente-ret', icone: '<i class="fas fa-clock"></i>' }
+                : { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
         }
     },
 
@@ -582,11 +608,13 @@ pedido.method = {
     // guardada para o caso de a lista voltar a incluí-lo.
     // (2026-12-08) A linha tem a mesma estrutura da linha do
     // tempo — quadradinho com ícone à esquerda e o texto ao
-    // lado — com a cor do status (classe + ícone vindos de
-    // iconeStatusPedido). O texto continua só número e data.
+    // lado — com a cor do passo ativo correspondente lá em cima
+    // (classe + ícone vindos de iconeStatusPedido, que recebe
+    // também o tipo do pedido: a cor desloca com o cartão de
+    // código de retirada). O texto continua só número e data.
     montarItemBusca: (p, ativo) => {
 
-        let status = pedido.method.iconeStatusPedido(p.idpedidostatus);
+        let status = pedido.method.iconeStatusPedido(p.idpedidostatus, p.idtipoentrega);
 
         return pedido.template.itemBusca
             .replace(/\${idpedido}/g, p.idpedido)

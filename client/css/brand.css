@@ -682,9 +682,11 @@ p.quant-item {
    quadradinho com ícone à esquerda (24px) e o texto ao lado,
    mantendo a linha fina e compacta (~40px de altura: 24px de
    ícone + 2x7px de padding + 2px de borda). O fundo é levemente
-   tingido com a cor do status e o quadrado do ícone é branco
+   tingido com a cor do passo ativo correspondente na linha do
+   tempo (a cor depende do status E do tipo do pedido — ver
+   iconeStatusPedido em pedido.js) e o quadrado do ícone é branco
    com o glifo na cor do status — o mesmo padrão da etapa ativa
-   da linha do tempo. */
+   da linha do tempo (só o Cancelado tem o quadrado sólido). */
 .card-busca-pedido {
     display: flex;
     flex-direction: row; /* o .card do Bootstrap fixa column */
@@ -712,8 +714,18 @@ p.quant-item {
     color: var(--brand-text-2);
 }
 /* Cor por status (fundo levemente tingido, no mesmo tom do
-   quadrado do ícone): Pendente âmbar; Aceito, Em preparo, Em
-   entrega e Concluído verde; Cancelado vermelho. */
+   quadrado do ícone): AS MESMAS cores do passo ativo
+   correspondente na linha do tempo lá em cima — a cor da etapa
+   ativa é por posição e desloca quando há cartão de código de
+   retirada, por isso há uma variante por tipo (sufixo -ret).
+   Entrega (sem cartão): Pendente âmbar; Aceito e Em preparo
+   lavanda; Em entrega brasa; Concluído verde; Cancelado
+   vermelho. Retirada (com cartão): Pendente lavanda; Aceito e
+   Em preparo brasa; Pronta brasa com borda neutra (fallback
+   real da parte de cima, sem regra nth-child(5)); Concluído e
+   Cancelado iguais aos de entrega. Cancelado: quadrado do
+   ícone sólido vermelho com glifo branco, igual ao template
+   cancelado da linha do tempo. */
 .card-busca-pedido.busca-pendente {
     background: var(--brand-warning-bg);
     border-color: var(--brand-warning-border) !important;
@@ -723,14 +735,37 @@ p.quant-item {
 }
 .card-busca-pedido.busca-aceito,
 .card-busca-pedido.busca-preparo,
+.card-busca-pedido.busca-pendente-ret {
+    background: var(--brand-violet-bg);
+    border-color: #DDD6FE !important;
+}
+.card-busca-pedido.busca-aceito .img-icon-busca,
+.card-busca-pedido.busca-preparo .img-icon-busca,
+.card-busca-pedido.busca-pendente-ret .img-icon-busca {
+    color: var(--brand-violet);
+}
 .card-busca-pedido.busca-entrega,
+.card-busca-pedido.busca-aceito-ret,
+.card-busca-pedido.busca-preparo-ret {
+    background: var(--brand-accent-soft);
+    border-color: #FDBA74 !important;
+}
+.card-busca-pedido.busca-entrega .img-icon-busca,
+.card-busca-pedido.busca-aceito-ret .img-icon-busca,
+.card-busca-pedido.busca-preparo-ret .img-icon-busca {
+    color: var(--brand-accent-strong);
+}
+.card-busca-pedido.busca-entrega-ret {
+    background: var(--brand-accent-soft);
+    border-color: var(--brand-border) !important;
+}
+.card-busca-pedido.busca-entrega-ret .img-icon-busca {
+    color: var(--brand-accent-strong);
+}
 .card-busca-pedido.busca-concluido {
     background: var(--brand-success-bg);
     border-color: #BBF7D0 !important;
 }
-.card-busca-pedido.busca-aceito .img-icon-busca,
-.card-busca-pedido.busca-preparo .img-icon-busca,
-.card-busca-pedido.busca-entrega .img-icon-busca,
 .card-busca-pedido.busca-concluido .img-icon-busca {
     color: var(--brand-success-text);
 }
@@ -739,7 +774,8 @@ p.quant-item {
     border-color: #FECACA !important;
 }
 .card-busca-pedido.busca-cancelado .img-icon-busca {
-    color: var(--brand-danger);
+    background: var(--brand-danger);
+    color: #FFFFFF;
 }
 .card-busca-pedido:hover {
     background: var(--brand-accent-softer);
