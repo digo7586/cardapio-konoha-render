@@ -1,6 +1,6 @@
 --INIT#buscarEmpresaPorEmail#
 
-SELECT idempresa, email FROM empresa WHERE email = @email
+SELECT idempresa, nome, email FROM empresa WHERE email = @email
 
 --END#buscarEmpresaPorEmail#
 

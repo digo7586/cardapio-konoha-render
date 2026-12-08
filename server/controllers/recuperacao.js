@@ -125,24 +125,28 @@ async function obterAccessToken() {
 }
 
 // Monta a mensagem RFC 2822 (texto + HTML) que a API do Gmail espera.
-function montarMensagem(email, link) {
+// nomeLoja é o nome da empresa dona do e-mail (Marco 5, multi-loja):
+// o corpo e o assunto usam o nome da LOJA; o remetente/nome do sistema
+// ("Cardápio Online") é fixo. Sem nome (defensivo), usa "Cardápio Online".
+function montarMensagem(email, link, nomeLoja) {
+    var nome = (nomeLoja || '').trim() || 'Cardápio Online';
     var texto = 'Olá!\n\n'
-        + 'Você pediu para redefinir a senha do painel da Pizzaria Konoha.\n\n'
+        + 'Você pediu para redefinir a senha do painel da ' + nome + '.\n\n'
         + 'Clique no link abaixo para criar uma nova senha:\n'
         + link + '\n\n'
         + 'O link vale por 1 hora e só pode ser usado uma vez.\n\n'
         + 'Se não foi você quem pediu, ignore este e-mail. Ninguém vai conseguir trocar a sua senha por este link sem acesso ao seu e-mail.\n\n'
-        + 'Pizzaria Konoha';
+        + nome;
     var html = '<p>Olá!</p>'
-        + '<p>Você pediu para redefinir a senha do painel da <strong>Pizzaria Konoha</strong>.</p>'
+        + '<p>Você pediu para redefinir a senha do painel da <strong>' + nome + '</strong>.</p>'
         + '<p><a href="' + link + '">Clique aqui para criar uma nova senha</a></p>'
         + '<p>O link vale por <strong>1 hora</strong> e só pode ser usado uma vez.</p>'
         + '<p>Se não foi você quem pediu, ignore este e-mail.</p>'
-        + '<p>Pizzaria Konoha</p>';
+        + '<p>' + nome + '</p>';
     var boundary = 'konoha_' + crypto.randomBytes(8).toString('hex');
-    var assunto = '=?UTF-8?B?' + Buffer.from('Redefinição de senha — Pizzaria Konoha', 'utf8').toString('base64') + '?=';
+    var assunto = '=?UTF-8?B?' + Buffer.from('Redefinição de senha — ' + nome, 'utf8').toString('base64') + '?=';
     var linhas = [
-        'From: "Pizzaria Konoha" <' + process.env.GMAIL_USER + '>',
+        'From: "Cardápio Online" <' + process.env.GMAIL_USER + '>',
         'To: ' + email,
         'Subject: ' + assunto,
         'MIME-Version: 1.0',
@@ -167,9 +171,9 @@ function montarMensagem(email, link) {
 
 // Envia pela API do Gmail: POST /gmail/v1/users/me/messages/send com a
 // mensagem em base64url. Nada de SMTP — só HTTPS (porta 443).
-async function enviarEmailRecuperacao(email, link) {
+async function enviarEmailRecuperacao(email, link, nomeLoja) {
     var accessToken = await obterAccessToken();
-    var mensagem = montarMensagem(email, link);
+    var mensagem = montarMensagem(email, link, nomeLoja);
     var raw = Buffer.from(mensagem, 'utf8').toString('base64')
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     var corpo = JSON.stringify({ raw: raw });
@@ -211,6 +215,10 @@ const controllers = () => {
             }
 
             var idempresa = empresas[0].idempresa;
+            // Nome da loja dona do e-mail: vai no assunto/corpo do e-mail
+            // (Marco 5). O e-mail só é enviado quando o e-mail EXISTE, então
+            // usar o nome aqui não revela nada a quem não tem a conta.
+            var nomeLoja = empresas[0].nome;
 
             // Anti-abuso: no máximo 3 pedidos por e-mail na última hora.
             // Acima disso, responde o genérico em silêncio (sem token e sem e-mail).
@@ -244,7 +252,7 @@ const controllers = () => {
             var link = base + '/painel/redefinir-senha.html?token=' + gerado.token;
 
             try {
-                await enviarEmailRecuperacao(email, link);
+                await enviarEmailRecuperacao(email, link, nomeLoja);
             } catch (erroEnvio) {
                 // Se o e-mail não saiu, não adianta dizer "sucesso" — mas a
                 // resposta continua genérica para não revelar que o e-mail existe.
