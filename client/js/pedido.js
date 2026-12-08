@@ -551,17 +551,48 @@ pedido.method = {
 
     },
 
+    // Ícone e cor por status da linha de "Meus pedidos"
+    // (2026-12-08): a linha usa a mesma estrutura da linha do
+    // tempo (quadradinho com ícone + texto) e o fundo levemente
+    // tingido com a cor do status — Pendente âmbar; Aceito, Em
+    // preparo, Em entrega e Concluído verde; Cancelado vermelho.
+    // Ícones reaproveitados do conjunto que a linha do tempo já
+    // usa (Font Awesome 5.15.4 Free, carregado em pedido.html):
+    // relógio, check, talheres e caixa já existiam em pedido.js;
+    // caminhão (fa-truck) e check em círculo (fa-check-circle)
+    // existem na mesma fonte — nenhuma biblioteca nova.
+    // Status desconhecido/ausente cai no visual de Pendente.
+    iconeStatusPedido: (idpedidostatus) => {
+        switch (Number(idpedidostatus)) {
+            case 1: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+            case 2: return { classe: 'busca-aceito', icone: '<i class="fas fa-check"></i>' };
+            case 3: return { classe: 'busca-preparo', icone: '<i class="fas fa-utensils"></i>' };
+            case 4: return { classe: 'busca-entrega', icone: '<i class="fas fa-truck"></i>' };
+            case 5: return { classe: 'busca-concluido', icone: '<i class="fas fa-check-circle"></i>' };
+            case 6: return { classe: 'busca-cancelado', icone: '<i class="fas fa-times"></i>' };
+            default: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+        }
+    },
+
     // uma linha fina da lista única (só "Pedido Nº N · DD/MM",
     // 2026-12-08): sem tipo, sem status e sem total. O clique
     // abre o pedido pelo id em PEDIDOS_LISTA. A classe `ativo`
     // marca o pedido aberto — hoje o aberto não se repete na
     // lista (renderizarLista o exclui), então a classe fica
     // guardada para o caso de a lista voltar a incluí-lo.
+    // (2026-12-08) A linha tem a mesma estrutura da linha do
+    // tempo — quadradinho com ícone à esquerda e o texto ao
+    // lado — com a cor do status (classe + ícone vindos de
+    // iconeStatusPedido). O texto continua só número e data.
     montarItemBusca: (p, ativo) => {
+
+        let status = pedido.method.iconeStatusPedido(p.idpedidostatus);
 
         return pedido.template.itemBusca
             .replace(/\${idpedido}/g, p.idpedido)
             .replace(/\${ativo}/g, ativo ? 'ativo' : '')
+            .replace(/\${status}/g, status.classe)
+            .replace(/\${icone}/g, status.icone)
             .replace(/\${data}/g, pedido.method.formatarDataCurtaPedido(p.datacadastro));
 
     },
@@ -1092,11 +1123,15 @@ pedido.template = {
 
     // Linha fina da lista única ("Meus pedidos", 2026-12-08):
     // só "Pedido Nº N · DD/MM", uma linha só, fonte pequena.
-    // Sem tipo, sem status, sem total e sem setinha — a linha
+    // Sem tipo, sem status e sem total e sem setinha — a linha
     // inteira é o botão que abre o pedido pelo id em
     // PEDIDOS_LISTA. A classe `ativo` marca o pedido aberto.
+    // (2026-12-08) Mesma estrutura da linha do tempo
+    // (.img-icon-details + texto): o quadradinho leva o ícone
+    // do status (${icone}) e a classe de cor (${status}).
     itemBusca: `
-        <button type="button" class="card card-busca-pedido \${ativo}" onclick="pedido.method.abrirPedido(\${idpedido})">
+        <button type="button" class="card card-busca-pedido \${status} \${ativo}" onclick="pedido.method.abrirPedido(\${idpedido})">
+            <span class="img-icon-details img-icon-busca">\${icone}</span>
             <span class="name">Pedido Nº \${idpedido} · \${data}</span>
         </button>
     `,

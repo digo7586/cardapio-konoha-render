@@ -618,9 +618,14 @@ p.quant-item {
    ============================================================ */
 
 /* Cartão em destaque com o código de 4 dígitos da retirada
-   (2026-12-08): fundo branco, borda em brasa, número grande em
-   Sora com espaçamento largo. Só existe no DOM quando o pedido
-   é de retirada e o servidor devolveu o código. */
+   (2026-12-08): fundo branco, borda em brasa, número em Sora
+   com espaçamento apertado. Só existe no DOM quando o pedido
+   é de retirada e o servidor devolveu o código.
+   (2026-12-08, pedido do usuário com print): dígitos reduzidos
+   de 34px para 22px — só um pouco maiores que o "Pedido
+   enviado!" (~20px) do cartão abaixo, para continuar sendo
+   destaque sem dominar o cartão; o quadrado da chave encolheu
+   junto (50px -> 32px). */
 .card-codigo-retirada {
     border: 2px solid var(--brand-accent) !important;
     background: var(--brand-surface);
@@ -628,16 +633,20 @@ p.quant-item {
 .card-codigo-retirada .img-icon-details {
     background-color: var(--brand-accent);
     color: #FFFFFF;
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+    border-radius: 8px;
 }
 .card-codigo-retirada .infos .name {
     color: var(--brand-ink);
 }
 .codigo-retirada-numero {
     font-family: var(--font-display);
-    font-size: 34px;
+    font-size: 22px;
     font-weight: 800;
-    letter-spacing: 0.35em;
-    color: var(--brand-accent-strong);
+    letter-spacing: 0.15em;
+    color: var(--brand-accent);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
 }
@@ -668,14 +677,21 @@ p.quant-item {
 /* Linha fina de "Meus pedidos" (2026-12-08): uma linha só,
    "Pedido Nº N · DD/MM", fonte pequena, sem sombra — o mesmo
    cartão clicável em largura total, agora enxuto. O texto não
-   quebra (nowrap + ellipsis como segurança). */
+   quebra (nowrap + ellipsis como segurança).
+   (2026-12-08) A linha tem a mesma estrutura da linha do tempo:
+   quadradinho com ícone à esquerda (24px) e o texto ao lado,
+   mantendo a linha fina e compacta (~40px de altura: 24px de
+   ícone + 2x7px de padding + 2px de borda). O fundo é levemente
+   tingido com a cor do status e o quadrado do ícone é branco
+   com o glifo na cor do status — o mesmo padrão da etapa ativa
+   da linha do tempo. */
 .card-busca-pedido {
     display: flex;
     flex-direction: row; /* o .card do Bootstrap fixa column */
     align-items: center;
     width: 100%;
     text-align: left;
-    padding: 6px 10px;
+    padding: 7px 10px;
     margin-bottom: 4px;
     background: var(--brand-surface);
     border: 1px solid var(--brand-border);
@@ -684,6 +700,46 @@ p.quant-item {
     color: var(--brand-ink);
     font-size: 13px;
     line-height: 1.35;
+}
+.card-busca-pedido .img-icon-busca {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    border-radius: 7px;
+    flex: 0 0 auto;
+    margin-right: 10px;
+    background: var(--brand-surface);
+    color: var(--brand-text-2);
+}
+/* Cor por status (fundo levemente tingido, no mesmo tom do
+   quadrado do ícone): Pendente âmbar; Aceito, Em preparo, Em
+   entrega e Concluído verde; Cancelado vermelho. */
+.card-busca-pedido.busca-pendente {
+    background: var(--brand-warning-bg);
+    border-color: var(--brand-warning-border) !important;
+}
+.card-busca-pedido.busca-pendente .img-icon-busca {
+    color: var(--brand-warning-text);
+}
+.card-busca-pedido.busca-aceito,
+.card-busca-pedido.busca-preparo,
+.card-busca-pedido.busca-entrega,
+.card-busca-pedido.busca-concluido {
+    background: var(--brand-success-bg);
+    border-color: #BBF7D0 !important;
+}
+.card-busca-pedido.busca-aceito .img-icon-busca,
+.card-busca-pedido.busca-preparo .img-icon-busca,
+.card-busca-pedido.busca-entrega .img-icon-busca,
+.card-busca-pedido.busca-concluido .img-icon-busca {
+    color: var(--brand-success-text);
+}
+.card-busca-pedido.busca-cancelado {
+    background: var(--brand-danger-bg);
+    border-color: #FECACA !important;
+}
+.card-busca-pedido.busca-cancelado .img-icon-busca {
+    color: var(--brand-danger);
 }
 .card-busca-pedido:hover {
     background: var(--brand-accent-softer);
