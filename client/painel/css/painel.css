@@ -2360,7 +2360,7 @@ a.link:focus-visible {
     }
 
     .pagina-lojas .lojas-indicador {
-        padding: 12px 10px;
+        padding: 12px 8px;
         gap: 8px;
     }
 
@@ -2373,7 +2373,9 @@ a.link:focus-visible {
     }
 
     .pagina-lojas .lojas-indicador .text {
-        font-size: 10.5px;
+        font-size: 10px;
+        letter-spacing: 0.02em;
+        line-height: 1.4;
     }
 
     .pagina-lojas .lojas-indicador .value-card {
@@ -2577,5 +2579,102 @@ a.link:focus-visible {
     }
     .titulo-pagina {
         font-size: 22px;
+    }
+}
+
+/* ============================================================
+   RESPIRO — 2026-12-08
+   Mais ar no painel (telas apertadas no celular, a pedido
+   do usuário). Só espaçamento e comportamento das abas:
+   nenhum texto, campo, botão, cor, endpoint ou lógica muda.
+   Ritmo base: 24px entre blocos, 16px entre campos
+   empilhados, 8px entre rótulo e campo.
+   ============================================================ */
+
+/* ---------- Abas: quebram em linhas, nunca cortam texto ---------- */
+/* O mesmo comportamento em todas as larguras e em todas as
+   páginas com abas (pedidos, relatório, empresa,
+   configurações). Os botões mantêm o texto inteiro e nunca
+   encolhem; a fileira não empurra a página para o lado. */
+.menus-pedido,
+.menus-config {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.menus-pedido a,
+.menus-config a {
+    flex: 0 0 auto;
+}
+
+/* ---------- Título da página ---------- */
+.conteudo .titulo-pagina {
+    margin-bottom: 24px;
+}
+
+/* ---------- Rótulo e campo (8px) ---------- */
+/* Rótulo (title-categoria dentro do form-group) com 8px até o
+   campo — vence o mb-0 do HTML. Vale para relatório, empresa
+   (endereço e horários) e configurações. */
+.conteudo .tab-item .form-group .title-categoria {
+    margin-bottom: 8px !important;
+}
+/* Rótulos <label> dos tempos (delivery/retirada e taxas). */
+.conteudo .tab-item .tempo label {
+    margin-bottom: 8px;
+}
+
+/* ---------- Campos empilhados (16px) ---------- */
+/* Filtros do relatório: quando as colunas empilham, cada
+   bloco de campo ganha 16px embaixo — antes eles se
+   encostavam. */
+#faturamento > .row:first-of-type .form-group,
+#historico > .row:first-of-type .form-group,
+#mais-vendidos > .row:first-of-type .form-group {
+    margin-bottom: 16px;
+}
+
+/* ---------- Cartões ---------- */
+/* Cartão da tabela (histórico e mais vendidos): respiro
+   interno que o Bootstrap não dá sozinho. */
+.conteudo .card-table {
+    padding: 16px;
+}
+
+@media (max-width: 991.98px) {
+    /* Linhas de horário (empresa): campos empilhados com
+       16px entre eles; o último não soma margem extra. */
+    #listaHorarios .horario .row > [class*="col-"] {
+        margin-bottom: 16px;
+    }
+    #listaHorarios .horario .row > [class*="col-"]:last-child {
+        margin-bottom: 0;
+    }
+    /* Tempos de delivery/retirada: 16px entre as linhas
+       quando quebram. */
+    .conteudo .tempo {
+        row-gap: 16px;
+    }
+    /* Botão de filtrar: largura total igual nas 3 abas do
+       relatório (a Mais Vendidos estava fora da regra antiga)
+       e sem margem extra em cima — o respiro vem do campo
+       acima (16px). */
+    #faturamento .btn-yellow,
+    #historico .btn-yellow,
+    #mais-vendidos .btn-yellow {
+        width: 100%;
+        margin-top: 0 !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    /* Anula a rolagem lateral antiga das abas: com quebra de
+       linha o texto nunca é cortado na borda e a página não
+       ganha rolagem horizontal. */
+    .menus-pedido,
+    .menus-config {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        padding-bottom: 0;
     }
 }

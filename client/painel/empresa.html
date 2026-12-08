@@ -304,7 +304,13 @@
         </div>
     </div>
 
+    <script type="text/javascript" src="../js/jquery.min.js"></script>
+    <script type="text/javascript" src="../js/jquery.mask.js"></script>
+    <script type="text/javascript" src="../js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="../js/app.js"></script>
     <script>
+    // Abaixo do app.js de propósito: este trecho usa `app` (antes
+    // ficava antes dele e quebrava a página com "app is not defined").
     app.method.toggleLojaAberta = function (isAberta) {
   // Aqui faz POST/PUT para o backend trocando o valor
   // E atualiza o texto conforme sucesso
@@ -333,10 +339,6 @@ window.onload = function() {
     });
 };
 </script>
-    <script type="text/javascript" src="../js/jquery.min.js"></script>
-    <script type="text/javascript" src="../js/jquery.mask.js"></script>
-    <script type="text/javascript" src="../js/bootstrap.bundle.min.js"></script>
-    <script type="text/javascript" src="../js/app.js"></script>
     <script type="text/javascript" src="../js/marca.js"></script>
     <script type="text/javascript" src="./js/menu-superadmin.js"></script>
     <script type="text/javascript" src="./js/empresa.js"></script>
