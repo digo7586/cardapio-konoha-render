@@ -292,6 +292,29 @@ app.method = {
         if (botao) botao.setAttribute('aria-expanded', 'false');
     },
 
+    // Fade nas fileiras de abas do painel (correção 3 de 3, 2026-12-08).
+    // As fileiras .menus-pedido / .menus-config escondem a barra de
+    // rolagem; sem nenhum sinal, a aba cortada na borda parecia um erro.
+    // O CSS (brand.css, seção 20) desenha o fade com máscara; aqui só
+    // ligamos as classes .fade-esquerda / .fade-direita conforme a
+    // rolagem — e só quando a fileira TEM overflow (scrollWidth maior
+    // que clientWidth). Sem overflow, nenhuma classe e nenhum fade.
+    // Chamado na carga, no scroll de cada fileira e no resize (ver o
+    // bloco no fim deste arquivo).
+    atualizarFadeAbas: () => {
+        try {
+            var fileiras = document.querySelectorAll('.menus-pedido, .menus-config');
+            for (var i = 0; i < fileiras.length; i++) {
+                var f = fileiras[i];
+                var temOverflow = f.scrollWidth > f.clientWidth + 1;
+                var noInicio = f.scrollLeft <= 1;
+                var noFim = f.scrollLeft + f.clientWidth >= f.scrollWidth - 1;
+                f.classList.toggle('fade-direita', temOverflow && !noFim);
+                f.classList.toggle('fade-esquerda', temOverflow && !noInicio);
+            }
+        } catch (e) {}
+    },
+
     // método genérico para mensagens
     mensagem: (texto, cor = 'red', tempo = 3500) => {
 
@@ -515,3 +538,26 @@ document.addEventListener('click', function (e) {
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') app.method.fecharMenuPerfil();
 });
+
+// Fade das fileiras de abas (correção 3 de 3, 2026-12-08): atualiza na
+// carga inicial, no scroll de cada fileira e no resize da janela.
+// O app.js é carregado no fim do <body> em todas as páginas do painel,
+// então as fileiras já existem aqui; o DOMContentLoaded cobre o caso
+// de o script rodar antes, e o load cobre a troca de largura das
+// pílulas quando as fontes web terminam de carregar.
+(function atualizarFadeAbasInit() {
+    var ligar = function () {
+        var fileiras = document.querySelectorAll('.menus-pedido, .menus-config');
+        for (var i = 0; i < fileiras.length; i++) {
+            fileiras[i].addEventListener('scroll', app.method.atualizarFadeAbas, { passive: true });
+        }
+        app.method.atualizarFadeAbas();
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ligar);
+    } else {
+        ligar();
+    }
+    window.addEventListener('load', app.method.atualizarFadeAbas);
+    window.addEventListener('resize', app.method.atualizarFadeAbas);
+})();

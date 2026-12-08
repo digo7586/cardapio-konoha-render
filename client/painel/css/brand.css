@@ -1260,3 +1260,52 @@ div.dataTables_wrapper div.dataTables_length select {
     object-fit: contain;
     max-height: 100px;
 }
+
+/* ============================================================
+   20. ABAS — fade indicando rolagem lateral (2026-12-08,
+   correção 3 de 3)
+
+   O defeito: as fileiras .menus-pedido / .menus-config escondem
+   a barra de rolagem (painel.css: scrollbar-width: none) e não
+   havia nada indicando que rolam para o lado — no celular a
+   primeira aba aparecia cortada ("livery e retirada") sem
+   nenhum sinal de que havia mais conteúdo.
+
+   A correção é uma MÁSCARA no próprio contêiner da fileira: o
+   conteúdo some em gradiente na borda, sem elemento extra no
+   HTML, sem mudar a estrutura das páginas e sem bloquear o
+   clique nas pílulas. Por ser máscara (e não um gradiente de
+   fundo por cima), não depende da cor do fundo atrás da
+   fileira — o que some é a própria pílula, revelando o fundo
+   da página.
+
+   As classes .fade-esquerda / .fade-direita são ligadas pelo
+   app.js (app.method.atualizarFadeAbas) só quando a fileira
+   TEM overflow: sem overflow, nenhuma classe e nenhum fade.
+   A largura do fade (32px) cobre o respiro direito de 16px
+   da fileira mais um pedaço da última pílula.
+   ============================================================ */
+
+.menus-pedido,
+.menus-config {
+    --fade-esquerda: 0px;
+    --fade-direita: 0px;
+    -webkit-mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--fade-esquerda),
+        #000 calc(100% - var(--fade-direita)),
+        transparent 100%);
+    mask-image: linear-gradient(to right,
+        transparent 0,
+        #000 var(--fade-esquerda),
+        #000 calc(100% - var(--fade-direita)),
+        transparent 100%);
+}
+.menus-pedido.fade-esquerda,
+.menus-config.fade-esquerda {
+    --fade-esquerda: 32px;
+}
+.menus-pedido.fade-direita,
+.menus-config.fade-direita {
+    --fade-direita: 32px;
+}

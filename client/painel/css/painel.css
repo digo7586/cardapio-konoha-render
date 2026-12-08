@@ -188,6 +188,30 @@ h1.title-page {
     float: right;
 }
 
+/* ---------- Dropdown de status: menu por cima dos cartões vizinhos ---------- */
+/* Causa raiz (confirmada em 2026-12-08, 390px, com pedidos mockados):
+   `.card-pedido:hover { transform: translateY(-2px) }` (seção do redesign,
+   abaixo) transforma o cartão em contexto de empilhamento enquanto o menu
+   está aberto (o :hover fica ativo no cartão ao clicar no botão — e no
+   celular o :hover "gruda" após o toque). O `z-index: 1000` do
+   `.dropdown-menu` do Bootstrap só vale DENTRO desse contexto, então o
+   cartão vizinho (#96, depois no DOM, z-index auto) pinta por cima do menu
+   e o texto aparece cortado ("Mover para Em prep…"). Nenhum ancestral tem
+   `overflow: hidden` cortando o menu — é empilhamento, não recorte.
+   A correção levanta o cartão inteiro (position: relative já vem do
+   `.card` do Bootstrap) acima dos irmãos quando o menu está aberto — e,
+   como reforço para navegadores sem `:has()`, quando o cartão está com
+   :hover. O menu aberto (20) vence um cartão só com hover (10). */
+.card-pedido:hover {
+    position: relative;
+    z-index: 10;
+}
+
+.card-pedido:has(.dropdown-menu.show) {
+    position: relative;
+    z-index: 20;
+}
+
 p.info-pedido {
     font-size: 16px;
     margin-bottom: 10px;

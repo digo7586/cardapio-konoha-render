@@ -154,6 +154,24 @@ pedido.method = {
                         </button>
                     `;
                 }
+                else {
+                    // concluído (5) ou cancelado (6): selo não-interativo com
+                    // o mesmo visual do botão de status (Aurora), sem dropdown
+                    if (e.idpedidostatus == 5) {
+                        btnAcoes = `
+                            <span class="btn btn-white btn-sm status-btn status-concluido">
+                                <i class="far fa-check-circle"></i> Concluído
+                            </span>
+                        `;
+                    }
+                    else {
+                        btnAcoes = `
+                            <span class="btn btn-white btn-sm status-btn status-cancelado">
+                                <i class="far fa-times-circle"></i> Cancelado
+                            </span>
+                        `;
+                    }
+                }
 
                 // valida o tipo de entrega
                 if (e.idtipoentrega == 1) {
