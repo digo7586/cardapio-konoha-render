@@ -41,4 +41,11 @@ module.exports = (server) => {
         responder(res, result);
     });
 
+    // Exclui uma loja e todos os seus dados (só super-admin; a Konoha
+    // não pode ser excluída).
+    server.del('/lojas/:id', Acesso.verificaTokenAcesso, async (req, res) => {
+        const result = await ct.controllers().excluirLoja(req);
+        responder(res, result);
+    });
+
 };

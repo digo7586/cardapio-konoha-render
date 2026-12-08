@@ -108,6 +108,46 @@ app.method = {
 
     },
 
+    // centraliza as chamadas de delete (sem corpo)
+    delete: (url, callbackSuccess, callbackError, login = false) => {
+
+        try {
+            if (app.method.validaToken(login)) {
+
+                let xhr = new XMLHttpRequest();
+                xhr.open('DELETE', app.method.urlComLoja(url));
+                xhr.setRequestHeader("Content-Type", 'application/json;charset=utf-8');
+                xhr.setRequestHeader("Authorization", app.method.obterValorSessao('token'));
+
+                xhr.onreadystatechange = function () {
+
+                    if (this.readyState == 4) {
+
+                        if (this.status == 200) {
+                            return callbackSuccess(JSON.parse(xhr.responseText))
+                        }
+                        else {
+
+                            // se o retorno for não autorizado, redireciona o usuário para o login
+                            if (xhr.status == 401) app.method.logout();
+
+                            return callbackError(xhr.responseText);
+                        }
+
+                    }
+
+                }
+
+                xhr.send();
+
+            }
+        }
+        catch (ex) {
+            return callbackError(ex);
+        }
+
+    },
+
     // centraliza as chamadas de post
     upload: (url, dados, callbackSuccess, callbackError, login = false) => {
 

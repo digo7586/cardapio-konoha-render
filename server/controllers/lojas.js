@@ -297,12 +297,88 @@ const controllers = () => {
     const bloquearLoja = async (req) => alterarAtivo(req, 0, 'bloquear');
     const desbloquearLoja = async (req) => alterarAtivo(req, 1, 'desbloquear');
 
+    // Exclui a loja PARA SEMPRE: apaga as linhas dependentes em todas
+    // as tabelas com idempresa (pedidos e itens, produtos e opcionais,
+    // categorias, taxas, formas de pagamento, horários e tokens de
+    // recuperação de senha) e por último a linha em empresa. A Konoha
+    // (empresa 1) nunca pode ser excluída. Sem transação neste acesso
+    // a dados: se um passo falhar, a empresa continua existindo e dá
+    // para tentar de novo — os DELETEs já feitos são no-op na segunda
+    // vez (a operação é idempotente). A exclusão NÃO apaga os arquivos
+    // de imagem da loja/produtos no disco (uploads efêmeros).
+    const excluirLoja = async (req) => {
+        try {
+            var bloqueio = exigirSuperAdmin(req);
+            if (bloqueio) return bloqueio;
+
+            var idempresa = Number(req.params && req.params.id);
+            if (!Number.isInteger(idempresa) || idempresa <= 0) {
+                return { status: 'error', message: 'Loja inválida.' };
+            }
+
+            // A Konoha (empresa 1) é a loja do super-admin e está LIVE:
+            // nunca pode ser excluída.
+            if (idempresa === isolamento.EMPRESA_SUPER_ADMIN) {
+                return { status: 'error', message: 'A loja Konoha não pode ser excluída.' };
+            }
+
+            var sqlObter = await readCommandSql.retornaStringSql('obterEmpresaPorId', 'empresa');
+            var loja = await db.Query(sqlObter, { idempresa: idempresa });
+            if (!loja || loja.length === 0) {
+                return { status: 'error', message: 'Loja não encontrada.' };
+            }
+            var nomeLoja = loja[0].nome;
+
+            // Dependentes, filhos primeiro: itens de pedido e de
+            // opcional antes de pedido/opcional/produto; a empresa por
+            // último (recuperacao_senha tem FK para empresa).
+            var dependentes = [
+                { chave: 'excluirPedidoItemOpcional', arquivo: 'empresa', tabela: 'pedidoitemopcional' },
+                { chave: 'excluirPedidoItem', arquivo: 'empresa', tabela: 'pedidoitem' },
+                { chave: 'excluirPedido', arquivo: 'empresa', tabela: 'pedido' },
+                { chave: 'excluirProdutoOpcional', arquivo: 'empresa', tabela: 'produtoopcional' },
+                { chave: 'excluirOpcionalItem', arquivo: 'empresa', tabela: 'opcionalitem' },
+                { chave: 'excluirOpcional', arquivo: 'empresa', tabela: 'opcional' },
+                { chave: 'excluirProduto', arquivo: 'empresa', tabela: 'produto' },
+                { chave: 'excluirCategoria', arquivo: 'empresa', tabela: 'categoria' },
+                { chave: 'excluirTipoEntrega', arquivo: 'empresa', tabela: 'tipoentrega' },
+                { chave: 'excluirTaxaEntrega', arquivo: 'empresa', tabela: 'taxaentrega' },
+                { chave: 'excluirTaxaEntregaTipo', arquivo: 'empresa', tabela: 'taxaentregatipo' },
+                { chave: 'excluirFormaPagamento', arquivo: 'empresa', tabela: 'formapagamento' },
+                { chave: 'removerHorarios', arquivo: 'horario', tabela: 'horario' },
+                { chave: 'excluirRecuperacaoSenha', arquivo: 'empresa', tabela: 'recuperacao_senha' }
+            ];
+
+            for (var i = 0; i < dependentes.length; i++) {
+                var passo = dependentes[i];
+                var sqlPasso = await readCommandSql.retornaStringSql(passo.chave, passo.arquivo);
+                var feito = await db.Query(sqlPasso, { idempresa: idempresa });
+                if (feito instanceof Error) {
+                    console.log('[lojas] falha ao excluir ' + passo.tabela + ' da loja ' + idempresa + ':', feito && feito.message);
+                    return { status: 'error', message: 'Falha ao excluir os dados da loja ' + nomeLoja + '. Tente novamente.' };
+                }
+            }
+
+            var sqlExcluir = await readCommandSql.retornaStringSql('excluirEmpresa', 'empresa');
+            var removido = await db.Query(sqlExcluir, { idempresa: idempresa });
+            if (removido instanceof Error || !isolamento.afetouLinha(removido)) {
+                return { status: 'error', message: 'Falha ao excluir a loja ' + nomeLoja + '. Tente novamente.' };
+            }
+
+            return { status: 'success', message: 'Loja ' + nomeLoja + ' excluída.' };
+        } catch (ex) {
+            console.log(ex);
+            return { status: 'error', message: 'Falha ao excluir a loja. Tente novamente.' };
+        }
+    };
+
     return Object.create({
         obterPerfil
         , listarLojas
         , criarLoja
         , bloquearLoja
         , desbloquearLoja
+        , excluirLoja
     });
 };
 

@@ -129,6 +129,100 @@ UPDATE empresa SET ativo = @ativo WHERE idempresa = @idempresa
 
 --END#alterarAtivoEmpresa#
 
+-- ============================================================================
+-- BLOCOS NOVOS — EXCLUIR LOJA (super-admin)
+-- Anexados no fim de server/scripts/empresa.sql, sem tocar nos blocos
+-- existentes. Cada bloco apaga as linhas de UMA tabela da loja
+-- (WHERE idempresa = @idempresa) — nunca sem WHERE. O controller
+-- (server/controllers/lojas.js, excluirLoja) executa os dependentes
+-- na ordem filhos → pais e a empresa por último; o horário usa o
+-- bloco removerHorarios que já existe em horario.sql.
+-- ============================================================================
+
+--INIT#excluirPedidoItemOpcional#
+
+DELETE FROM pedidoitemopcional WHERE idempresa = @idempresa
+
+--END#excluirPedidoItemOpcional#
+
+--INIT#excluirPedidoItem#
+
+DELETE FROM pedidoitem WHERE idempresa = @idempresa
+
+--END#excluirPedidoItem#
+
+--INIT#excluirPedido#
+
+DELETE FROM pedido WHERE idempresa = @idempresa
+
+--END#excluirPedido#
+
+--INIT#excluirProdutoOpcional#
+
+DELETE FROM produtoopcional WHERE idempresa = @idempresa
+
+--END#excluirProdutoOpcional#
+
+--INIT#excluirOpcionalItem#
+
+DELETE FROM opcionalitem WHERE idempresa = @idempresa
+
+--END#excluirOpcionalItem#
+
+--INIT#excluirOpcional#
+
+DELETE FROM opcional WHERE idempresa = @idempresa
+
+--END#excluirOpcional#
+
+--INIT#excluirProduto#
+
+DELETE FROM produto WHERE idempresa = @idempresa
+
+--END#excluirProduto#
+
+--INIT#excluirCategoria#
+
+DELETE FROM categoria WHERE idempresa = @idempresa
+
+--END#excluirCategoria#
+
+--INIT#excluirTipoEntrega#
+
+DELETE FROM tipoentrega WHERE idempresa = @idempresa
+
+--END#excluirTipoEntrega#
+
+--INIT#excluirTaxaEntrega#
+
+DELETE FROM taxaentrega WHERE idempresa = @idempresa
+
+--END#excluirTaxaEntrega#
+
+--INIT#excluirTaxaEntregaTipo#
+
+DELETE FROM taxaentregatipo WHERE idempresa = @idempresa
+
+--END#excluirTaxaEntregaTipo#
+
+--INIT#excluirFormaPagamento#
+
+DELETE FROM formapagamento WHERE idempresa = @idempresa
+
+--END#excluirFormaPagamento#
+
+--INIT#excluirRecuperacaoSenha#
+
+DELETE FROM recuperacao_senha WHERE idempresa = @idempresa
+
+--END#excluirRecuperacaoSenha#
+
+--INIT#excluirEmpresa#
+
+DELETE FROM empresa WHERE idempresa = @idempresa
+
+--END#excluirEmpresa#
+
 --INIT#semearTaxaEntregaTipo#
 
 -- Copia os 3 modos de taxa da Konoha (empresa 1) para a loja nova.

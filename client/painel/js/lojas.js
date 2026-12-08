@@ -158,8 +158,9 @@ lojas.method = {
                     let urlTexto = window.location.host + '/' + (e.slug || '');
 
                     // A Konoha (empresa 1) é a loja do super-admin e nunca
-                    // pode ser bloqueada: sem botão nela.
+                    // pode ser bloqueada nem excluída: sem botões nela.
                     let botao = '';
+                    let botaoExcluir = '';
                     if (Number(e.idempresa) !== 1) {
                         botao = ativa
                             ? `<a class="btn btn-red" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
@@ -168,6 +169,9 @@ lojas.method = {
                             : `<a class="btn btn-yellow" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
                                     <i class="fas fa-check"></i>&nbsp; Desbloquear
                                 </a>`;
+                        botaoExcluir = `<a class="btn btn-excluir" onclick="lojas.method.excluirLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                                <i class="fas fa-trash"></i>&nbsp; Excluir
+                            </a>`;
                     }
 
                     let temp = lojas.template.loja.replace(/\${nome}/g, e.nome)
@@ -175,6 +179,7 @@ lojas.method = {
                         .replace(/\${url}/g, url)
                         .replace(/\${urlTexto}/g, urlTexto)
                         .replace(/\${botao}/g, botao)
+                        .replace(/\${botaoExcluir}/g, botaoExcluir)
                         .replace(/\${classeCard}/g, ativa ? '' : 'loja-card--bloqueada');
 
                     document.querySelector("#listaLojas").innerHTML += temp;
@@ -506,6 +511,40 @@ lojas.method = {
 
     },
 
+    // exclui a loja para sempre (categorias, produtos, pedidos e
+    // configurações somem junto — sem volta)
+    excluirLoja: (idempresa, nome) => {
+
+        if (lojas._acaoEmAndamento) return;
+
+        if (!confirm('Excluir a loja ' + nome + ' para sempre?\n\nIsso apaga categorias, produtos, pedidos, opcionais, horários, taxas e formas de pagamento dessa loja. Não dá para desfazer.')) {
+            return;
+        }
+
+        lojas._acaoEmAndamento = true;
+        var botao = lojas.method._botaoClicado();
+        lojas.method._travarBotaoAcao(botao);
+
+        app.method.loading(true);
+
+        app.method.delete('/lojas/' + idempresa,
+            (response) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
+                app.method.loading(false);
+                app.method.mensagem(response.message, response.status === 'error' ? 'red' : 'green');
+                if (response.status !== 'error') lojas.method.carregarLojas();
+            },
+            (error) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
+                app.method.loading(false);
+                console.log('error', error)
+            }
+        )
+
+    },
+
     // API ViaCEP (mesmo padrão da aba Empresa)
     buscarCep: () => {
 
@@ -570,6 +609,7 @@ lojas.template = {
                     <i class="fas fa-cog"></i>&nbsp; Gerenciar
                 </a>
                 \${botao}
+                \${botaoExcluir}
             </div>
         </div>
     `
