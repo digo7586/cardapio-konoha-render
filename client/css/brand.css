@@ -497,13 +497,15 @@ p.quant-item {
 
 /* Pares por status (fonte única da verdade — os mesmos do
    painel; ver BRAND-NOVA.md, tabela de Estados). O cardápio do
-   cliente mostra ETAPAS ("Pedido enviado", "Preparando",
-   "Indo até você"), não os nomes dos status: a cor da etapa
-   ativa é mapeada pela posição dela na linha do tempo
-   (2ª = Pendente, 3ª = Em preparo, 4ª = Em entrega). Quando o
-   pedido é concluído, o pedido.js acrescenta `status-concluido`
-   ao cartão da última etapa ativa e a regra abaixo o pinta de
-   verde (correção aplicada no QA de 2026-12-08). */
+   cliente mostra ETAPAS ("Pedido enviado", "Pedido aceito",
+   "Preparando", "Indo até você"/"Pedido pronto!"), não os nomes
+   dos status: o pedido.js põe a classe .status-* do status no
+   cartão do passo ATIVO e a regra abaixo pinta o passo com a
+   cor daquele status. A cor é por STATUS, nunca por posição:
+   as regras nth-child antigas foram removidas em 2026-12-08
+   (4 passos) porque o cartão de código de retirada, inserido
+   dentro de #containerAcompanhamento antes das etapas, desloca
+   as posições — e com 4 passos deslocaria de novo. */
 .status-pendente {
     --status-bg: var(--brand-warning-bg);
     --status-fg: var(--brand-warning-text);
@@ -535,37 +537,15 @@ p.quant-item {
     --status-border: #FECACA;
 }
 
-/* 1º cartão = dados do pedido (data/total); as etapas são os
-   filhos 2, 3 e 4 de #containerAcompanhamento. */
-#containerAcompanhamento > .card-status-pedido:nth-child(2).active {
-    --status-bg: var(--brand-warning-bg);
-    --status-fg: var(--brand-warning-text);
-    --status-border: var(--brand-warning-border);
-}
-#containerAcompanhamento > .card-status-pedido:nth-child(3).active {
-    --status-bg: var(--brand-violet-bg);
-    --status-fg: var(--brand-violet);
-    --status-border: #DDD6FE;
-}
-#containerAcompanhamento > .card-status-pedido:nth-child(4).active {
-    --status-bg: var(--brand-accent-soft);
-    --status-fg: var(--brand-accent-strong);
-    --status-border: #FDBA74;
-}
-
-/* Concluído: quando o pedido é concluído, o pedido.js acrescenta
-   `status-concluido` ao cartão da última etapa ativa — esta regra
-   (mesma especificidade da nth-child(4) acima, mas posterior no
-   arquivo) troca os tokens para verde. Sem ela, o "Concluído"
-   ficava em brasa (cor de "Em entrega"). */
-#containerAcompanhamento > .card-status-pedido.status-concluido.active {
-    --status-bg: var(--brand-success-bg);
-    --status-fg: var(--brand-success-text);
-    --status-border: #BBF7D0;
-}
-
 /* Etapa ativa: fundo tingido com a cor do status + ícone em
-   pastilha branca com a cor do status. */
+   pastilha branca com a cor do status. A classe .status-* vem
+   no cartão (pedido.js, carregarEtapas) e define as variáveis
+   --status-* acima; sem ela, o fallback é brasa. Nota: a borda
+   renderizada do passo ativo é sempre neutra (#E7E5E4) porque
+   brand.css:156 `.card { border: 1px solid var(--brand-border)
+   !important; }` vence o `border-color` sem !important desta
+   regra — divergência conhecida desde 2026-12-08, fora de
+   escopo (o fundo e o ícone carregam a cor do status). */
 .card.card-status-pedido.active {
     background-color: var(--status-bg, var(--brand-accent-soft));
     border-color: var(--status-border, var(--brand-border));
@@ -683,8 +663,8 @@ p.quant-item {
    mantendo a linha fina e compacta (~40px de altura: 24px de
    ícone + 2x7px de padding + 2px de borda). O fundo é levemente
    tingido com a cor do passo ativo correspondente na linha do
-   tempo (a cor depende do status E do tipo do pedido — ver
-   iconeStatusPedido em pedido.js) e o quadrado do ícone é branco
+   tempo (a cor é por status, igual nos dois tipos de pedido —
+   ver iconeStatusPedido em pedido.js) e o quadrado do ícone é branco
    com o glifo na cor do status — o mesmo padrão da etapa ativa
    da linha do tempo (só o Cancelado tem o quadrado sólido). */
 .card-busca-pedido {
@@ -715,16 +695,16 @@ p.quant-item {
 }
 /* Cor por status (fundo levemente tingido, no mesmo tom do
    quadrado do ícone): AS MESMAS cores do passo ativo
-   correspondente na linha do tempo lá em cima — a cor da etapa
-   ativa é por posição e desloca quando há cartão de código de
-   retirada, por isso há uma variante por tipo (sufixo -ret).
-   Entrega (sem cartão): Pendente âmbar; Aceito e Em preparo
-   lavanda; Em entrega brasa; Concluído verde; Cancelado
-   vermelho. Retirada (com cartão): Pendente lavanda; Aceito e
-   Em preparo brasa; Pronta brasa com borda neutra (fallback
-   real da parte de cima, sem regra nth-child(5)); Concluído e
-   Cancelado iguais aos de entrega. Cancelado: quadrado do
-   ícone sólido vermelho com glifo branco, igual ao template
+   correspondente na linha do tempo lá em cima — a cor é por
+   STATUS, igual nos dois tipos de pedido (desde os 4 passos,
+   2026-12-08, as variantes `-ret` não existem mais: o passo
+   ativo não desloca com o cartão de código de retirada).
+   Pendente âmbar; Aceito AZUL; Em preparo violeta; Em entrega
+   brasa; Concluído verde; Cancelado vermelho. Status
+   desconhecido/ausente (`busca-desconhecido`): neutro — branco
+   com borda neutra e ícone cinza, sem cor de status (nunca
+   mostra Pendente por engano). Cancelado: quadrado do ícone
+   sólido vermelho com glifo branco, igual ao template
    cancelado da linha do tempo. */
 .card-busca-pedido.busca-pendente {
     background: var(--brand-warning-bg);
@@ -733,33 +713,25 @@ p.quant-item {
 .card-busca-pedido.busca-pendente .img-icon-busca {
     color: var(--brand-warning-text);
 }
-.card-busca-pedido.busca-aceito,
-.card-busca-pedido.busca-preparo,
-.card-busca-pedido.busca-pendente-ret {
+.card-busca-pedido.busca-aceito {
+    background: var(--brand-info-bg);
+    border-color: #BFDBFE !important;
+}
+.card-busca-pedido.busca-aceito .img-icon-busca {
+    color: var(--brand-info);
+}
+.card-busca-pedido.busca-preparo {
     background: var(--brand-violet-bg);
     border-color: #DDD6FE !important;
 }
-.card-busca-pedido.busca-aceito .img-icon-busca,
-.card-busca-pedido.busca-preparo .img-icon-busca,
-.card-busca-pedido.busca-pendente-ret .img-icon-busca {
+.card-busca-pedido.busca-preparo .img-icon-busca {
     color: var(--brand-violet);
 }
-.card-busca-pedido.busca-entrega,
-.card-busca-pedido.busca-aceito-ret,
-.card-busca-pedido.busca-preparo-ret {
+.card-busca-pedido.busca-entrega {
     background: var(--brand-accent-soft);
     border-color: #FDBA74 !important;
 }
-.card-busca-pedido.busca-entrega .img-icon-busca,
-.card-busca-pedido.busca-aceito-ret .img-icon-busca,
-.card-busca-pedido.busca-preparo-ret .img-icon-busca {
-    color: var(--brand-accent-strong);
-}
-.card-busca-pedido.busca-entrega-ret {
-    background: var(--brand-accent-soft);
-    border-color: var(--brand-border) !important;
-}
-.card-busca-pedido.busca-entrega-ret .img-icon-busca {
+.card-busca-pedido.busca-entrega .img-icon-busca {
     color: var(--brand-accent-strong);
 }
 .card-busca-pedido.busca-concluido {
@@ -776,6 +748,13 @@ p.quant-item {
 .card-busca-pedido.busca-cancelado .img-icon-busca {
     background: var(--brand-danger);
     color: #FFFFFF;
+}
+.card-busca-pedido.busca-desconhecido {
+    background: var(--brand-surface);
+    border-color: var(--brand-border) !important;
+}
+.card-busca-pedido.busca-desconhecido .img-icon-busca {
+    color: var(--brand-text-3);
 }
 .card-busca-pedido:hover {
     background: var(--brand-accent-softer);

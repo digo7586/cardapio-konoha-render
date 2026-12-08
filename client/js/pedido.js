@@ -257,14 +257,15 @@ pedido.method = {
     },
 
     // normaliza uma linha da busca por telefone para o formato da
-    // lista única.
+    // lista única. O status vira número 1-6 ou null (desconhecido)
+    // — ver normalizarStatusPedido.
     normalizarPedidoBusca: (p) => {
         return {
             idpedido: Number(p.idpedido),
             datacadastro: p.datacadastro,
             total: Number(p.total || 0),
             idtipoentrega: p.idtipoentrega,
-            idpedidostatus: p.idpedidostatus,
+            idpedidostatus: pedido.method.normalizarStatusPedido(p.idpedidostatus),
             pedidostatus: p.pedidostatus || '',
             telefone: (p.telefonecliente || '').replace(/\D/g, '')
         };
@@ -272,27 +273,49 @@ pedido.method = {
 
     // normaliza a resposta de GET /pedido/:id para o formato da
     // lista única. O `data` não traz o id — vem do pedido
-    // consultado.
+    // consultado. O status vira número 1-6 ou null (desconhecido)
+    // — ver normalizarStatusPedido.
     normalizarPedidoServidor: (data, idpedido) => {
         return {
             idpedido: Number(idpedido),
             datacadastro: data.datacadastro,
             total: Number(data.total || 0),
             idtipoentrega: data.idtipoentrega,
-            idpedidostatus: data.idpedidostatus,
+            idpedidostatus: pedido.method.normalizarStatusPedido(data.idpedidostatus),
             pedidostatus: data.pedidostatus || '',
             telefone: (data.telefonecliente || '').replace(/\D/g, '')
         };
     },
 
+    // Status 1-6 como número; qualquer outra coisa (ausente,
+    // nulo, 0, texto inválido, fora da faixa) vira null — status
+    // desconhecido, que a lista renderiza neutro (nunca como
+    // Pendente) até o status real chegar.
+    normalizarStatusPedido: (valor) => {
+        let n = Number(valor);
+        return (valor == null || !n || n < 1 || n > 6) ? null : n;
+    },
+
     // acrescenta (ou atualiza) um pedido na parte do histórico da
     // lista, a partir dos dados do servidor, e re-renderiza
-    // a lista.
+    // a lista. O GET /pedido/:id é a fonte mais fresca daquele
+    // pedido (o poll de 3 s e a abertura pela lista passam por
+    // aqui), por isso ele atualiza TAMBÉM a cópia em PEDIDOS_BUSCA
+    // quando o pedido está lá: mesclarLista dá precedência à busca
+    // por telefone, e sem isto a linha ficava com o status da
+    // busca antiga mesmo depois de o pedido mudar de status —
+    // foi o caso do Nº 97 (2026-12-08): a busca o trouxe como
+    // Pendente, a loja aceitou, a linha do tempo (GET fresco)
+    // mostrava "Preparando" e a linha na lista continuava
+    // lavanda com relógio. Com a atualização nos dois lugares,
+    // a linha acompanha o status real.
     mesclarPedidoServidor: (data, idpedido) => {
         let normalizado = pedido.method.normalizarPedidoServidor(data, idpedido);
         let i = PEDIDOS_HISTORICO.findIndex((e) => Number(e.idpedido) === Number(idpedido));
         if (i >= 0) PEDIDOS_HISTORICO[i] = normalizado;
         else PEDIDOS_HISTORICO.push(normalizado);
+        let j = PEDIDOS_BUSCA.findIndex((e) => Number(e.idpedido) === Number(idpedido));
+        if (j >= 0) PEDIDOS_BUSCA[j] = normalizado;
         pedido.method.mesclarLista();
         pedido.method.renderizarLista();
     },
@@ -554,49 +577,28 @@ pedido.method = {
     // Ícone e cor por status da linha de "Meus pedidos"
     // (2026-12-08): a linha usa a mesma estrutura da linha do
     // tempo (quadradinho com ícone + texto) e o fundo levemente
-    // tingido com a cor do PASSO ATIVO correspondente lá em cima
-    // — as MESMAS cores da linha do tempo, não cores por status
-    // inventadas aqui. A cor da etapa ativa é por POSIÇÃO
-    // (nth-child) e DESLOCA quando há cartão de código de
-    // retirada (exibirAcompanhamento insere o cartão dentro de
-    // #containerAcompanhamento ANTES das 3 etapas, só em
-    // retirada com código e nunca quando cancelado), por isso o
-    // mapeamento depende do tipo do pedido:
-    // Entrega (idtipoentrega 1, sem cartão): 1 Pendente âmbar,
-    // 2/3 Aceito/Em preparo lavanda, 4 Em entrega brasa,
-    // 5 Concluído verde, 6 Cancelado vermelho.
-    // Retirada (idtipoentrega 2, com cartão): 1 Pendente lavanda,
-    // 2/3 Aceito/Em preparo brasa, 4 Pronta brasa com borda
-    // neutra (fallback real da parte de cima, sem regra
-    // nth-child(5)), 5 Concluído verde, 6 Cancelado vermelho.
-    // Tipo desconhecido/ausente usa a tabela de entrega.
-    // Ícones reaproveitados do conjunto que a linha do tempo já
-    // usa (Font Awesome 5.15.4 Free, carregado em pedido.html):
-    // relógio, check, talheres e caixa já existiam em pedido.js;
-    // caminhão (fa-truck) e check em círculo (fa-check-circle)
-    // existem na mesma fonte — nenhuma biblioteca nova.
-    // Status desconhecido/ausente cai no visual de Pendente do
-    // respectivo tipo.
+    // tingido com a cor DO STATUS — as MESMAS cores do passo
+    // ativo correspondente lá em cima (classes .status-* do
+    // brand.css, mesmos tokens do painel), sem depender do tipo
+    // do pedido: desde os 4 passos (2026-12-08) a cor do passo
+    // ativo é por status, então as variantes `-ret` sumiram. O
+    // 2º parâmetro (tipo) fica só por compatibilidade com a
+    // chamada em montarItemBusca — a cor não depende mais dele.
+    // Ícones: os mesmos da linha do tempo — o Aceito usa o
+    // `far fa-thumbs-up` da pílula Aceito do painel. Status
+    // desconhecido/ausente NÃO cai mais no visual de Pendente
+    // (era o que mostrava a cor errada no pedido Nº 97): fica
+    // neutro (branco, sem cor de status) até o status real
+    // chegar — ver normalizarStatusPedido e mesclarPedidoServidor.
     iconeStatusPedido: (idpedidostatus, idtipoentrega) => {
-        let retirada = Number(idtipoentrega) === 2;
         switch (Number(idpedidostatus)) {
-            case 1: return retirada
-                ? { classe: 'busca-pendente-ret', icone: '<i class="fas fa-clock"></i>' }
-                : { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
-            case 2: return retirada
-                ? { classe: 'busca-aceito-ret', icone: '<i class="fas fa-check"></i>' }
-                : { classe: 'busca-aceito', icone: '<i class="fas fa-check"></i>' };
-            case 3: return retirada
-                ? { classe: 'busca-preparo-ret', icone: '<i class="fas fa-utensils"></i>' }
-                : { classe: 'busca-preparo', icone: '<i class="fas fa-utensils"></i>' };
-            case 4: return retirada
-                ? { classe: 'busca-entrega-ret', icone: '<i class="fas fa-truck"></i>' }
-                : { classe: 'busca-entrega', icone: '<i class="fas fa-truck"></i>' };
+            case 1: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+            case 2: return { classe: 'busca-aceito', icone: '<i class="far fa-thumbs-up"></i>' };
+            case 3: return { classe: 'busca-preparo', icone: '<i class="fas fa-utensils"></i>' };
+            case 4: return { classe: 'busca-entrega', icone: '<i class="fas fa-truck"></i>' };
             case 5: return { classe: 'busca-concluido', icone: '<i class="fas fa-check-circle"></i>' };
             case 6: return { classe: 'busca-cancelado', icone: '<i class="fas fa-times"></i>' };
-            default: return retirada
-                ? { classe: 'busca-pendente-ret', icone: '<i class="fas fa-clock"></i>' }
-                : { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
+            default: return { classe: 'busca-desconhecido', icone: '<i class="fas fa-question-circle"></i>' };
         }
     },
 
@@ -609,9 +611,8 @@ pedido.method = {
     // (2026-12-08) A linha tem a mesma estrutura da linha do
     // tempo — quadradinho com ícone à esquerda e o texto ao
     // lado — com a cor do passo ativo correspondente lá em cima
-    // (classe + ícone vindos de iconeStatusPedido, que recebe
-    // também o tipo do pedido: a cor desloca com o cartão de
-    // código de retirada). O texto continua só número e data.
+    // (classe + ícone vindos de iconeStatusPedido, por status,
+    // igual nos dois tipos de pedido). O texto continua só número e data.
     montarItemBusca: (p, ativo) => {
 
         let status = pedido.method.iconeStatusPedido(p.idpedidostatus, p.idtipoentrega);
@@ -764,9 +765,19 @@ pedido.method = {
 
     },
 
-    // carrega as etapas do pedido
+    // carrega as etapas do pedido (4 passos desde 2026-12-08):
+    // "Pedido enviado!" → "Pedido aceito" → "Preparando" →
+    // "Pedido pronto!" (retirada) / "Indo até você" (entrega).
+    // Ativação por status: 1 → passo 1, 2 → passo 2, 3 → passo 3,
+    // 4 → passo 4, 5 → passo 4 verde (concluído), 6 → template
+    // cancelado. O passo ativo ganha a cor DO STATUS (classe
+    // .status-* no cartão, mesmos tokens do painel) — nunca por
+    // posição: o cartão de código de retirada desloca as posições
+    // dentro de #containerAcompanhamento. Passos anteriores ficam
+    // neutros (concluídos, sem `active`); passos seguintes ficam
+    // `pending` (apagados). Status desconhecido não acende nenhum
+    // passo (não afirma nada errado).
     carregarEtapas: (data) => {
-
 
         // Pedido recusado
         if (data.idpedidostatus == 6) {
@@ -775,94 +786,63 @@ pedido.method = {
             return;
         }
 
+        let passos = [
+            {
+                icone: '<i class="fas fa-clock"></i>',
+                titulo: 'Pedido enviado!',
+                classe: 'status-pendente',
+                descricao: 'Aguardando a confirmação da loja'
+            },
+            {
+                // Ícone igual ao da pílula Aceito do painel
+                // (painel/js/pedidos.js: `far fa-thumbs-up`).
+                icone: '<i class="far fa-thumbs-up"></i>',
+                titulo: 'Pedido aceito',
+                classe: 'status-aceito',
+                descricao: 'A loja confirmou seu pedido'
+            },
+            {
+                icone: '<i class="fas fa-utensils"></i>',
+                titulo: 'Preparando',
+                classe: 'status-preparo',
+                descricao: 'Seu pedido está sendo preparado'
+            },
+            {
+                icone: data.idtipoentrega == 1 ? '<i class="fas fa-motorcycle"></i>' : '<i class="fas fa-box"></i>',
+                titulo: data.idtipoentrega == 1 ? 'Indo até você' : 'Pedido pronto!',
+                classe: 'status-entrega',
+                descricao: data.idtipoentrega == 1 ? 'Saiu para entrega' : 'Seu pedido já pode ser retirado'
+            }
+        ];
 
-        let pedidoEnviado = pedido.template.etapa.replace(/\${icone}/g, '<i class="fas fa-clock"></i>')
-            .replace(/\${titulo}/g, 'Pedido enviado!')
+        // Passo ativo por status (0 = "Pedido enviado!"). Status 5
+        // (Concluído) acende o último passo em verde — a classe
+        // vira `status-concluido` e o subtítulo depende do tipo:
+        // retirada não é "entregue", é "retirado".
+        let indiceAtivo = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 3 }[Number(data.idpedidostatus)];
+        if (indiceAtivo === undefined) indiceAtivo = -1;
 
-        let preparando = pedido.template.etapa.replace(/\${icone}/g, '<i class="fas fa-utensils"></i>')
-            .replace(/\${titulo}/g, 'Preparando')
+        passos.forEach((passo, i) => {
+            let html = pedido.template.etapa
+                .replace(/\${icone}/g, passo.icone)
+                .replace(/\${titulo}/g, passo.titulo);
 
-        let indo = pedido.template.etapa.replace(/\${icone}/g, data.idtipoentrega == 1 ? '<i class="fas fa-motorcycle"></i>' : '<i class="fas fa-box"></i>')
-            .replace(/\${titulo}/g, data.idtipoentrega == 1 ? 'Indo até você' : 'Pedido pronto!')
+            if (i === indiceAtivo) {
+                let classeAtiva = Number(data.idpedidostatus) === 5 ? 'status-concluido' : passo.classe;
+                let descricao = Number(data.idpedidostatus) === 5
+                    ? (data.idtipoentrega == 1 ? 'Seu pedido foi entregue' : 'Seu pedido foi retirado')
+                    : passo.descricao;
+                html = html.replace(/\${status}/g, 'active ' + classeAtiva)
+                    .replace(/\${status-icon}/g, '')
+                    .replace(/\${descricao}/g, descricao);
+            } else {
+                html = html.replace(/\${status}/g, i < indiceAtivo ? '' : 'pending')
+                    .replace(/\${status-icon}/g, 'status')
+                    .replace(/\${descricao}/g, '');
+            }
 
-
-        // pendente
-        if (data.idpedidostatus == 1) {
-
-            pedidoEnviado = pedidoEnviado.replace(/\${status}/g, 'active')
-                .replace(/\${status-icon}/g, '')
-                .replace(/\${descricao}/g, 'Aguardando a confirmação da loja')
-
-            preparando = preparando.replace(/\${status}/g, 'pending')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            indo = indo.replace(/\${status}/g, 'pending')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-        }
-
-        // em preparo
-        if (data.idpedidostatus == 2 || data.idpedidostatus == 3) {
-
-            pedidoEnviado = pedidoEnviado.replace(/\${status}/g, '')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            preparando = preparando.replace(/\${status}/g, 'active')
-                .replace(/\${status-icon}/g, '')
-                .replace(/\${descricao}/g, 'Seu pedido está sendo preparado')
-
-            indo = indo.replace(/\${status}/g, 'pending')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-        }
-
-        // entrega
-        if (data.idpedidostatus == 4) {
-
-            pedidoEnviado = pedidoEnviado.replace(/\${status}/g, '')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            preparando = preparando.replace(/\${status}/g, '')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            indo = indo.replace(/\${status}/g, 'active')
-                .replace(/\${status-icon}/g, '')
-                .replace(/\${descricao}/g, data.idtipoentrega == 1 ? 'Saiu para entrega' : 'Seu pedido já pode ser retirado')
-
-        }
-
-        // concluido
-        if (data.idpedidostatus == 5) {
-
-            pedidoEnviado = pedidoEnviado.replace(/\${status}/g, '')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            preparando = preparando.replace(/\${status}/g, '')
-                .replace(/\${status-icon}/g, 'status')
-                .replace(/\${descricao}/g, '')
-
-            // QA Aurora 2026-12-08: a etapa ativa ganha `status-concluido`
-            // para o brand.css pintar a última etapa de verde (antes ela
-            // ficava em brasa, cor de "Em entrega"). A classe usa as
-            // variáveis --status-* que já existem no brand.css.
-            // Correção 2026-12-08: o subtítulo depende do tipo do pedido —
-            // retirada não é "entregue", é "retirado".
-            indo = indo.replace(/\${status}/g, 'active status-concluido')
-                .replace(/\${status-icon}/g, '')
-                .replace(/\${descricao}/g, data.idtipoentrega == 1 ? 'Seu pedido foi entregue' : 'Seu pedido foi retirado')
-
-        }
-
-        document.querySelector("#containerAcompanhamento").innerHTML += pedidoEnviado;
-        document.querySelector("#containerAcompanhamento").innerHTML += preparando;
-        document.querySelector("#containerAcompanhamento").innerHTML += indo;
+            document.querySelector("#containerAcompanhamento").innerHTML += html;
+        });
 
     },
 
