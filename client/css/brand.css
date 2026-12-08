@@ -1,0 +1,731 @@
+/* ============================================================
+   AURORA — sistema visual do cardápio do CLIENTE
+   (menu público) do Cardápio Online — 2026-12-08
+
+   Camada carregada DEPOIS de main.css em todas as páginas do
+   cliente (index, item, carrinho, pedido, sobre, privacidade).
+   Nada do main.css foi apagado ou reescrito: tudo aqui é
+   sobrescrita por camada. Reverter = apagar este arquivo e
+   remover os <link> dele e do Google Fonts.
+
+   Como funciona:
+   1. Os tokens antigos (--color-*, --box-shadow) são REDEFINIDOS
+      no :root — toda regra antiga do main.css que usa var(...)
+      muda de cor sozinha.
+   2. Os valores fixos em hexadecimal do main.css (amarelos
+      #ffbf00, #fff2cc, #ffe28c, #fff8e1...) são sobrescritos
+      regra a regra nas seções abaixo.
+   3. `!important` só onde o original já usava `!important`
+      (ou onde o Bootstrap/main.css trava a propriedade) — nunca
+      em massa.
+
+   A parte administrativa tem o seu próprio brand.css
+   (client/painel/css/brand.css) — os dois compartilham os mesmos
+   tokens e princípios; este arquivo NÃO toca no painel.
+
+   Documentação completa da brand: ~/workspace/cardapio-review/BRAND-NOVA.md
+   ============================================================ */
+
+/* ============================================================
+   1. TOKENS
+   ============================================================ */
+
+:root {
+    /* --- Aurora: paleta --- */
+    --brand-bg: #FAF8F5;
+    --brand-surface: #FFFFFF;
+    --brand-surface-soft: #F5F1EB;
+    --brand-ink: #1C1917;
+    --brand-text-2: #57534E;
+    --brand-text-3: #78716C;
+    --brand-border: #E7E5E4;
+    --brand-border-strong: #D6D3D1;
+    --brand-accent: #C2410C;          /* brasa */
+    --brand-accent-strong: #9A3412;   /* brasa escuro (texto/hover) */
+    --brand-accent-bright: #FB923C;   /* brasa claro (sobre fundo escuro) */
+    --brand-accent-soft: #FFEDD5;
+    --brand-accent-softer: #FFF7ED;
+    --brand-success: #15803D;
+    --brand-success-bg: #E9F7EE;
+    --brand-success-text: #166534;
+    --brand-danger: #B91C1C;
+    --brand-danger-bg: #FDECEC;
+    --brand-danger-strong: #991B1B;
+    --brand-warning: #B45309;
+    --brand-warning-bg: #FEF3C7;
+    --brand-warning-border: #FDE68A;
+    --brand-warning-text: #92400E;
+    --brand-info: #1D4ED8;
+    --brand-info-bg: #E3EDFD;
+    --brand-violet: #6D28D9;
+    --brand-violet-bg: #EDE9FE;
+
+    /* --- Aurora: geometria e elevação --- */
+    --radius-card: 16px;
+    --radius-md: 12px;
+    --radius-sm: 10px;
+    --radius-pill: 999px;
+    --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
+    --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.06), 0 12px 24px -8px rgba(28, 25, 23, 0.14);
+    --shadow-focus: 0 0 0 3px rgba(194, 65, 12, 0.28);
+    --shadow-focus-danger: 0 0 0 3px rgba(185, 28, 28, 0.25);
+
+    /* --- Aurora: tipografia --- */
+    --font-display: 'Sora', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    /* --- Tokens antigos remapeados (compatibilidade) ---
+       main.css usa estas variáveis; ao redefinir aqui, o cardápio
+       do cliente inteiro muda de cor sem tocar no CSS antigo. */
+    --color-background: #FAF8F5;
+    --color-black: #1C1917;
+    --color-text: #57534E;
+    --color-text-out: #78716C;
+    --color-primary: #C2410C;
+    --color-primary-out: #FFEDD5;
+    --color-secondary: #F5F1EB;
+    --color-white: #FFFFFF;
+    --color-red: #B91C1C;
+    --color-green: #15803D;
+    --color-separate: #E7E5E4;
+    --color-input-out: #E7E5E4;
+    --color-gold: #9A3412;
+    --color-green-open: #15803D;
+    --color-green-open-bg: #E9F7EE;
+    --color-red-closed-bg: #FDECEC;
+    --box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
+}
+
+/* ============================================================
+   2. BASE — tipografia, fundo, seleção, foco
+   ============================================================ */
+
+html,
+body {
+    font-family: var(--font-ui);
+    background: var(--brand-bg);
+    color: var(--brand-text-2);
+}
+
+/* A Poppins local do main.css sai de cena no cliente. */
+b,
+strong {
+    font-family: inherit;
+    font-weight: 700;
+}
+
+h1, h2, h3, h4, h5, h6,
+.title-categoria,
+.modal-title {
+    font-family: var(--font-display);
+}
+
+::selection {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+}
+
+:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+}
+
+.loader-full {
+    background: rgba(250, 248, 245, 0.95);
+}
+
+/* Faixa superior atrás do cartão do cabeçalho: neutro quente
+   (o token --color-secondary já foi remapeado; aqui só sai o
+   amarelo que sobrava no main.css). */
+.bg-top {
+    background-color: var(--brand-surface-soft);
+}
+
+/* A barra de categorias é fixa no topo: fundo igual ao da página
+   (o main.css fixava #fffdf7 em hexadecimal). */
+section.categoria {
+    background: var(--brand-bg);
+}
+
+/* ============================================================
+   3. CARTÕES E SUPERFÍCIES
+   ============================================================ */
+
+.card {
+    border-radius: var(--radius-card) !important;
+    border: 1px solid var(--brand-border) !important;
+    box-shadow: var(--shadow-sm) !important;
+}
+
+.card-address {
+    background: var(--brand-surface);
+}
+
+/* Ícone em losango dos cartões: brasa suave por padrão. */
+.img-icon-details {
+    background-color: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+    border-radius: var(--radius-md);
+}
+
+/* Título de seção: marcador em brasa (via token) + Sora. */
+.title-categoria {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--brand-ink);
+}
+
+.sub-title-categoria {
+    color: var(--brand-text-2);
+}
+
+/* Links de ação: brasa escuro (legível sobre branco). */
+a.link,
+.link {
+    color: var(--brand-accent-strong) !important;
+}
+.icon-edit {
+    color: var(--brand-accent-strong);
+}
+.color-primary {
+    color: var(--brand-accent-strong) !important;
+}
+.color-red {
+    color: var(--brand-danger);
+}
+
+/* Toasts: verde/vermelho novos via tokens; raio e peso novos. */
+.toast {
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+}
+
+/* ============================================================
+   4. BOTÕES
+   ============================================================ */
+
+.btn-yellow {
+    background-color: var(--brand-accent) !important;
+    color: #FFFFFF !important;
+    border-radius: var(--radius-md);
+    padding: 13px 22px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+}
+.btn-yellow:hover {
+    background-color: var(--brand-accent-strong) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-white {
+    background-color: var(--brand-surface);
+    color: var(--brand-ink) !important;
+    border: 1px solid var(--brand-border-strong) !important;
+    border-radius: var(--radius-md);
+    padding: 13px 22px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+}
+.btn-white:hover,
+.btn-white.active {
+    background-color: var(--brand-accent-soft);
+    color: var(--brand-accent-strong) !important;
+    border-color: var(--brand-accent);
+}
+
+.btn-sm {
+    border-radius: var(--radius-sm) !important;
+    padding: 8px 14px !important;
+}
+
+/* Botão fixo de ação no rodapé ("Fazer pedido" /
+   "Voltar para o cardápio"): brasa com texto branco, sem a
+   borda amarela do main.css. */
+.btn-full {
+    border: 1px solid var(--brand-accent-strong);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+}
+
+/* ============================================================
+   5. CABEÇALHO DA LOJA (index / sobre)
+   ============================================================ */
+
+header .card .container-img {
+    border-radius: var(--radius-card);
+}
+
+.infos h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--brand-ink);
+}
+
+/* Selo Aberto/Fechado: verde/vermelho novos via tokens
+   (--color-green-open* remapeados na seção 1). */
+.status-open {
+    background: var(--brand-success-bg);
+    color: var(--brand-success);
+}
+.status-open.closed {
+    background: var(--brand-danger-bg);
+    color: var(--brand-danger);
+}
+
+.container-img-sobre {
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.title-sobre {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--brand-ink);
+}
+
+p.sobre,
+.normal-text {
+    color: var(--brand-text-2);
+}
+.normal-text b {
+    color: var(--brand-ink);
+}
+
+/* ============================================================
+   6. ABAS DE CATEGORIA (pílulas)
+   ============================================================ */
+
+/* A pílula ativa deixa de ser um bloco amarelo com texto preto:
+   vira brasa suave com texto em brasa escuro e borda brasa,
+   no mesmo padrão das abas do painel. */
+.container-menu .btn-white.active {
+    background-color: var(--brand-accent-soft);
+    color: var(--brand-accent-strong) !important;
+    border-color: var(--brand-accent) !important;
+    box-shadow: var(--shadow-sm);
+}
+.container-menu .btn-white:hover {
+    border-color: var(--brand-accent);
+}
+
+/* ============================================================
+   7. CARDS DE PRODUTO E PREÇOS
+   ============================================================ */
+
+.item-cardapio {
+    transition: transform .12s ease, box-shadow .15s ease;
+}
+.item-cardapio:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md) !important;
+}
+
+.container-img-produto {
+    background-color: var(--brand-surface-soft);
+    border-radius: var(--radius-md);
+}
+
+.infos-produto .name {
+    color: var(--brand-ink);
+}
+.infos-produto .description {
+    color: var(--brand-text-2);
+}
+
+/* Preços: Sora 700 em brasa escuro, números tabulares. */
+.infos-produto .price,
+.carrinho .infos-produto .price-total,
+.pedido .infos-produto .price-total {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--brand-accent-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.container-imagem-produto {
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+}
+
+/* ============================================================
+   8. MENU INFERIOR (Cardápio / Pedido / Carrinho)
+   ============================================================ */
+
+.menu-bottom {
+    background-color: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    box-shadow: var(--shadow-md) !important;
+}
+
+.menu-bottom-item {
+    color: var(--brand-text-3) !important;
+    border-radius: var(--radius-pill);
+}
+
+/* Item ativo: pílula em brasa com texto branco. */
+a.menu-bottom-item.active {
+    color: #FFFFFF !important;
+    background-color: var(--brand-accent);
+    box-shadow: var(--shadow-sm) !important;
+}
+
+/* Selo com a quantidade de itens do carrinho: brasa com
+   texto branco (o main.css usava texto preto sobre amarelo). */
+.badge-total-carrinho {
+    background: var(--brand-accent);
+    color: #FFFFFF;
+}
+
+/* Loja fechada: a barra some e aparece esta mensagem — o
+   comportamento não muda, só o acabamento. */
+.menu-bottom.disabled {
+    background-color: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    color: var(--brand-ink);
+    box-shadow: var(--shadow-md) !important;
+}
+
+/* ============================================================
+   9. ITEM — quantidade, opcionais e observação
+   ============================================================ */
+
+.btn-menos,
+.btn-mais {
+    border-radius: var(--radius-md);
+    color: var(--brand-ink);
+}
+.btn-menos:hover,
+.btn-mais:hover {
+    background: var(--brand-accent-soft);
+}
+
+.add-numero-itens {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--brand-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.menu-bottom.details .btn-yellow {
+    border-radius: var(--radius-md) !important;
+}
+
+/* Opcional marcado: destaque em brasa suave (o main.css usava
+   #fff8e1 em hexadecimal). */
+.card-opcionais:has(.container-check input:checked) {
+    box-shadow: inset 0 0 0 2px var(--brand-accent), var(--shadow-sm);
+    background: var(--brand-accent-softer);
+}
+
+/* Selo "Obrigatório": brasa suave com texto em brasa escuro. */
+.opcionais .badge {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+    font-weight: 700;
+    border: 1px solid rgba(194, 65, 12, 0.25);
+}
+
+/* Checkbox redondo: marcado em brasa (via token). */
+.container-check input:checked ~ .checkmark {
+    background-color: var(--brand-accent);
+}
+
+/* ============================================================
+   10. FORMULÁRIOS (checkout)
+   ============================================================ */
+
+.form-control {
+    background-color: var(--brand-surface);
+    color: var(--brand-ink) !important;
+    border: 1px solid var(--brand-border-strong) !important;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm) !important;
+}
+.form-control::placeholder {
+    color: var(--brand-text-3);
+}
+.form-control:focus {
+    border-color: var(--brand-accent) !important;
+    box-shadow: var(--shadow-focus) !important;
+}
+textarea.form-control {
+    border-radius: var(--radius-md);
+}
+
+/* Cartão de escolha tracejado ("Nenhum endereço selecionado" /
+   "Nenhuma forma selecionada"): borda em brasa. */
+.card-select {
+    border: 2px dashed var(--brand-accent) !important;
+    border-radius: var(--radius-card);
+    background: var(--brand-surface);
+}
+.card-select:hover {
+    background: var(--brand-accent-softer);
+}
+
+/* ============================================================
+   11. CARRINHO — itens, taxa e totais
+   ============================================================ */
+
+.carrinho .infos-produto .name {
+    color: var(--brand-ink);
+}
+.carrinho .infos-produto .name-total {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--brand-ink);
+}
+.carrinho .infos-produto .price-total {
+    font-size: 18px;
+}
+
+.detalhes-produto-edit {
+    color: var(--brand-danger);
+}
+
+p.quant-item {
+    color: var(--brand-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   12. PEDIDO — acompanhamento (etapas)
+   ============================================================ */
+
+/* Pares por status (fonte única da verdade — os mesmos do
+   painel; ver BRAND-NOVA.md, tabela de Estados). O cardápio do
+   cliente mostra ETAPAS ("Pedido enviado", "Preparando",
+   "Indo até você"), não os nomes dos status: a cor da etapa
+   ativa é mapeada pela posição dela na linha do tempo
+   (2ª = Pendente, 3ª = Em preparo, 4ª = Em entrega). Quando o
+   pedido é concluído, o pedido.js acrescenta `status-concluido`
+   ao cartão da última etapa ativa e a regra abaixo o pinta de
+   verde (correção aplicada no QA de 2026-12-08). */
+.status-pendente {
+    --status-bg: var(--brand-warning-bg);
+    --status-fg: var(--brand-warning-text);
+    --status-border: var(--brand-warning-border);
+}
+.status-aceito {
+    --status-bg: var(--brand-info-bg);
+    --status-fg: var(--brand-info);
+    --status-border: #BFDBFE;
+}
+.status-preparo {
+    --status-bg: var(--brand-violet-bg);
+    --status-fg: var(--brand-violet);
+    --status-border: #DDD6FE;
+}
+.status-entrega {
+    --status-bg: var(--brand-accent-soft);
+    --status-fg: var(--brand-accent-strong);
+    --status-border: #FDBA74;
+}
+.status-concluido {
+    --status-bg: var(--brand-success-bg);
+    --status-fg: var(--brand-success-text);
+    --status-border: #BBF7D0;
+}
+.status-cancelado {
+    --status-bg: var(--brand-danger-bg);
+    --status-fg: var(--brand-danger);
+    --status-border: #FECACA;
+}
+
+/* 1º cartão = dados do pedido (data/total); as etapas são os
+   filhos 2, 3 e 4 de #containerAcompanhamento. */
+#containerAcompanhamento > .card-status-pedido:nth-child(2).active {
+    --status-bg: var(--brand-warning-bg);
+    --status-fg: var(--brand-warning-text);
+    --status-border: var(--brand-warning-border);
+}
+#containerAcompanhamento > .card-status-pedido:nth-child(3).active {
+    --status-bg: var(--brand-violet-bg);
+    --status-fg: var(--brand-violet);
+    --status-border: #DDD6FE;
+}
+#containerAcompanhamento > .card-status-pedido:nth-child(4).active {
+    --status-bg: var(--brand-accent-soft);
+    --status-fg: var(--brand-accent-strong);
+    --status-border: #FDBA74;
+}
+
+/* Concluído: quando o pedido é concluído, o pedido.js acrescenta
+   `status-concluido` ao cartão da última etapa ativa — esta regra
+   (mesma especificidade da nth-child(4) acima, mas posterior no
+   arquivo) troca os tokens para verde. Sem ela, o "Concluído"
+   ficava em brasa (cor de "Em entrega"). */
+#containerAcompanhamento > .card-status-pedido.status-concluido.active {
+    --status-bg: var(--brand-success-bg);
+    --status-fg: var(--brand-success-text);
+    --status-border: #BBF7D0;
+}
+
+/* Etapa ativa: fundo tingido com a cor do status + ícone em
+   pastilha branca com a cor do status. */
+.card.card-status-pedido.active {
+    background-color: var(--status-bg, var(--brand-accent-soft));
+    border-color: var(--status-border, var(--brand-border));
+    box-shadow: var(--shadow-md) !important;
+}
+.card-status-pedido.active .img-icon-details {
+    background: var(--brand-surface);
+    color: var(--status-fg, var(--brand-accent-strong));
+}
+
+/* Etapa futura: apagada (regra preservada do main.css). */
+.card.card-status-pedido.pending {
+    opacity: 0.45;
+}
+
+/* Pedido cancelado: fundo vermelho suave + ícone vermelho sólido. */
+.card-status-pedido.cancelado {
+    background-color: var(--brand-danger-bg);
+    border-color: #FECACA;
+}
+.card-status-pedido.cancelado .img-icon-details {
+    background-color: var(--brand-danger);
+    color: #FFFFFF;
+}
+
+.detalhes-produto-acoes {
+    color: var(--brand-ink);
+}
+.detalhes-produto-acoes i {
+    color: var(--brand-accent-strong);
+}
+.detalhes-produto-acoes:active {
+    background: var(--brand-surface-soft);
+    border-radius: var(--radius-md);
+}
+
+.pedido .infos-produto .name-total {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--brand-ink);
+}
+
+/* Divisória entre itens do pedido (o main.css fixava #cdcdcd). */
+.container-itens-pedido .card-item {
+    border-bottom: 1px dashed var(--brand-border);
+}
+
+/* ============================================================
+   13. MODAIS, TOASTS E ESTADOS VAZIOS
+   ============================================================ */
+
+.modal-content {
+    background: var(--brand-surface);
+    border: none;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+.modal-header {
+    background: var(--brand-surface);
+    border-bottom: 1px dashed var(--brand-border);
+}
+.modal-title {
+    color: var(--brand-ink);
+    font-weight: 700;
+}
+.modal-body {
+    background: var(--brand-surface);
+}
+.modal-footer {
+    background: var(--brand-surface);
+}
+.container-dados-pedido {
+    background: var(--brand-bg);
+}
+.container-itens-pedido {
+    background: var(--brand-surface);
+}
+
+/* Folha de ações na base da tela (remover item etc.). */
+.width-fix.container-modal-actions {
+    background: var(--brand-surface);
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
+    box-shadow: var(--shadow-md);
+}
+.width-fix.container-modal-actions a {
+    border-bottom: 1px solid var(--brand-border);
+    color: var(--brand-text-2);
+}
+.width-fix.container-modal-actions a.color-red {
+    color: var(--brand-danger);
+}
+
+/* Cartão amigável quando o cardápio não carrega (banco fora
+   do ar): borda neutra + sombra suave. */
+.cardapio-erro {
+    border: 1px solid var(--brand-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+}
+.cardapio-erro p {
+    color: var(--brand-text-2);
+}
+
+/* Estados vazios: borda tracejada neutra com acento brasa suave. */
+#listaCategorias:empty::after,
+#listaItensCardapio:empty::after {
+    background: var(--brand-surface);
+    border: 2px dashed var(--brand-border-strong);
+    border-radius: var(--radius-card);
+    color: var(--brand-text-2);
+}
+
+#carrinho-vazio .card-address .infos .name,
+#containerNenhumPedido .card-status-pedido .infos .name {
+    color: var(--brand-ink);
+}
+
+/* ============================================================
+   14. PRIVACIDADE — página simples (sem main.css)
+   ============================================================ */
+
+/* A página tem estilo inline próprio; as regras de base da
+   seção 2 (Inter no corpo, Sora nos títulos) já valem aqui
+   porque o brand.css é carregado depois do <style> inline. */
+body h1,
+body h2 {
+    color: var(--brand-ink);
+}
+
+/* ============================================================
+   15. RESPONSIVO — ajustes finos da Aurora
+   (a estrutura continua exatamente a do main.css)
+   ============================================================ */
+
+@media (min-width: 768px) {
+    .container-imagem-produto {
+        border-radius: var(--radius-card);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .menu-bottom-item {
+        font-size: 13px;
+    }
+    .title-categoria {
+        font-size: 18px;
+    }
+}
+
+/* ============================================================
+   16. ACESSIBILIDADE — movimento reduzido
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

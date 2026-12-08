@@ -88,6 +88,10 @@ pedido.method = {
 
                 let btnAcoes = ``;
                 let titleBtn = '';
+                // Classe e ícone do botão de status (Aurora, fase 2): a cor
+                // acompanha texto e ícone — o estado nunca depende só da cor.
+                let statusClasse = '';
+                let statusIcone = '';
                 let acoesPai = `<div class="dropdown-menu" aria-labelledby="menuAcoes">\${acoes}</div>`
                 let acoes = '';
                 let acoesFinal = '';
@@ -101,6 +105,8 @@ pedido.method = {
                 // valida as opções de ações
                 if (e.idpedidostatus == 1) {
                     titleBtn = 'Pendente';
+                    statusClasse = 'status-pendente';
+                    statusIcone = 'far fa-dot-circle';
                     acoes = `
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(2, '${e.idpedido}')">Mover para <b>Aceito</b> <i class="far fa-thumbs-up"></i></a>
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i class="far fa-clock"></i></a>
@@ -110,6 +116,8 @@ pedido.method = {
                 }
                 else if (e.idpedidostatus == 2) {
                     titleBtn = 'Aceito';
+                    statusClasse = 'status-aceito';
+                    statusIcone = 'far fa-thumbs-up';
                     acoes = `
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i class="far fa-clock"></i></a>
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i class="fas fa-motorcycle"></i></a>
@@ -119,6 +127,8 @@ pedido.method = {
                 }
                 else if (e.idpedidostatus == 3) {
                     titleBtn = 'Em preparo';
+                    statusClasse = 'status-preparo';
+                    statusIcone = 'far fa-clock';
                     acoes = `
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i class="fas fa-motorcycle"></i></a>
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
@@ -127,6 +137,8 @@ pedido.method = {
                 }
                 else if (e.idpedidostatus == 4) {
                     titleBtn = 'Em entrega';
+                    statusClasse = 'status-entrega';
+                    statusIcone = 'fas fa-motorcycle';
                     acoes = `
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
                         <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i class="far fa-times-circle"></i></a>
@@ -137,8 +149,8 @@ pedido.method = {
                 if (e.idpedidostatus != 5 && e.idpedidostatus != 6) {
                     acoesFinal = acoesPai.replace(/\${acoes}/g, acoes);
                     btnAcoes = `
-                        <button class="btn btn-white btn-sm dropdown-toggle active" type="button" id="menuAcoes" data-bs-toggle="dropdown" aria-expanded="false">
-                            ${titleBtn} 
+                        <button class="btn btn-white btn-sm dropdown-toggle status-btn ${statusClasse}" type="button" id="menuAcoes" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="${statusIcone}"></i> ${titleBtn}
                         </button>
                     `;
                 }

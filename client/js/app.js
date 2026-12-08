@@ -460,17 +460,26 @@ app.method = {
         const $ = (sel) => document.querySelector(sel);
 
         const setText = (sel, txt = '') => { const el = $(sel); if (el) el.innerText = txt; };
-        const setSrc = (sel, src) => { const el = $(sel); if (el) el.src = src; };
 
         // Nome e e-mail (se os elementos existirem na página atual)
         setText('.nome-empresa', get('Nome') || '');
         setText('.email-empresa', get('Email') || '');
 
-        // Logotipo (menu lateral e topo novo)
+        // Logotipo (menu lateral e topo novo). Se a imagem não existir
+        // (404 sem backend, arquivo removido), esconde o <img> em vez de
+        // mostrar o ícone de imagem quebrada; o espaço fica reservado
+        // pelo CSS (brand.css, seção 19). Em produção a logo existe e
+        // aparece normalmente na pastilha branca.
         const logo = get('Logo');
         const logoSrc = logo ? `/public/images/empresa/${logo}` : '/public/images/empresa/default.jpg';
-        setSrc('.logo-empresa', logoSrc);
-        setSrc('.logo-topo', logoSrc);
+        const setLogo = (sel) => {
+            const el = $(sel);
+            if (!el || el.tagName !== 'IMG') return;
+            el.onerror = () => { el.style.display = 'none'; };
+            el.src = logoSrc;
+        };
+        setLogo('.logo-empresa');
+        setLogo('.logo-topo');
 
         // Troco para (se houver campo/label na tela de pedido)
         // Ex.: <span id="lblTrocoPara"></span> ou <input id="txtTrocoPara">

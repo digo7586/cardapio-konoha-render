@@ -202,7 +202,11 @@ pedido.method = {
                 .replace(/\${status-icon}/g, 'status')
                 .replace(/\${descricao}/g, '')
 
-            indo = indo.replace(/\${status}/g, 'active')
+            // QA Aurora 2026-12-08: a etapa ativa ganha `status-concluido`
+            // para o brand.css pintar a última etapa de verde (antes ela
+            // ficava em brasa, cor de "Em entrega"). A classe usa as
+            // variáveis --status-* que já existem no brand.css.
+            indo = indo.replace(/\${status}/g, 'active status-concluido')
                 .replace(/\${status-icon}/g, '')
                 .replace(/\${descricao}/g, 'Seu pedido foi entregue')
 

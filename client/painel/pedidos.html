@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,11 @@
     <link rel="stylesheet" href="../css/fontawesome.css">
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Sora:wght@600;700;800&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./css/painel.css" />
+    <link rel="stylesheet" href="./css/brand.css" />
 
 </head>
 <body>
@@ -105,26 +109,26 @@
                             <h2 class="titulo-pagina"><i class="fas fa-utensils"></i>&nbsp; Painel de Pedidos</h2>
                             
                             <div class="menus-pedido">
-                                <a href="#" class="btn btn-white btn-sm tab-content"  id="tab-pendentes" onclick="pedido.method.openTab('pendentes', 1)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-pendente"  id="tab-pendentes" onclick="pedido.method.openTab('pendentes', 1)">
                                     <i class="far fa-dot-circle"></i> Pendentes
                                     <span class="badge-total-pedidos hidden" id="badge-total-pendentes"></span>
                                 </a>
-                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-aceito" onclick="pedido.method.openTab('aceito', 2)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-aceito" id="tab-aceito" onclick="pedido.method.openTab('aceito', 2)">
                                     <i class="far fa-thumbs-up"></i> Aceito
                                     <span class="badge-total-pedidos hidden" id="badge-total-aceito"></span>
                                 </a>
-                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-preparo" onclick="pedido.method.openTab('preparo', 3)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-preparo" id="tab-preparo" onclick="pedido.method.openTab('preparo', 3)">
                                     <i class="far fa-clock"></i> Em preparo
                                     <span class="badge-total-pedidos hidden" id="badge-total-preparo"></span>
                                 </a>
-                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-entrega" onclick="pedido.method.openTab('entrega', 4)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-entrega" id="tab-entrega" onclick="pedido.method.openTab('entrega', 4)">
                                     <i class="fas fa-motorcycle"></i> Em entrega
                                     <span class="badge-total-pedidos hidden" id="badge-total-entrega"></span>
                                 </a>
-                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-concluido" onclick="pedido.method.openTab('concluido', 5)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-concluido" id="tab-concluido" onclick="pedido.method.openTab('concluido', 5)">
                                     <i class="far fa-check-circle"></i> Concluído
                                 </a>
-                                <a href="#" class="btn btn-white btn-sm tab-content" id="tab-cancelado" onclick="pedido.method.openTab('cancelado', 6)">
+                                <a href="#" class="btn btn-white btn-sm tab-content tab-status-cancelado" id="tab-cancelado" onclick="pedido.method.openTab('cancelado', 6)">
                                     <i class="fa fa-ban"></i> Cancelado
                                     <span class="badge-total-pedidos hidden" id="badge-total-cancelado"></span>
                                 </a>

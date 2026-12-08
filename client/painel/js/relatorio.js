@@ -665,7 +665,7 @@ relatorio.method = {
         container.html('');
 
         if (!list || list.length === 0) {
-            container.append('<p class="mb-0">Nenhuma venda no período selecionado.</p>');
+            container.append('<p class="mb-0 estado-vazio">Nenhuma venda no período selecionado.</p>');
             return;
         }
 
@@ -686,7 +686,7 @@ relatorio.method = {
                 <td><b>${i + 1}º</b></td>
                 <td>${e.produto}</td>
                 <td>${e.quantidade}</td>
-                <td style="color: #179e40;">${total}</td>
+                <td class="valor-normal">${total}</td>
             </tr>`;
         });
 
@@ -736,6 +736,11 @@ relatorio.method = {
                     status = `<i class="far fa-times-circle"></i> ${e.pedidostatus}`;
                 }
 
+                // Selo de status (Aurora, fase 2): cor + texto + ícone, com
+                // a mesma classe de status do botão do cartão de pedido.
+                let statusSlug = { 1: 'pendente', 2: 'aceito', 3: 'preparo', 4: 'entrega', 5: 'concluido', 6: 'cancelado' }[e.idpedidostatus] || 'pendente';
+                status = `<span class="badge status-pill status-${statusSlug}">${status}</span>`;
+
                 // formata a data
                 let databanco = e.datacadastro.split('T')[0];
                 let horabanco = e.datacadastro.split('T')[1];
@@ -743,7 +748,9 @@ relatorio.method = {
                 let datacadastro = `${databanco.split('-')[2]}/${databanco.split('-')[1]}/${databanco.split('-')[0]} às ${horabanco.split(':')[0]}:${horabanco.split(':')[1]}`;
 
                 
-               let colorTotal = (e.idpedidostatus == 6) ? '#e53935' : '#179e40';
+               // Total em vermelho quando cancelado, verde nos demais
+               // (classes da Aurora; antes era style inline #e53935/#179e40).
+               let classeTotal = (e.idpedidostatus == 6) ? 'valor-cancelado' : 'valor-normal';
 let valorFormatado = `R$ ${(parseFloat(e.total).toFixed(2)).toString().replace('.', ',')}`;
 
 let _temp = relatorio.template.trPedido.replace(/\${idpedido}/g, e.idpedido)
@@ -752,7 +759,7 @@ let _temp = relatorio.template.trPedido.replace(/\${idpedido}/g, e.idpedido)
     .replace(/\${formapagamento}/g, e.formapagamento)
     .replace(/\${datacadastro}/g, datacadastro)
     .replace(/\${status}/g, status)
-    .replace('style="color: #179e40;"', `style="color: ${colorTotal};"`)
+    .replace('valor-total valor-normal', `valor-total ${classeTotal}`)
     .replace(/\${total}/g, valorFormatado);
 
                 $('#listaPedidos').append(_temp);
@@ -792,7 +799,7 @@ let _temp = relatorio.template.trPedido.replace(/\${idpedido}/g, e.idpedido)
         else {
 
             // nenhum registro encontrado
-            $(".table-responsive").append('<p class="mb-0">Nenhum pedido encontrado no período selecionado.</p>');
+            $(".table-responsive").append('<p class="mb-0 estado-vazio">Nenhum pedido encontrado no período selecionado.</p>');
 
         }
 
@@ -834,7 +841,7 @@ relatorio.template = {
                     <th></th>
                     <th></th>
                     <th></th>
-                    <th style="color: #179e40;" id="lblTotalSomaPedidos">-</th>
+                    <th class="valor-normal" id="lblTotalSomaPedidos">-</th>
                     <th></th>
                 </tr>
             </tfoot>
@@ -850,7 +857,7 @@ relatorio.template = {
             <td>\${formapagamento}</td>
             <td>\${datacadastro}</td>
             <td>\${status}</td>
-            <td style="color: #179e40;">\${total}</td>
+            <td class="valor-total valor-normal">\${total}</td>
             <td>
                 <a href="#!" class="btn btn-white btn-sm" onclick="pedido.method.abrirModalDetalhes('\${idpedido}')">
                     <i class="fas fa-receipt"></i>&nbsp; Detalhes
