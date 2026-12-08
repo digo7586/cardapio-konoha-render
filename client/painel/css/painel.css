@@ -1893,3 +1893,32 @@ div.dataTables_wrapper div.dataTables_length select {
 .card.produto-esgotado {
     opacity: 0.65;
 }
+
+/* Feedback de toque nos links do painel (ex.: "Esqueceu sua senha?"
+   e "Voltar para o login"): ao tocar, o link mostra na hora que foi
+   clicado — fica mais escuro, com fundo amarelo suave e encolhe um pouco */
+a.link {
+    display: inline-block;
+    padding: 6px 10px;
+    margin: -6px -10px;
+    border-radius: 8px;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, background-color .15s ease, transform .1s ease, opacity .15s ease;
+}
+
+a.link:hover {
+    text-decoration: underline !important;
+}
+
+a.link:active,
+a.link.pressionado {
+    color: var(--color-black) !important;
+    background-color: rgba(255, 193, 7, .35);
+    transform: scale(.96);
+    opacity: .75;
+}
+
+a.link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}

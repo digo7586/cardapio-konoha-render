@@ -49,6 +49,16 @@
     <script type="text/javascript" src="../js/app.js"></script>
     <script type="text/javascript" src="../js/marca.js"></script>
     <script type="text/javascript" src="./js/esqueci-senha.js"></script>
+    <script>
+        // Efeito de "clicado" no link "Voltar para o login": mostra na hora
+        // que o toque foi registrado, antes da página trocar.
+        document.querySelectorAll('a.link').forEach(function (el) {
+            el.addEventListener('pointerdown', function () { el.classList.add('pressionado'); });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+                el.addEventListener(ev, function () { el.classList.remove('pressionado'); });
+            });
+        });
+    </script>
 
 </body>
 </html>
