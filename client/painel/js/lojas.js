@@ -109,8 +109,6 @@ lojas.method = {
                     let status = ativa
                         ? '<span class="badge badge-success">Ativa</span>'
                         : '<span class="badge badge-danger">Bloqueada</span>';
-                    let endereco = [e.endereco, e.numero, e.bairro, e.cidade, e.estado].filter((v) => v).join(', ');
-                    let url = e.slug ? '/' + e.slug : '';
 
                     // A Konoha (empresa 1) é a loja do super-admin e nunca
                     // pode ser bloqueada: sem botão nela.
@@ -126,11 +124,7 @@ lojas.method = {
                     }
 
                     let temp = lojas.template.loja.replace(/\${nome}/g, e.nome)
-                        .replace(/\${slug}/g, url)
                         .replace(/\${status}/g, status)
-                        .replace(/\${endereco}/g, endereco)
-                        .replace(/\${email}/g, e.email || '')
-                        .replace(/\${whatsapp}/g, e.whatsapp || '')
                         .replace(/\${botao}/g, botao);
 
                     document.querySelector("#listaLojas").innerHTML += temp;
@@ -355,9 +349,6 @@ lojas.template = {
         <div class="card card-address mb-3">
             <div class="infos">
                 <p class="name mb-0"><b>\${nome}</b> &nbsp; \${status}</p>
-                <span class="text">\${slug}</span>
-                <span class="text">\${endereco}</span>
-                <span class="text">\${email} &nbsp;•&nbsp; \${whatsapp}</span>
             </div>
             <div class="actions">
                 \${botao}
