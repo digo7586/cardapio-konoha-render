@@ -2678,3 +2678,119 @@ a.link:focus-visible {
         padding-bottom: 0;
     }
 }
+
+/* ============================================================
+   PEDIDOS + CARDÁPIO — 2026-12-08
+   Correção da tela de Pedidos e do Cardápio a pedido do
+   usuário: status bagunçado, cartões apertados no celular,
+   descrição estourando o cartão e modal de remover
+   desajeitado. Só layout: nenhum texto, campo, botão, cor,
+   endpoint ou lógica muda.
+   ============================================================ */
+
+/* ---------- Pedidos: pílulas de status em grade limpa ---------- */
+/* No celular 2 por linha e no tablet 3 por linha, todas com a
+   mesma largura — antes cada pílula tinha um tamanho e as
+   linhas ficavam irregulares. No desktop segue a fileira
+   natural (cabe tudo numa linha). */
+@media (max-width: 991.98px) {
+    .menus-pedido {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .menus-pedido a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        margin-right: 0;
+    }
+}
+@media (max-width: 575.98px) {
+    .menus-pedido {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Pedidos: 1 cartão por linha no celular ---------- */
+/* Com 2 colunas o cartão ficava espremido e o texto cortava.
+   No tablet segue 2 por linha e no desktop 4 por linha. */
+@media (max-width: 575.98px) {
+    .conteudo .lista-pedidos > .col-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+        padding-left: 15px;
+        padding-right: 15px;
+        margin-bottom: 16px;
+    }
+    /* Com largura total o cartão respira de novo. */
+    .lista-pedidos .card-pedido {
+        padding: 16px;
+        font-size: 15px;
+    }
+    .lista-pedidos .numero-pedido {
+        font-size: 16px;
+    }
+    .lista-pedidos p.info-pedido {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+    .lista-pedidos .info-pedido i {
+        width: 22px;
+    }
+    .lista-pedidos .info-pedido span {
+        font-size: 12px;
+    }
+    .lista-pedidos p.horario-pedido {
+        font-size: 12px;
+    }
+    .lista-pedidos p.total-pedido {
+        font-size: 18px;
+        margin-top: 8px;
+    }
+    .lista-pedidos .card-pedido-header .dropdown .btn,
+    .lista-pedidos .card-pedido .dropdown .btn {
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+}
+
+/* ---------- Cardápio: descrição limitada a 3 linhas ---------- */
+/* O texto completo continua no modal de edição (vem da lista
+   global, não do cartão) — aqui só não deixa estourar. */
+.lista-produtos .infos-produto .description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ---------- Cardápio: ícones de ação sem encolher ---------- */
+.icon-action {
+    flex-shrink: 0;
+}
+
+/* ---------- Modais de confirmação: botões empilhados ---------- */
+/* No celular os dois botões ficam um embaixo do outro, com
+   largura total — antes o vermelho grande e o Cancelar pequeno
+   ficavam lado a lado, apertados. Vale para os 4 modais de
+   confirmação do cardápio, que usam o mesmo padrão. */
+@media (max-width: 575.98px) {
+    #modalRemoverProduto .footer-btn,
+    #modalRemoverCategoria .footer-btn,
+    #modalRemoverImagemProduto .footer-btn,
+    #modalRemoverOpcionalItem .footer-btn {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    #modalRemoverProduto .footer-btn .btn,
+    #modalRemoverCategoria .footer-btn .btn,
+    #modalRemoverImagemProduto .footer-btn .btn,
+    #modalRemoverOpcionalItem .footer-btn .btn {
+        width: 100%;
+        margin-right: 0 !important;
+        text-align: center;
+    }
+}

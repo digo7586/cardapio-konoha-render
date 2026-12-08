@@ -37,6 +37,14 @@ cardapio.event = {
         cardapio.method.obterCategorias();
 
 
+        // Tooltip (Bootstrap 5): no celular o toque abre o tooltip e
+        // ele ficava grudado na tela quando a lista era redesenhada
+        // (o elemento some do DOM e o tooltip órfão fica para trás).
+        // Fecha qualquer tooltip aberta ao tocar num ícone de ação.
+        $(document).on('click', '[data-toggle="tooltip"]', function () {
+            cardapio.method.fecharTooltips();
+        });
+
         // inicializa o drag e drop da imagem
         // Previne os comportamenos padrão do navegador
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -67,6 +75,7 @@ cardapio.method = {
     obterCategorias: () => {
 
         app.method.loading(true);
+        cardapio.method.fecharTooltips();
         document.getElementById("categoriasMenu").innerHTML = '';
 
         CATEGORIAS = [];
@@ -194,6 +203,7 @@ cardapio.method = {
 
             let listaProdutosDiv = document.getElementById("listaProdutos-" + idcategoria);
             if (listaProdutosDiv) {
+                cardapio.method.fecharTooltips();
                 listaProdutosDiv.innerHTML = '';
             }
 
@@ -740,7 +750,24 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
     },
 
     // marca o produto como disponível (ativo=1) ou esgotado (ativo=0)
+    // fecha qualquer tooltip aberta (Bootstrap 5) — evita tooltip
+    // órfã grudada na tela depois que a lista é redesenhada.
+    // Importante: só esconder, sem "dispose". O dispose anula a
+    // configuração do tooltip no meio da animação de saída e o
+    // Bootstrap quebra com "Cannot read properties of null
+    // (reading 'template')" quando a animação termina. O esconder
+    // basta: o próprio Bootstrap remove o elemento do tooltip
+    // do <body> quando a animação acaba, mesmo com o botão já
+    // fora do DOM.
+    fecharTooltips: () => {
+        try { $('[data-toggle="tooltip"]').tooltip('hide'); } catch (e) { /* sem tooltip aberta */ }
+    },
+
+    // marca o produto como esgotado (ou volta a disponibilizar)
     alternarDisponivelProduto: (idcategoria, idproduto) => {
+
+        // fecha o tooltip do botão tocado antes de qualquer coisa
+        cardapio.method.fecharTooltips();
 
         // obtem o produto da lista global
         let produto = PRODUTOS[idcategoria].filter((e) => { return e.idproduto == idproduto });
@@ -1566,7 +1593,7 @@ cardapio.template = {
       </div>
       <div class="checks">
         <div class="actions">
-          <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')" data-bs-original-title="Remover">
+          <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')">
             <i class="fas fa-trash-alt"></i>
           </a>
         </div>
@@ -1582,7 +1609,7 @@ cardapio.template = {
       </div>
       <div class="checks">
         <div class="actions">
-          <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')" data-bs-original-title="Remover">
+          <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')">
             <i class="fas fa-trash-alt"></i>
           </a>
         </div>
