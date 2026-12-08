@@ -22,7 +22,7 @@
         <img src="../img/loader.png" width="100" class="animated pulse infinite" />
     </div>
 
-    <section class="bg-menu">
+    <section class="bg-menu pagina-lojas">
 
         <div class="menu-left">
 
@@ -92,9 +92,48 @@
                     <div class="row">
                         <div class="col-12">
 
-                            <p class="title-categoria mb-0 mb-4">
-                                <b>Todas as lojas do Cardápio Online. A loja nova já nasce com horário, taxas e formas de pagamento — é só passar o e-mail e a senha para o dono dela.</b>
-                            </p>
+                            <p class="pagina-lojas-subtitulo">Gerencie as lojas do Cardápio Online: cadastre uma loja nova, acompanhe as ativas e bloqueie quando precisar.</p>
+
+                            <div class="row lojas-indicadores mt-4">
+                                <div class="col-4">
+                                    <div class="card card-address stat-card lojas-indicador lojas-indicador--total">
+                                        <div class="img-icon-details lojas-indicador-icone--total">
+                                            <i class="fas fa-store"></i>
+                                        </div>
+                                        <div class="infos">
+                                            <p class="text mb-0">Lojas cadastradas</p>
+                                            <p class="value-card mb-0"><b id="lblTotalLojas">-</b></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="card card-address stat-card lojas-indicador lojas-indicador--ativas">
+                                        <div class="img-icon-details lojas-indicador-icone--ativas">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <div class="infos">
+                                            <p class="text mb-0">Ativas</p>
+                                            <p class="value-card mb-0"><b id="lblLojasAtivas">-</b></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="card card-address stat-card lojas-indicador lojas-indicador--bloqueadas">
+                                        <div class="img-icon-details lojas-indicador-icone--bloqueadas">
+                                            <i class="fas fa-ban"></i>
+                                        </div>
+                                        <div class="infos">
+                                            <p class="text mb-0">Bloqueadas</p>
+                                            <p class="value-card mb-0"><b id="lblLojasBloqueadas">-</b></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lojas-lista-cabecalho">
+                                <h3 class="mb-0">Lojas cadastradas</h3>
+                                <span class="lojas-contagem"><span class="lojas-contagem-ponto"></span><span id="lblLojasAtivasTexto">— ativas</span></span>
+                            </div>
 
                             <div id="listaLojas">
 
@@ -104,143 +143,200 @@
 
                         <div class="col-12 mt-5 secao-criar-loja">
 
-                            <p class="title-categoria mb-0"><b>Criar uma loja nova</b></p>
+                            <div class="lojas-cadastro-cabecalho">
+                                <p class="title-categoria mb-0"><b>Cadastrar nova loja</b></p>
+                                <p class="lojas-cadastro-sub mb-0">Adicione uma loja em poucos passos.</p>
+                            </div>
 
-                            <div class="row mt-4 form-criar-loja">
+                            <ol class="lojas-stepper mt-4" id="lojasStepper">
+                                <li class="ativo" data-etapa="1">
+                                    <span class="lojas-stepper-num">1</span>
+                                    <span class="lojas-stepper-rotulo">Identificação</span>
+                                </li>
+                                <li data-etapa="2">
+                                    <span class="lojas-stepper-num">2</span>
+                                    <span class="lojas-stepper-rotulo">Endereço e entrega</span>
+                                </li>
+                                <li data-etapa="3">
+                                    <span class="lojas-stepper-num">3</span>
+                                    <span class="lojas-stepper-rotulo">Acesso</span>
+                                </li>
+                            </ol>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Nome da loja:*</b></p>
-                                        <input id="txtLojaNome" type="text" class="form-control" placeholder="Ex.: Pizza do Zezinho" />
-                                    </div>
-                                </div>
+                            <div class="form-criar-loja mt-4">
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Endereço da loja (slug):*</b></p>
-                                        <input id="txtLojaSlug" type="text" class="form-control" placeholder="Ex.: pizza-do-zezinho" />
-                                        <span class="text" id="lblLojaUrl">A loja vai ficar em /pizza-do-zezinho</span>
-                                    </div>
-                                </div>
+                                <!-- Etapa 1: Identificação -->
+                                <div class="lojas-etapa lojas-etapa--ativa" data-etapa="1">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Nome da loja:*</b></p>
+                                                <input id="txtLojaNome" type="text" class="form-control" placeholder="Ex.: Pizza do Zezinho" />
+                                                <small class="lojas-erro" id="erro-txtLojaNome"></small>
+                                            </div>
+                                        </div>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>E-mail (login da loja):*</b></p>
-                                        <input id="txtLojaEmail" type="email" class="form-control" placeholder="Ex.: contato@pizzadozezinho.com.br" />
-                                    </div>
-                                </div>
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Endereço da loja (slug):*</b></p>
+                                                <input id="txtLojaSlug" type="text" class="form-control" placeholder="Ex.: pizza-do-zezinho" />
+                                                <span class="text" id="lblLojaUrl">A loja vai ficar em /pizza-do-zezinho</span>
+                                            </div>
+                                        </div>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Senha (login da loja):*</b></p>
-                                        <input id="txtLojaSenha" type="text" class="form-control" placeholder="Mínimo 6 caracteres" />
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>WhatsApp da loja:*</b></p>
-                                        <input id="txtLojaWhatsapp" type="text" class="form-control whatsapp" placeholder="Ex.: (19) 99604-2597" />
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Sobre a loja:</b></p>
-                                        <input id="txtLojaSobre" type="text" class="form-control" placeholder="Ex.: Pizzaria de bairro, massa artesanal" />
-                                    </div>
-                                </div>
-
-                                <div class="col-3">
-                                    <div class="form-group container-cep">
-                                        <p class="title-categoria mb-0"><b>CEP:*</b></p>
-                                        <div class="cep-wrap">
-                                            <input id="txtLojaCep" type="text" class="form-control cep" />
-                                            <a class="btn btn-yellow btn-sm" onclick="lojas.method.buscarCep()">
-                                                <i class="fa fa-search"></i>
-                                            </a>
+                                        <div class="col-12">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Sobre a loja:</b></p>
+                                                <input id="txtLojaSobre" type="text" class="form-control" placeholder="Ex.: Pizzaria de bairro, massa artesanal" />
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="col-9"></div>
+                                <!-- Etapa 2: Endereço e entrega -->
+                                <div class="lojas-etapa" data-etapa="2">
+                                    <div class="lojas-aviso">
+                                        <i class="fas fa-info-circle"></i>
+                                        <span>Horários, taxas de entrega e formas de pagamento já nascem com os padrões da Konoha. Depois dá para ajustar tudo na própria loja.</span>
+                                    </div>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Endereço:*</b></p>
-                                        <input id="txtLojaEndereco" type="text" class="form-control" />
+                                    <div class="row">
+                                        <div class="col-3">
+                                            <div class="form-group container-cep">
+                                                <p class="title-categoria mb-0"><b>CEP:*</b></p>
+                                                <div class="cep-wrap">
+                                                    <input id="txtLojaCep" type="text" class="form-control cep" />
+                                                    <a class="btn btn-yellow btn-sm" onclick="lojas.method.buscarCep()">
+                                                        <i class="fa fa-search"></i>
+                                                    </a>
+                                                </div>
+                                                <small class="lojas-erro" id="erro-txtLojaCep"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-9"></div>
+
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Endereço:*</b></p>
+                                                <input id="txtLojaEndereco" type="text" class="form-control" />
+                                                <small class="lojas-erro" id="erro-txtLojaEndereco"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-4">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Bairro:*</b></p>
+                                                <input id="txtLojaBairro" type="text" class="form-control" />
+                                            </div>
+                                        </div>
+
+                                        <div class="col-2">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Número:*</b></p>
+                                                <input id="txtLojaNumero" type="text" class="form-control" />
+                                            </div>
+                                        </div>
+
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Cidade:*</b></p>
+                                                <input id="txtLojaCidade" type="text" class="form-control" />
+                                            </div>
+                                        </div>
+
+                                        <div class="col-4">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Complemento:</b></p>
+                                                <input id="txtLojaComplemento" type="text" class="form-control" />
+                                            </div>
+                                        </div>
+
+                                        <div class="col-2">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>UF:*</b></p>
+                                                <select id="ddlLojaUf" class="form-control">
+                                                    <option value="-1">...</option>
+                                                    <option value="AC">AC</option>
+                                                    <option value="AL">AL</option>
+                                                    <option value="AP">AP</option>
+                                                    <option value="AM">AM</option>
+                                                    <option value="BA">BA</option>
+                                                    <option value="CE">CE</option>
+                                                    <option value="DF">DF</option>
+                                                    <option value="ES">ES</option>
+                                                    <option value="GO">GO</option>
+                                                    <option value="MA">MA</option>
+                                                    <option value="MT">MT</option>
+                                                    <option value="MS">MS</option>
+                                                    <option value="MG">MG</option>
+                                                    <option value="PA">PA</option>
+                                                    <option value="PB">PB</option>
+                                                    <option value="PR">PR</option>
+                                                    <option value="PE">PE</option>
+                                                    <option value="PI">PI</option>
+                                                    <option value="RJ">RJ</option>
+                                                    <option value="RN">RN</option>
+                                                    <option value="RS">RS</option>
+                                                    <option value="RO">RO</option>
+                                                    <option value="RR">RR</option>
+                                                    <option value="SC">SC</option>
+                                                    <option value="SP">SP</option>
+                                                    <option value="SE">SE</option>
+                                                    <option value="TO">TO</option>
+                                                </select>
+                                                <small class="lojas-erro" id="erro-ddlLojaUf"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <small class="lojas-erro" id="erro-endereco"></small>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div class="col-4">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Bairro:*</b></p>
-                                        <input id="txtLojaBairro" type="text" class="form-control" />
-                                    </div>
-                                </div>
+                                <!-- Etapa 3: Acesso -->
+                                <div class="lojas-etapa" data-etapa="3">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>E-mail (login da loja):*</b></p>
+                                                <input id="txtLojaEmail" type="email" class="form-control" placeholder="Ex.: contato@pizzadozezinho.com.br" />
+                                                <small class="lojas-erro" id="erro-txtLojaEmail"></small>
+                                            </div>
+                                        </div>
 
-                                <div class="col-2">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Número:*</b></p>
-                                        <input id="txtLojaNumero" type="text" class="form-control" />
-                                    </div>
-                                </div>
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>Senha (login da loja):*</b></p>
+                                                <input id="txtLojaSenha" type="text" class="form-control" placeholder="Mínimo 6 caracteres" />
+                                                <small class="lojas-erro" id="erro-txtLojaSenha"></small>
+                                            </div>
+                                        </div>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Cidade:*</b></p>
-                                        <input id="txtLojaCidade" type="text" class="form-control" />
-                                    </div>
-                                </div>
-
-                                <div class="col-4">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>Complemento:</b></p>
-                                        <input id="txtLojaComplemento" type="text" class="form-control" />
-                                    </div>
-                                </div>
-
-                                <div class="col-2">
-                                    <div class="form-group">
-                                        <p class="title-categoria mb-0"><b>UF:*</b></p>
-                                        <select id="ddlLojaUf" class="form-control">
-                                            <option value="-1">...</option>
-                                            <option value="AC">AC</option>
-                                            <option value="AL">AL</option>
-                                            <option value="AP">AP</option>
-                                            <option value="AM">AM</option>
-                                            <option value="BA">BA</option>
-                                            <option value="CE">CE</option>
-                                            <option value="DF">DF</option>
-                                            <option value="ES">ES</option>
-                                            <option value="GO">GO</option>
-                                            <option value="MA">MA</option>
-                                            <option value="MT">MT</option>
-                                            <option value="MS">MS</option>
-                                            <option value="MG">MG</option>
-                                            <option value="PA">PA</option>
-                                            <option value="PB">PB</option>
-                                            <option value="PR">PR</option>
-                                            <option value="PE">PE</option>
-                                            <option value="PI">PI</option>
-                                            <option value="RJ">RJ</option>
-                                            <option value="RN">RN</option>
-                                            <option value="RS">RS</option>
-                                            <option value="RO">RO</option>
-                                            <option value="RR">RR</option>
-                                            <option value="SC">SC</option>
-                                            <option value="SP">SP</option>
-                                            <option value="SE">SE</option>
-                                            <option value="TO">TO</option>
-                                        </select>
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <p class="title-categoria mb-0"><b>WhatsApp da loja:*</b></p>
+                                                <input id="txtLojaWhatsapp" type="text" class="form-control whatsapp" placeholder="Ex.: (19) 99604-2597" />
+                                                <small class="lojas-erro" id="erro-txtLojaWhatsapp"></small>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
                             </div>
 
-                            <a class="btn btn-yellow btn-sm mt-5" onclick="lojas.method.criarLoja()">
-                                <i class="fas fa-check"></i>&nbsp; Criar loja
-                            </a>
+                            <div class="lojas-wizard-navegacao">
+                                <a class="btn btn-white" id="btnEtapaVoltar" onclick="lojas.method.voltarEtapa()">
+                                    <i class="fas fa-arrow-left"></i>&nbsp; Voltar
+                                </a>
+                                <a class="btn btn-yellow" id="btnEtapaContinuar" onclick="lojas.method.avancarEtapa()">
+                                    Continuar &nbsp;<i class="fas fa-arrow-right"></i>
+                                </a>
+                                <a class="btn btn-yellow" id="btnCriarLoja" onclick="lojas.method.criarLoja()" style="display: none;">
+                                    <i class="fas fa-check"></i>&nbsp; Criar loja
+                                </a>
+                            </div>
 
                         </div>
                     </div>

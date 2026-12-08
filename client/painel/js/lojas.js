@@ -8,6 +8,11 @@ var lojas = {};
 // um endereço manualmente.
 var SLUG_EDITADO_MANUALMENTE = false;
 
+// Wizard de cadastro: etapa atual (1 a 3) e travas contra duplo envio.
+lojas.etapaAtual = 1;
+lojas._criando = false;
+lojas._acaoEmAndamento = false;
+
 lojas.event = {
 
     init: () => {
@@ -26,6 +31,24 @@ lojas.event = {
             SLUG_EDITADO_MANUALMENTE = true;
             lojas.method.atualizarPreviaUrl();
         });
+
+        // O erro do campo some sozinho quando o super-admin volta a digitar.
+        [
+            ['#txtLojaNome', 'erro-txtLojaNome'],
+            ['#txtLojaEmail', 'erro-txtLojaEmail'],
+            ['#txtLojaSenha', 'erro-txtLojaSenha'],
+            ['#txtLojaWhatsapp', 'erro-txtLojaWhatsapp'],
+            ['#txtLojaCep', 'erro-txtLojaCep'],
+            ['#txtLojaEndereco', 'erro-txtLojaEndereco']
+        ].forEach(([campo, erro]) => {
+            var el = document.querySelector(campo);
+            if (el) el.addEventListener('input', () => lojas.method.limparErroCampo(campo.replace('#', ''), erro));
+        });
+        var uf = document.querySelector('#ddlLojaUf');
+        if (uf) uf.addEventListener('change', () => lojas.method.limparErroCampo('ddlLojaUf', 'erro-ddlLojaUf'));
+
+        // Estado inicial do wizard (etapa 1, sem Voltar e sem Criar loja).
+        lojas.method.irParaEtapa(1);
 
         // Só o super-admin entra aqui: qualquer outro admin é mandado
         // de volta ao Início (o servidor também barra com 403).
@@ -76,6 +99,23 @@ lojas.method = {
             : 'A loja vai ficar em /nome-da-loja';
     },
 
+    // Indicadores do topo, calculados dos dados reais carregados.
+    atualizarIndicadores: (dados) => {
+        var total = dados.length;
+        var ativas = dados.filter((e) => Number(e.ativo) === 1).length;
+        var bloqueadas = total - ativas;
+
+        var totalEl = document.querySelector('#lblTotalLojas');
+        var ativasEl = document.querySelector('#lblLojasAtivas');
+        var bloqueadasEl = document.querySelector('#lblLojasBloqueadas');
+        var pillEl = document.querySelector('#lblLojasAtivasTexto');
+
+        if (totalEl) totalEl.innerText = total;
+        if (ativasEl) ativasEl.innerText = ativas;
+        if (bloqueadasEl) bloqueadasEl.innerText = bloqueadas;
+        if (pillEl) pillEl.innerText = ativas + (ativas === 1 ? ' ativa' : ' ativas');
+    },
+
     // lista todas as lojas
     carregarLojas: () => {
 
@@ -92,6 +132,7 @@ lojas.method = {
                 }
 
                 if (!response.data || response.data.length === 0) {
+                    lojas.method.atualizarIndicadores([]);
                     document.querySelector('#listaLojas').innerHTML = `
                         <div class="card card-address">
                             <div class="infos">
@@ -103,6 +144,8 @@ lojas.method = {
                     return;
                 }
 
+                lojas.method.atualizarIndicadores(response.data);
+
                 response.data.forEach((e) => {
 
                     let ativa = Number(e.ativo) === 1;
@@ -110,22 +153,29 @@ lojas.method = {
                         ? '<span class="badge badge-success">Ativa</span>'
                         : '<span class="badge badge-danger">Bloqueada</span>';
 
+                    // URL pública real da loja (mesmo domínio do painel).
+                    let url = window.location.origin + '/' + encodeURIComponent(e.slug || '');
+                    let urlTexto = window.location.host + '/' + (e.slug || '');
+
                     // A Konoha (empresa 1) é a loja do super-admin e nunca
                     // pode ser bloqueada: sem botão nela.
                     let botao = '';
                     if (Number(e.idempresa) !== 1) {
                         botao = ativa
-                            ? `<a class="btn btn-red btn-sm" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                            ? `<a class="btn btn-red" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
                                     <i class="fas fa-ban"></i>&nbsp; Bloquear
                                 </a>`
-                            : `<a class="btn btn-yellow btn-sm" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                            : `<a class="btn btn-yellow" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
                                     <i class="fas fa-check"></i>&nbsp; Desbloquear
                                 </a>`;
                     }
 
                     let temp = lojas.template.loja.replace(/\${nome}/g, e.nome)
                         .replace(/\${status}/g, status)
-                        .replace(/\${botao}/g, botao);
+                        .replace(/\${url}/g, url)
+                        .replace(/\${urlTexto}/g, urlTexto)
+                        .replace(/\${botao}/g, botao)
+                        .replace(/\${classeCard}/g, ativa ? '' : 'loja-card--bloqueada');
 
                     document.querySelector("#listaLojas").innerHTML += temp;
 
@@ -140,8 +190,150 @@ lojas.method = {
 
     },
 
+    // ---------- Wizard de cadastro (3 etapas) ----------
+
+    // Mostra a etapa pedida e atualiza o stepper e os botões.
+    irParaEtapa: (n) => {
+        lojas.etapaAtual = n;
+
+        document.querySelectorAll('.lojas-etapa').forEach((painel) => {
+            painel.classList.toggle('lojas-etapa--ativa', Number(painel.getAttribute('data-etapa')) === n);
+        });
+
+        document.querySelectorAll('#lojasStepper li').forEach((li) => {
+            var etapa = Number(li.getAttribute('data-etapa'));
+            li.classList.toggle('ativo', etapa === n);
+            li.classList.toggle('concluido', etapa < n);
+            var num = li.querySelector('.lojas-stepper-num');
+            if (num) num.innerHTML = etapa < n ? '<i class="fas fa-check"></i>' : String(etapa);
+        });
+
+        var voltar = document.querySelector('#btnEtapaVoltar');
+        if (voltar) voltar.style.visibility = n === 1 ? 'hidden' : 'visible';
+
+        var continuar = document.querySelector('#btnEtapaContinuar');
+        var criar = document.querySelector('#btnCriarLoja');
+        if (continuar) continuar.style.display = n < 3 ? '' : 'none';
+        if (criar) criar.style.display = n === 3 ? '' : 'none';
+
+        var stepper = document.querySelector('#lojasStepper');
+        if (stepper) stepper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    // Avança só se a etapa atual estiver válida.
+    avancarEtapa: () => {
+        if (!lojas.method.validarEtapa(lojas.etapaAtual)) return;
+        if (lojas.etapaAtual < 3) lojas.method.irParaEtapa(lojas.etapaAtual + 1);
+    },
+
+    // Voltar não valida nada: os dados digitados continuam lá.
+    voltarEtapa: () => {
+        if (lojas.etapaAtual > 1) lojas.method.irParaEtapa(lojas.etapaAtual - 1);
+    },
+
+    // Mostra o erro colado no campo (borda vermelha + texto abaixo)
+    // e mantém o aviso no topo, com as mesmas mensagens de antes.
+    mostrarErroCampo: (inputId, erroId, mensagem) => {
+        var campo = document.querySelector('#' + inputId);
+        var erro = document.querySelector('#' + erroId);
+        if (campo) campo.classList.add('campo-invalido');
+        if (erro) erro.innerText = mensagem;
+        app.method.mensagem(mensagem);
+        if (campo) campo.focus();
+    },
+
+    limparErroCampo: (inputId, erroId) => {
+        var campo = document.querySelector('#' + inputId);
+        var erro = document.querySelector('#' + erroId);
+        if (campo) campo.classList.remove('campo-invalido');
+        if (erro) erro.innerText = '';
+    },
+
+    limparErrosEtapa: (etapa) => {
+        var painel = document.querySelector('.lojas-etapa[data-etapa="' + etapa + '"]');
+        if (!painel) return;
+        painel.querySelectorAll('.campo-invalido').forEach((el) => el.classList.remove('campo-invalido'));
+        painel.querySelectorAll('.lojas-erro').forEach((el) => { el.innerText = ''; });
+    },
+
+    // Valida uma etapa com as mesmas regras e mensagens do formulário
+    // antigo, só que divididas por etapa. Para no primeiro erro.
+    validarEtapa: (etapa) => {
+        lojas.method.limparErrosEtapa(etapa);
+
+        if (etapa === 1) {
+            let nome = document.querySelector("#txtLojaNome").value.trim();
+            if (nome.length < 2) {
+                lojas.method.mostrarErroCampo('txtLojaNome', 'erro-txtLojaNome', 'Informe o nome da loja, por favor.');
+                return false;
+            }
+            return true;
+        }
+
+        if (etapa === 2) {
+            let cep = document.querySelector("#txtLojaCep").value.trim();
+            if (cep.replace(/\D/g, '').length != 8) {
+                lojas.method.mostrarErroCampo('txtLojaCep', 'erro-txtLojaCep', 'Informe o CEP, por favor.');
+                return false;
+            }
+
+            let endereco = document.querySelector("#txtLojaEndereco").value.trim();
+            let numero = document.querySelector("#txtLojaNumero").value.trim();
+            let bairro = document.querySelector("#txtLojaBairro").value.trim();
+            let cidade = document.querySelector("#txtLojaCidade").value.trim();
+            if (endereco.length == 0 || numero.length == 0 || bairro.length == 0 || cidade.length == 0) {
+                ['txtLojaEndereco', 'txtLojaNumero', 'txtLojaBairro', 'txtLojaCidade'].forEach((id) => {
+                    if (document.querySelector('#' + id).value.trim().length == 0) {
+                        document.querySelector('#' + id).classList.add('campo-invalido');
+                    }
+                });
+                var erroEndereco = document.querySelector('#erro-endereco');
+                if (erroEndereco) erroEndereco.innerText = 'Preencha o endereço completo da loja, por favor.';
+                app.method.mensagem('Preencha o endereço completo da loja, por favor.');
+                var primeiroVazio = ['txtLojaEndereco', 'txtLojaNumero', 'txtLojaBairro', 'txtLojaCidade']
+                    .find((id) => document.querySelector('#' + id).value.trim().length == 0);
+                if (primeiroVazio) document.querySelector('#' + primeiroVazio).focus();
+                return false;
+            }
+
+            let estado = document.querySelector("#ddlLojaUf").value;
+            if (estado == "-1") {
+                lojas.method.mostrarErroCampo('ddlLojaUf', 'erro-ddlLojaUf', 'Informe a UF, por favor.');
+                return false;
+            }
+            return true;
+        }
+
+        if (etapa === 3) {
+            let email = document.querySelector("#txtLojaEmail").value.trim();
+            if (email.length == 0) {
+                lojas.method.mostrarErroCampo('txtLojaEmail', 'erro-txtLojaEmail', 'Informe o e-mail da loja, por favor.');
+                return false;
+            }
+
+            let senha = document.querySelector("#txtLojaSenha").value.trim();
+            if (senha.length < 6) {
+                lojas.method.mostrarErroCampo('txtLojaSenha', 'erro-txtLojaSenha', 'A senha precisa ter pelo menos 6 caracteres.');
+                return false;
+            }
+
+            let whatsapp = document.querySelector("#txtLojaWhatsapp").value.trim();
+            if (whatsapp.replace(/\D/g, '').length < 10) {
+                lojas.method.mostrarErroCampo('txtLojaWhatsapp', 'erro-txtLojaWhatsapp', 'Informe o WhatsApp da loja, por favor.');
+                return false;
+            }
+            return true;
+        }
+
+        return true;
+    },
+
     // valida os campos e cria a loja nova
     criarLoja: () => {
+
+        // Trava contra duplo envio.
+        if (lojas._criando) return;
+        if (!lojas.method.validarEtapa(3)) return;
 
         let nome = document.querySelector("#txtLojaNome").value.trim();
         let slug = document.querySelector("#txtLojaSlug").value.trim();
@@ -156,47 +348,6 @@ lojas.method = {
         let cidade = document.querySelector("#txtLojaCidade").value.trim();
         let complemento = document.querySelector("#txtLojaComplemento").value.trim();
         let estado = document.querySelector("#ddlLojaUf").value;
-
-        if (nome.length < 2) {
-            app.method.mensagem('Informe o nome da loja, por favor.');
-            document.querySelector("#txtLojaNome").focus();
-            return;
-        }
-
-        if (email.length == 0) {
-            app.method.mensagem('Informe o e-mail da loja, por favor.');
-            document.querySelector("#txtLojaEmail").focus();
-            return;
-        }
-
-        if (senha.length < 6) {
-            app.method.mensagem('A senha precisa ter pelo menos 6 caracteres.');
-            document.querySelector("#txtLojaSenha").focus();
-            return;
-        }
-
-        if (whatsapp.replace(/\D/g, '').length < 10) {
-            app.method.mensagem('Informe o WhatsApp da loja, por favor.');
-            document.querySelector("#txtLojaWhatsapp").focus();
-            return;
-        }
-
-        if (cep.replace(/\D/g, '').length != 8) {
-            app.method.mensagem('Informe o CEP, por favor.');
-            document.querySelector("#txtLojaCep").focus();
-            return;
-        }
-
-        if (endereco.length == 0 || numero.length == 0 || bairro.length == 0 || cidade.length == 0) {
-            app.method.mensagem('Preencha o endereço completo da loja, por favor.');
-            return;
-        }
-
-        if (estado == "-1") {
-            app.method.mensagem('Informe a UF, por favor.');
-            document.querySelector("#ddlLojaUf").focus();
-            return;
-        }
 
         let dados = {
             nome: nome,
@@ -214,11 +365,24 @@ lojas.method = {
             estado: estado
         }
 
+        lojas._criando = true;
+        var botaoCriar = document.querySelector('#btnCriarLoja');
+        if (botaoCriar) {
+            botaoCriar.classList.add('is-desabilitado');
+            botaoCriar.setAttribute('aria-disabled', 'true');
+        }
+
         app.method.loading(true);
 
         app.method.post('/lojas', JSON.stringify(dados),
             (response) => {
                 console.log(response)
+
+                lojas._criando = false;
+                if (botaoCriar) {
+                    botaoCriar.classList.remove('is-desabilitado');
+                    botaoCriar.removeAttribute('aria-disabled');
+                }
 
                 app.method.loading(false);
 
@@ -229,7 +393,7 @@ lojas.method = {
 
                 app.method.mensagem(response.message, 'green');
 
-                // limpa o formulário e recarrega a lista
+                // limpa o formulário, volta para a etapa 1 e recarrega a lista
                 [
                     "#txtLojaNome", "#txtLojaSlug", "#txtLojaEmail", "#txtLojaSenha",
                     "#txtLojaWhatsapp", "#txtLojaSobre", "#txtLojaCep", "#txtLojaEndereco",
@@ -238,10 +402,19 @@ lojas.method = {
                 document.querySelector("#ddlLojaUf").value = "-1";
                 SLUG_EDITADO_MANUALMENTE = false;
                 lojas.method.atualizarPreviaUrl();
+                lojas.method.limparErrosEtapa(1);
+                lojas.method.limparErrosEtapa(2);
+                lojas.method.limparErrosEtapa(3);
+                lojas.method.irParaEtapa(1);
 
                 lojas.method.carregarLojas();
             },
             (error) => {
+                lojas._criando = false;
+                if (botaoCriar) {
+                    botaoCriar.classList.remove('is-desabilitado');
+                    botaoCriar.removeAttribute('aria-disabled');
+                }
                 app.method.loading(false);
                 console.log('error', error)
             }
@@ -249,22 +422,50 @@ lojas.method = {
 
     },
 
+    // Desabilita o botão clicado enquanto a ação roda (evita duplo clique).
+    // Na lista recriada após o sucesso o botão some junto; no erro ele volta.
+    _travarBotaoAcao: (botao) => {
+        if (!botao) return;
+        botao.classList.add('is-desabilitado');
+        botao.setAttribute('aria-disabled', 'true');
+    },
+
+    _liberarBotaoAcao: (botao) => {
+        if (!botao) return;
+        botao.classList.remove('is-desabilitado');
+        botao.removeAttribute('aria-disabled');
+    },
+
+    _botaoClicado: () => {
+        return (typeof event !== 'undefined' && event && event.currentTarget) ? event.currentTarget : null;
+    },
+
     // bloqueia a loja (some do cardápio público e não aceita pedidos)
     bloquearLoja: (idempresa, nome) => {
+
+        if (lojas._acaoEmAndamento) return;
 
         if (!confirm('Bloquear a loja ' + nome + '? Ela some do cardápio público e não aceita mais pedidos até ser desbloqueada.')) {
             return;
         }
 
+        lojas._acaoEmAndamento = true;
+        var botao = lojas.method._botaoClicado();
+        lojas.method._travarBotaoAcao(botao);
+
         app.method.loading(true);
 
         app.method.post('/lojas/' + idempresa + '/bloquear', JSON.stringify({}),
             (response) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
                 app.method.loading(false);
                 app.method.mensagem(response.message, response.status === 'error' ? 'red' : 'green');
                 if (response.status !== 'error') lojas.method.carregarLojas();
             },
             (error) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
                 app.method.loading(false);
                 console.log('error', error)
             }
@@ -275,19 +476,29 @@ lojas.method = {
     // desbloqueia a loja (volta ao cardápio público na hora)
     desbloquearLoja: (idempresa, nome) => {
 
+        if (lojas._acaoEmAndamento) return;
+
         if (!confirm('Desbloquear a loja ' + nome + '? Ela volta a aparecer no cardápio público e a aceitar pedidos.')) {
             return;
         }
+
+        lojas._acaoEmAndamento = true;
+        var botao = lojas.method._botaoClicado();
+        lojas.method._travarBotaoAcao(botao);
 
         app.method.loading(true);
 
         app.method.post('/lojas/' + idempresa + '/desbloquear', JSON.stringify({}),
             (response) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
                 app.method.loading(false);
                 app.method.mensagem(response.message, response.status === 'error' ? 'red' : 'green');
                 if (response.status !== 'error') lojas.method.carregarLojas();
             },
             (error) => {
+                lojas._acaoEmAndamento = false;
+                lojas.method._liberarBotaoAcao(botao);
                 app.method.loading(false);
                 console.log('error', error)
             }
@@ -346,11 +557,18 @@ lojas.method = {
 lojas.template = {
 
     loja: `
-        <div class="card card-address mb-3">
-            <div class="infos">
-                <p class="name mb-0"><b>\${nome}</b> &nbsp; \${status}</p>
+        <div class="card loja-card mb-3 \${classeCard}">
+            <div class="loja-card-icone">
+                <i class="fas fa-store"></i>
             </div>
-            <div class="actions">
+            <div class="loja-card-infos">
+                <p class="loja-card-nome mb-0"><b>\${nome}</b> &nbsp; \${status}</p>
+                <a class="loja-card-url" href="\${url}" target="_blank" rel="noopener">\${urlTexto}</a>
+            </div>
+            <div class="loja-card-acoes">
+                <a class="btn btn-white" href="\${url}" target="_blank" rel="noopener">
+                    <i class="fas fa-cog"></i>&nbsp; Gerenciar
+                </a>
                 \${botao}
             </div>
         </div>

@@ -2007,3 +2007,410 @@ a.link:focus-visible {
 .form-criar-loja .cep-wrap .btn:active {
     transform: translateY(-50%) scale(.96);
 }
+
+/* ============ Tela de Lojas — reformulação UI/UX ============
+   Tudo abaixo vive sob .pagina-lojas (a section.bg-menu de
+   lojas.html) para não afetar as outras telas do painel.
+   Reutiliza .card, .card-address, .stat-card, .badge, .btn-yellow,
+   .btn-red, .btn-white e .form-control do projeto. */
+
+/* ---------- Cabeçalho e indicadores ---------- */
+.pagina-lojas .pagina-lojas-subtitulo {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-text);
+    margin: 0 0 4px;
+    max-width: 640px;
+}
+
+.pagina-lojas .lojas-indicadores > .col-4 {
+    margin-bottom: 12px;
+}
+
+.pagina-lojas .lojas-indicador {
+    cursor: default;
+}
+
+.pagina-lojas .lojas-indicador-icone--total {
+    background-color: #fff3c4;
+    color: #7a5b00;
+}
+
+.pagina-lojas .lojas-indicador-icone--ativas {
+    background-color: #e3f7ea;
+    color: #1e9e50;
+}
+
+.pagina-lojas .lojas-indicador-icone--bloqueadas {
+    background-color: #fdecea;
+    color: var(--color-red);
+}
+
+.pagina-lojas .lojas-indicador--ativas .value-card {
+    color: #1e9e50;
+}
+
+.pagina-lojas .lojas-indicador--bloqueadas .value-card {
+    color: var(--color-red);
+}
+
+/* ---------- Cabeçalho da lista ---------- */
+.pagina-lojas .lojas-lista-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 28px 0 14px;
+}
+
+.pagina-lojas .lojas-lista-cabecalho h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-black);
+    margin: 0;
+}
+
+.pagina-lojas .lojas-contagem {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background-color: #e3f7ea;
+    color: #1e7a3c;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.pagina-lojas .lojas-contagem-ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #1e9e50;
+}
+
+/* ---------- Card da loja ---------- */
+.pagina-lojas .loja-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border: none;
+    border-radius: 16px;
+    box-shadow: var(--box-shadow);
+    cursor: default;
+}
+
+.pagina-lojas .loja-card-icone {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    background-color: #fff3c4;
+    color: #3a332a;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+}
+
+.pagina-lojas .loja-card--bloqueada .loja-card-icone {
+    background-color: #fdecea;
+    color: var(--color-red);
+}
+
+.pagina-lojas .loja-card-infos {
+    flex: 1;
+    min-width: 0;
+}
+
+.pagina-lojas .loja-card-nome {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--color-black);
+    line-height: 1.35;
+}
+
+.pagina-lojas .loja-card-nome .badge {
+    vertical-align: 2px;
+}
+
+.pagina-lojas .loja-card-url {
+    display: block;
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #a16207;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pagina-lojas .loja-card-url:hover {
+    text-decoration: underline;
+}
+
+.pagina-lojas .loja-card-acoes {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.pagina-lojas .loja-card-acoes .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.pagina-lojas .loja-card-acoes .btn-white {
+    border: 1px solid #e3ddd2 !important;
+}
+
+/* ---------- Seção de cadastro (cartão destacado) ---------- */
+.pagina-lojas .secao-criar-loja {
+    background-color: #fff;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: var(--box-shadow);
+}
+
+.pagina-lojas .lojas-cadastro-cabecalho .title-categoria {
+    font-size: 20px;
+    margin-bottom: 2px;
+}
+
+.pagina-lojas .lojas-cadastro-sub {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-text);
+    margin: 0;
+}
+
+/* ---------- Stepper do wizard ---------- */
+.pagina-lojas .lojas-stepper {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: flex;
+}
+
+.pagina-lojas .lojas-stepper li {
+    flex: 1;
+    position: relative;
+    text-align: center;
+}
+
+.pagina-lojas .lojas-stepper li::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: -50%;
+    width: 100%;
+    height: 2px;
+    background-color: #e3ddd2;
+}
+
+.pagina-lojas .lojas-stepper li:first-child::before {
+    display: none;
+}
+
+.pagina-lojas .lojas-stepper li.concluido::before {
+    background-color: var(--color-green);
+}
+
+.pagina-lojas .lojas-stepper-num {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #fff;
+    border: 2px solid #e3ddd2;
+    color: var(--color-text-out);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.pagina-lojas .lojas-stepper li.ativo .lojas-stepper-num {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-black);
+}
+
+.pagina-lojas .lojas-stepper li.concluido .lojas-stepper-num {
+    background-color: var(--color-green);
+    border-color: var(--color-green);
+    color: #fff;
+}
+
+.pagina-lojas .lojas-stepper-rotulo {
+    display: block;
+    margin-top: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-text-out);
+}
+
+.pagina-lojas .lojas-stepper li.ativo .lojas-stepper-rotulo {
+    color: var(--color-black);
+}
+
+.pagina-lojas .lojas-stepper li.concluido .lojas-stepper-rotulo {
+    color: #1e7a3c;
+}
+
+/* ---------- Etapas do wizard ---------- */
+.pagina-lojas .lojas-etapa {
+    display: none;
+}
+
+.pagina-lojas .lojas-etapa--ativa {
+    display: block;
+}
+
+.pagina-lojas .lojas-aviso {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background-color: #fff7d6;
+    border: 1px solid #ffe08a;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #5c4d00;
+}
+
+.pagina-lojas .lojas-aviso i {
+    color: #a16207;
+    margin-top: 2px;
+}
+
+/* Erro colado no campo + campo marcado em vermelho. */
+.pagina-lojas .lojas-erro {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-red);
+}
+
+.pagina-lojas .lojas-erro:empty {
+    display: none;
+}
+
+.pagina-lojas .form-criar-loja .form-control.campo-invalido {
+    border-color: var(--color-red);
+}
+
+.pagina-lojas .form-criar-loja .form-control.campo-invalido:focus {
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, .25) !important;
+}
+
+/* ---------- Navegação do wizard ---------- */
+.pagina-lojas .lojas-wizard-navegacao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.pagina-lojas .lojas-wizard-navegacao .btn {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+}
+
+.pagina-lojas .lojas-wizard-navegacao .btn-white {
+    border: 1px solid #e3ddd2 !important;
+}
+
+/* Botão travado durante o processamento (evita duplo clique). */
+.pagina-lojas .btn.is-desabilitado {
+    opacity: .55;
+    pointer-events: none;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 575.98px) {
+    /* Indicadores continuam 3 em linha (o painel empilha col-4 no
+       mobile por padrão; aqui o desenho pede os 3 lado a lado). */
+    .pagina-lojas .lojas-indicadores > .col-4 {
+        flex: 0 0 33.333333%;
+        max-width: 33.333333%;
+    }
+
+    .pagina-lojas .lojas-indicador {
+        padding: 12px 10px;
+        gap: 8px;
+    }
+
+    .pagina-lojas .lojas-indicador .img-icon-details {
+        flex-basis: 40px;
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+        border-radius: 12px;
+    }
+
+    .pagina-lojas .lojas-indicador .text {
+        font-size: 10.5px;
+    }
+
+    .pagina-lojas .lojas-indicador .value-card {
+        font-size: 20px;
+    }
+
+    .pagina-lojas .loja-card {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .pagina-lojas .loja-card-icone {
+        flex-basis: 48px;
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+    }
+
+    .pagina-lojas .loja-card-acoes {
+        flex: 1 1 100%;
+    }
+
+    .pagina-lojas .loja-card-acoes .btn {
+        flex: 1;
+    }
+
+    .pagina-lojas .secao-criar-loja {
+        padding: 18px 16px;
+    }
+
+    .pagina-lojas .lojas-stepper-rotulo {
+        font-size: 11px;
+    }
+
+    .pagina-lojas .lojas-wizard-navegacao .btn {
+        padding: 12px 16px;
+        font-size: 14px;
+    }
+}
