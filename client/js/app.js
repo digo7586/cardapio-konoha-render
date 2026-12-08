@@ -274,6 +274,24 @@ app.method = {
         document.body.classList.remove('menu-aberto');
     },
 
+    // menu suspenso do perfil no topo: abre/fecha
+    alternarMenuPerfil: (event) => {
+        if (event) event.stopPropagation();
+        var menu = document.querySelector('.topo-menu-perfil');
+        var botao = document.querySelector('.topo-avatar');
+        if (!menu) return;
+        var aberto = menu.classList.toggle('aberto');
+        if (botao) botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    },
+
+    // fecha o menu suspenso do perfil
+    fecharMenuPerfil: () => {
+        var menu = document.querySelector('.topo-menu-perfil');
+        var botao = document.querySelector('.topo-avatar');
+        if (menu) menu.classList.remove('aberto');
+        if (botao) botao.setAttribute('aria-expanded', 'false');
+    },
+
     // método genérico para mensagens
     mensagem: (texto, cor = 'red', tempo = 3500) => {
 
@@ -448,9 +466,11 @@ app.method = {
         setText('.nome-empresa', get('Nome') || '');
         setText('.email-empresa', get('Email') || '');
 
-        // Logotipo
+        // Logotipo (menu lateral e topo novo)
         const logo = get('Logo');
-        setSrc('.logo-empresa', logo ? `/public/images/empresa/${logo}` : '/public/images/empresa/default.jpg');
+        const logoSrc = logo ? `/public/images/empresa/${logo}` : '/public/images/empresa/default.jpg';
+        setSrc('.logo-empresa', logoSrc);
+        setSrc('.logo-topo', logoSrc);
 
         // Troco para (se houver campo/label na tela de pedido)
         // Ex.: <span id="lblTrocoPara"></span> ou <input id="txtTrocoPara">
@@ -475,3 +495,14 @@ app.method = {
     },
 
 }
+
+// Fecha o menu suspenso do perfil ao clicar fora dele ou ao
+// pressionar Esc. Registrado uma vez, no carregamento do app.js
+// (arquivo compartilhado por todas as páginas do painel).
+document.addEventListener('click', function (e) {
+    var perfil = document.querySelector('.topo-perfil');
+    if (perfil && !perfil.contains(e.target)) app.method.fecharMenuPerfil();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') app.method.fecharMenuPerfil();
+});

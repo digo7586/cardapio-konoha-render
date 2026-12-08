@@ -60,23 +60,33 @@
             <section class="menu-top">
                 <div class="container">
                     <div class="row">
-                        <div class="col-12 d-flex align-items-center mt-4">
+                        <div class="col-12 d-flex align-items-center mt-4 topo-barra">
                             <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
                                 <i class="fas fa-bars"></i>
                             </button>
-                            
-                            <h1 class="title-page"><b><i class="fas fa-home"></i>&nbsp; Seja bem-vindo(a)!</b></h1>
 
-                            <div class="container-right">
-                                <div class="container-dados">
-                                    <p class="nome-empresa"></p>
-                                    <span class="email-empresa"></span>
+                            <a href="./home.html" class="topo-marca">
+                                <img class="logo-topo" width="40" height="40" alt="Konoha">
+                                <span class="topo-marca-texto">
+                                    <b>Konoha</b>
+                                    <span>Painel Administrativo</span>
+                                </span>
+                            </a>
+
+                            <div class="topo-perfil">
+                                <button type="button" class="topo-avatar" aria-label="Menu do administrador" aria-haspopup="true" aria-expanded="false" onclick="app.method.alternarMenuPerfil(event)">
+                                    <span class="avatar-circulo"><i class="fas fa-user"></i></span>
+                                    <i class="fas fa-chevron-down topo-avatar-seta"></i>
+                                </button>
+                                <div class="topo-menu-perfil">
+                                    <div class="topo-perfil-dados">
+                                        <p class="nome-empresa"></p>
+                                        <span class="email-empresa"></span>
+                                    </div>
+                                    <a href="#" class="topo-menu-sair" onclick="app.method.logout()">
+                                        <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
+                                    </a>
                                 </div>
-
-                                <a href="#" class="btn btn-white btn-sm" onclick="app.method.logout()">
-                                    <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
-                                </a>
-
                             </div>
                         </div>
                     </div>
