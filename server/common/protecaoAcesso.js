@@ -31,12 +31,17 @@ var UsuarioTokenAcesso = new SchemaObject({ tokenAcesso: String },
                 if (typeof headerTokenAcesso != 'undefined') {
                     try {
                         var decoded = jwt.verify(headerTokenAcesso, JWT_SECRET);
+                        req.empresaId = Number(decoded.IdEmpresa);
+                        req.tokenPayload = decoded;
+                        // Super-admin = admin da empresa 1 (Konoha). Só o marco 6 usa
+                        // este flag (aba "Lojas"); nunca afrouxa filtro de idempresa.
+                        req.ehSuperAdmin = Number(decoded.IdEmpresa) === 1;
                         next();
                     } catch (err) {
-                        res.send(401);
+                        res.send(401, { status: 'error', message: 'Token inválido ou expirado.' });
                     }
                 } else {
-                    res.send(401);
+                    res.send(401, { status: 'error', message: 'Token inválido ou expirado.' });
                 }
             },
 
@@ -54,17 +59,6 @@ var UsuarioTokenAcesso = new SchemaObject({ tokenAcesso: String },
                     return null;
                 }
             },
-
-            retornaCodigoTokenAcesso(valor, req) {
-                var headerTokenAcesso = req;
-                var decoded = jwt.decode(headerTokenAcesso, { complete: true });
-
-                console.log(decoded.payload);
-
-                if (valor === "IdEmpresa") {
-                    return decoded.payload.IdEmpresa;
-                }
-            }
 
         }
     }

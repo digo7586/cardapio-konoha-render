@@ -2,8 +2,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
-const UsuarioTokenAcesso = require('../common/protecaoAcesso');
-const Acesso = new UsuarioTokenAcesso();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const mv = require('mv');
 const fs = require('fs');
@@ -125,7 +124,8 @@ const controllers = () => {
         try {
 
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
 
             const imagem = req.files.image;
 
@@ -153,7 +153,18 @@ const controllers = () => {
                 }
             }
 
-            const nomeArquivo = `${name[0]}.${extension}`;
+            // Nome único por loja (Marco 5, multi-loja): prefixo com o id
+            // da empresa. Antes, duas lojas enviando "logo.png" se
+            // sobrescreviam na mesma pasta. A logo atual da Konoha
+            // ("logo.png", sem prefixo) continua funcionando: o banco segue
+            // apontando para o nome antigo e o arquivo fica no disco; só o
+            // PRÓXIMO upload passa a gravar com prefixo (ex.: "1-logo.png").
+            // Renomear o arquivo atual é migração manual — ver o relatório
+            // do Marco 5 (não aplicado aqui).
+            var base = name[0];
+            // Evita "1-1-logo.png" se o arquivo já vier com o prefixo.
+            if (base.indexOf(_empresaId + '-') !== 0) base = _empresaId + '-' + base;
+            const nomeArquivo = `${base}.${extension}`;
             const new_path = caminhoSeguro(PASTA_IMAGENS_EMPRESA, nomeArquivo);
 
             if (!new_path) {
@@ -193,7 +204,8 @@ const controllers = () => {
         try {
 
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
 
             const imagem = req.body.imagem
 
@@ -229,6 +241,9 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             const idproduto = req.params.idproduto;
             const imagem = req.files.image;
 
@@ -258,6 +273,13 @@ const controllers = () => {
                 }
             }
 
+            // Checa a posse do produto ANTES de mover o arquivo.
+            var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterPorId', 'produto');
+            var produtoDono = await db.Query(ComandoSQLPosse, { idproduto: idproduto, idempresa: empresaId });
+            if (!produtoDono || produtoDono.length === 0) {
+                return isolamento.erroSemPermissao();
+            }
+
             // nova imagem
             const nomeArquivo = `${idImagemNovo}-${name[0]}.${extension}`;
             const new_path = caminhoSeguro(PASTA_IMAGENS, nomeArquivo);
@@ -275,7 +297,10 @@ const controllers = () => {
             });
 
             var ComandoSQL = await readCommandSql.retornaStringSql('adicionarImagemProduto', 'produto');
-            await db.Query(ComandoSQL, { idproduto: idproduto, imagem: nomeArquivo });
+            var resultadoImagem = await db.Query(ComandoSQL, { idproduto: idproduto, imagem: nomeArquivo, idempresa: empresaId });
+            if (!isolamento.afetouLinha(resultadoImagem)) {
+                return isolamento.erroSemPermissao();
+            }
 
             return {
                 status: 'success',
@@ -297,13 +322,20 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             // obtem o produto pelo id
             var idproduto = req.body.idproduto;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPorId', 'produto');
-            var dados_produto = await db.Query(ComandoSQL, { idproduto: idproduto });
+            var dados_produto = await db.Query(ComandoSQL, { idproduto: idproduto, idempresa: empresaId });
 
-            if (!dados_produto || dados_produto.length === 0 || !dados_produto[0].imagem) {
+            if (!dados_produto || dados_produto.length === 0) {
+                return isolamento.erroSemPermissao();
+            }
+
+            if (!dados_produto[0].imagem) {
                 return {
                     status: 'error',
                     message: 'Produto sem imagem para remover.',
@@ -320,7 +352,7 @@ const controllers = () => {
             fs.unlinkSync(filePath);
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerImagemProduto', 'produto');
-            await db.Query(ComandoSQL, { idproduto: idproduto });
+            await db.Query(ComandoSQL, { idproduto: idproduto, idempresa: empresaId });
 
             return {
                 status: 'success',

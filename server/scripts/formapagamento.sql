@@ -7,6 +7,7 @@ FROM
 	formapagamento
 WHERE
 	ativo = 1
+	AND idempresa = @idempresa
 
 --END#obterFormasPagamentoAtivas#
 
@@ -17,6 +18,8 @@ SELECT
 	*
 FROM 
 	formapagamento
+WHERE
+	idempresa = @idempresa
 
 --END#obterTodasFormasPagamento#
 
@@ -28,6 +31,7 @@ SET
     ativo = @ativo
 WHERE
     idformapagamento = @idformapagamento
+    AND idempresa = @idempresa
 	
 
 --END#ativarFormaPagamento#

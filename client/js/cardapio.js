@@ -264,8 +264,12 @@ cardapio.method = {
 
 
     // método para abrir os detalhes do produto
+    // (MARCO 3: sob /<slug>/, o detalhe abre dentro da mesma loja para as
+    // chamadas de /produto/:id e /opcional/... levarem o ?loja= da loja
+    // certa; na raiz, continua /item.html como hoje.)
     abrirProduto: (id) => {
-        window.location.href = `/item.html?p=${id}`;
+        var slug = app.method.obterLojaSlug();
+        window.location.href = slug ? '/' + slug + '/item.html?p=' + id : `/item.html?p=${id}`;
     },
 
     // valida o scroll para ativar a categoria

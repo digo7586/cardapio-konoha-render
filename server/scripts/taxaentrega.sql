@@ -4,12 +4,13 @@ SELECT
     *
 FROM 
 	taxaentregatipo
+WHERE idempresa = @idempresa
 
 --END#obterTaxaEntregaTipo#
 
 --INIT#ativarTaxaEntregaTipo#
 
-UPDATE taxaentregatipo SET ativo = @ativo WHERE idtaxaentregatipo = @idtaxaentregatipo;
+UPDATE taxaentregatipo SET ativo = @ativo WHERE idtaxaentregatipo = @idtaxaentregatipo AND idempresa = @idempresa;
 
 --END#ativarTaxaEntregaTipo#
 
@@ -22,7 +23,8 @@ FROM
 	taxaentrega
 WHERE
     idtaxaentregatipo = 1
-    AND ativo = 1 
+    AND ativo = 1
+    AND idempresa = @idempresa
 
 --END#obterTaxaUnica#
 
@@ -36,6 +38,7 @@ FROM
 WHERE
     idtaxaentregatipo = 2
     AND ativo = 1
+    AND idempresa = @idempresa
 
 --END#obterTaxaDistancia#
 
@@ -47,6 +50,7 @@ FROM
 	taxaentrega
 WHERE
     idtaxaentrega = @idtaxaentrega
+    AND idempresa = @idempresa
 
 --END#obterTaxaUnicaPorId#
 
@@ -59,6 +63,7 @@ SET
     ativo = 0
 WHERE
     idtaxaentrega = @idtaxaentrega
+    AND idempresa = @idempresa
 
 --END#desativarTaxaUnicaPorId#
 
@@ -66,18 +71,18 @@ WHERE
 --INIT#salvarTaxaUnica#
 
 INSERT INTO taxaentrega
-(idtaxaentregatipo, valor, tempominimo, tempomaximo)
+(idtaxaentregatipo, valor, tempominimo, tempomaximo, idempresa)
 VALUES
-(@idtaxaentregatipo, @valor, @tempominimo, @tempomaximo)
+(@idtaxaentregatipo, @valor, @tempominimo, @tempomaximo, @idempresa)
 
 --END#salvarTaxaUnica#
 
 --INIT#adicionarTaxaDistancia#
 
 INSERT INTO taxaentrega
-(idtaxaentregatipo, distancia, valor, tempominimo, tempomaximo)
+(idtaxaentregatipo, distancia, valor, tempominimo, tempomaximo, idempresa)
 VALUES
-(2, @distancia, @valor, @tempominimo, @tempomaximo)
+(2, @distancia, @valor, @tempominimo, @tempomaximo, @idempresa)
 
 --END#adicionarTaxaDistancia#
 
@@ -89,6 +94,7 @@ SET
     ativo = @ativo
 WHERE
     idtaxaentrega = @idtaxaentrega
+    AND idempresa = @idempresa
 
 --END#ativarTaxaDistancia#
 
@@ -97,8 +103,9 @@ WHERE
 UPDATE 
 	taxaentrega
 SET
-    ativo = 1
+    ativo = 0
 WHERE
     idtaxaentrega = @idtaxaentrega
+    AND idempresa = @idempresa
 
 --END#removerTaxaDistancia#

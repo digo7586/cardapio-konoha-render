@@ -2,6 +2,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const controllers = () => {
 
@@ -10,8 +11,11 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('obterFormasPagamentoAtivas', 'formapagamento');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -33,8 +37,11 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('obterTodasFormasPagamento', 'formapagamento');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -56,11 +63,18 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             let idformapagamento = req.body.forma;
             let ativo = req.body.ativar;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('ativarFormaPagamento', 'formapagamento');
-            var result = await db.Query(ComandoSQL, { idformapagamento: idformapagamento, ativo: ativo });
+            var result = await db.Query(ComandoSQL, { idformapagamento: idformapagamento, ativo: ativo, idempresa: empresaId });
+
+            if (!isolamento.afetouLinha(result)) {
+                return isolamento.erroSemPermissao();
+            }
 
             return {
                 status: 'success',

@@ -362,11 +362,26 @@ console.log("total antes:", total, "taxa:", ORDER.taxaentrega); */
 
         var texto = 'Olá! gostaria de saber sobre meu pedido: Nº ' + ORDER.order;
 
-        // converte para URL
-        let encode = encodeURI(texto);
-        let URL = `https://wa.me/5519996042597?text=${encode}`;
+        // WhatsApp da loja resolvida (marca.js): o número vem da coluna
+        // whatsapp da empresa. Sem marca.js, usa o número atual da Konoha.
+        var abrir = () => {
+            var url;
+            if (window.marca && typeof marca.urlWhatsApp === 'function') {
+                url = marca.urlWhatsApp(texto);
+            } else {
+                url = `https://wa.me/5519996042597?text=${encodeURI(texto)}`;
+            }
+            window.location.href = url;
+        };
 
-        window.location.href = URL;
+        // Se a marca ainda não carregou os dados da loja, espera a
+        // resposta antes de abrir — o clique pode aguardar a chamada
+        // leve de /empresa (e, se ela falhar, abre com o fallback).
+        if (window.marca && typeof marca.garantirDadosLoja === 'function') {
+            marca.garantirDadosLoja().then(abrir, abrir);
+        } else {
+            abrir();
+        }
 
     },
 

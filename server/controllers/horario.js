@@ -4,8 +4,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
-const UsuarioTokenAcesso = require('../common/protecaoAcesso');
-const Acesso = new UsuarioTokenAcesso();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const controllers = () => {
 
@@ -16,7 +15,8 @@ console.log('Hora atual do servidor:', agora.toLocaleString('pt-BR', { timeZone:
     const obterHorarios = async (req) => {
         try {
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
             var ComandoSQL = await readCommandSql.retornaStringSql('obterHorarios', 'horario');
             let result = await db.Query(ComandoSQL, { idempresa: _empresaId, ignoreAtivo: 1 });
 
@@ -41,7 +41,8 @@ console.log('Hora atual do servidor:', agora.toLocaleString('pt-BR', { timeZone:
         try {
 
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
 
             var ComandoSQLRemove = await readCommandSql.retornaStringSql('removerHorarios', 'horario');
             await db.Query(ComandoSQLRemove, { idempresa: _empresaId });

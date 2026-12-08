@@ -5,19 +5,21 @@ const moment = require('moment-timezone');
 const horarioAberto = require('../common/horarioAberto.js');
 const AcessoDados = require('../db/acessodados.js');
 const ReadCommandSql = require('../common/readCommandSql.js');
+const { responder } = require('../common/responder.js');
+const { resolverLojaPublica } = require('../common/resolverLoja.js');
 
 module.exports = (server) => {
 
     // GET - Obter horários da empresa (requer autenticação)
-    server.get('/empresa/horario', async (req, res) => {
+    server.get('/empresa/horario', Acesso.verificaTokenAcesso, async (req, res) => {
         const result = await ct.controllers().obterHorarios(req);
-        res.send(result);
+        responder(res, result);
     });
 
     // POST - Salvar horários da empresa (requer autenticação)
     server.post('/empresa/horario', Acesso.verificaTokenAcesso, async (req, res) => {
         const result = await ct.controllers().salvarHorarios(req);
-        res.send(result);
+        responder(res, result);
     });
 
     // ========================================
@@ -25,7 +27,7 @@ module.exports = (server) => {
     // ========================================
     
     // GET - Verificar se está aberto agora (PÚBLICO)
-    server.get('/api/horario', async (req, res) => {
+    server.get('/api/horario', resolverLojaPublica, async (req, res) => {
         try {
             const agora = moment().tz('America/Sao_Paulo');
             const diasSemanaArray = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -39,8 +41,8 @@ module.exports = (server) => {
             // Busca o SQL correto do arquivo
             let ComandoSQL = await readCommandSql.retornaStringSql('obterHorarios', 'horario');
 
-            // Executa a query (idempresa = 1 porque você tem só uma empresa)
-            let result = await db.Query(ComandoSQL, { idempresa: 1, ignoreAtivo: 1 });
+            // Executa a query da loja resolvida (sem slug: Konoha, id 1)
+            let result = await db.Query(ComandoSQL, { idempresa: req.empresaId, ignoreAtivo: 1 });
 
             if (!result || result.length === 0) {
                 return res.send({

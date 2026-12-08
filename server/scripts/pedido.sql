@@ -2,9 +2,9 @@
 
 INSERT INTO
     pedido
-(idpedidostatus, idtipoentrega, idtaxaentrega, idformapagamento, troco, total, cep, endereco, numero, bairro, complemento, cidade, estado, nomecliente, telefonecliente, datacadastro)
+(idpedidostatus, idtipoentrega, idtaxaentrega, idformapagamento, troco, total, cep, endereco, numero, bairro, complemento, cidade, estado, nomecliente, telefonecliente, datacadastro, idempresa)
     VALUES
-(@idpedidostatus, @idtipoentrega, @idtaxaentrega, @idformapagamento, @troco, @total, @cep, @endereco, @numero, @bairro, @complemento, @cidade, @estado, @nomecliente, @telefonecliente, @datacadastro)
+(@idpedidostatus, @idtipoentrega, @idtaxaentrega, @idformapagamento, @troco, @total, @cep, @endereco, @numero, @bairro, @complemento, @cidade, @estado, @nomecliente, @telefonecliente, @datacadastro, @idempresa)
 
 --END#salvarPedido#
 
@@ -13,9 +13,9 @@ INSERT INTO
 
 INSERT INTO
     pedidoitem
-(idpedido, idproduto, quantidade, observacao)
+(idpedido, idproduto, quantidade, observacao, idempresa)
     VALUES
-(@idpedido, @idproduto, @quantidade, @observacao)
+(@idpedido, @idproduto, @quantidade, @observacao, @idempresa)
 
 --END#salvarPedidoItem#
 
@@ -24,9 +24,9 @@ INSERT INTO
 
 INSERT INTO
     pedidoitemopcional
-(idpedidoitem, idopcionalitem)
+(idpedidoitem, idopcionalitem, idempresa)
     VALUES
-(@idpedidoitem, @idopcionalitem)
+(@idpedidoitem, @idopcionalitem, @idempresa)
 
 --END#salvarPedidoItemOpcional#
 
@@ -52,6 +52,7 @@ SELECT
     , p.nomecliente
     , p.telefonecliente
     , p.datacadastro
+    , p.idempresa
     , te.valor AS taxaentrega
     , te.tempominimo AS entregatempominimo
     , te.tempomaximo AS entregatempomaximo
@@ -81,6 +82,7 @@ FROM
 	pedido AS p
 WHERE
 	p.idpedidostatus = @idpedidostatus
+    AND p.idempresa = @idempresa
     ORDER BY
     p.idpedido DESC
 
@@ -98,7 +100,8 @@ FROM
 	pedido
 WHERE
     idpedidostatus <> 5
-    AND idpedidostatus <> 6;
+    AND idpedidostatus <> 6
+    AND idempresa = @idempresa;
 
 --END#obterTotaisPedidos#
 
@@ -121,6 +124,7 @@ FROM
     LEFT JOIN opcionalitem AS op ON op.idopcionalitem = po.idopcionalitem
 WHERE
 	pi.idpedido = @idpedido
+	AND pi.idempresa = @idempresa
 
 --END#obterItensPedido#
 
@@ -129,7 +133,7 @@ WHERE
 
 UPDATE pedido
 SET idpedidostatus = @idpedidostatus
-WHERE idpedido = @idpedido
+WHERE idpedido = @idpedido AND idempresa = @idempresa
 
 --END#atualizarStatusPedido#
 
@@ -138,7 +142,7 @@ WHERE idpedido = @idpedido
 
 UPDATE pedido
 SET idpedidostatus = @idpedidostatus, datafinalizado = CURRENT_TIMESTAMP()
-WHERE idpedido = @idpedido
+WHERE idpedido = @idpedido AND idempresa = @idempresa
 
 --END#atualizarStatusPedidoFinalizado#
 
@@ -161,6 +165,7 @@ FROM
     JOIN formapagamento AS fp ON fp.idformapagamento = p.idformapagamento
 WHERE
     p.datacadastro BETWEEN @datainicio AND @datafim
+    AND p.idempresa = @idempresa
 ORDER BY
 	p.idpedido DESC
 

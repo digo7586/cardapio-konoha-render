@@ -8,6 +8,7 @@ FROM
 	categoria 
 WHERE
 	apagado = 0
+	AND idempresa = @idempresa
 	
 ORDER BY
 	-ordem DESC, idcategoria ASC
@@ -23,15 +24,16 @@ SET
 	icone = @icone
 WHERE
 	idcategoria = @idcategoria
+	AND idempresa = @idempresa
 
 --END#atualizarCategoria#
 
 --INIT#adicionarCategoria#
 
 INSERT INTO categoria
-(nome, icone)
+(nome, icone, idempresa)
 VALUES
-(@nome, @icone)
+(@nome, @icone, @idempresa)
 
 --END#adicionarCategoria#
 
@@ -43,6 +45,7 @@ SET
 	ordem = @ordem
 WHERE
 	idcategoria = @idcategoria
+	AND idempresa = @idempresa
 
 --END#atualizarOrdemCategoria#
 
@@ -57,6 +60,7 @@ FROM
 WHERE
 	idcategoria = @idcategoria
 	AND apagado = 0
+	AND idempresa = @idempresa
 
 --END#obterPorId#
 
@@ -68,5 +72,12 @@ SET
 	apagado = 1
 WHERE
 	idcategoria = @idcategoria
+	AND idempresa = @idempresa
 
 --END#removerPorId#
+
+--INIT#contarPorIds#
+
+SELECT COUNT(*) AS total FROM categoria WHERE idempresa = @idempresa AND idcategoria IN (@filtroIds)
+
+--END#contarPorIds#

@@ -1,0 +1,309 @@
+// Gestão de lojas — MARCO 4 (aba "Lojas", super-admin).
+// Só o super-admin (admin da empresa 1, Konoha) usa estes endpoints:
+// listar todas as empresas, criar uma loja nova e bloquear/desbloquear.
+// Regra dura (Marco 2 §1.5): estes endpoints NÃO dão acesso a dados
+// operacionais de outras lojas (produtos, pedidos, faturamento) — só à
+// gestão de empresas. Qualquer outro admin recebe 403 e nada é executado.
+const AcessoDados = require('../db/acessodados.js');
+const db = new AcessoDados();
+const ReadCommandSql = require('../common/readCommandSql.js');
+const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
+const bcrypt = require('bcrypt');
+
+const SALT_ROUNDS = 12;
+
+// Horário padrão da loja nova: igual ao provisório da Konoha
+// (todos os dias, 08:00–22:00, um só período). A loja ajusta depois
+// na aba Empresa > Horário de funcionamento.
+const HORARIO_PADRAO = {
+    diainicio: 0,
+    diafim: 6,
+    iniciohorarioum: '08:00',
+    fimhorarioum: '22:00',
+    iniciohorariodois: null,
+    fimhorariodois: null
+};
+
+// Slugs que colidiriam com rotas/páginas do app e nunca podem ser
+// endereço de loja. 'konoha' não está aqui: ele já existe (empresa 1)
+// e é barrado pela checagem de unicidade.
+const SLUGS_RESERVADOS = ['painel', 'api', 'public', 'login', 'admin', 'lojas', 'check'];
+
+// Gera o slug (endereço /<slug>) a partir do nome: minúsculas, sem
+// acentos, sem espaços — só letras, números e hífen.
+function gerarSlug(nome) {
+    var slug = String(nome || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .replace(/-{2,}/g, '-');
+    return slug;
+}
+
+function slugValido(slug) {
+    return typeof slug === 'string'
+        && slug.length >= 2 && slug.length <= 100
+        && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)
+        && SLUGS_RESERVADOS.indexOf(slug) === -1;
+}
+
+function soDigitos(valor) {
+    return String(valor || '').replace(/\D/g, '');
+}
+
+function erroSuperAdmin() {
+    return { status: 'error', message: 'Acesso restrito ao super-admin.', httpStatus: 403 };
+}
+
+// Portão de todos os endpoints de gestão: token válido E super-admin.
+// Devolve o erro a retornar, ou null quando pode prosseguir.
+function exigirSuperAdmin(req) {
+    var empresaId = isolamento.obterEmpresaId(req);
+    if (!empresaId) return isolamento.erroSemLoja();
+    if (!isolamento.ehSuperAdmin(req)) return erroSuperAdmin();
+    return null;
+}
+
+const controllers = () => {
+
+    // Perfil do admin logado (qualquer admin): o frontend usa
+    // ehSuperAdmin para mostrar/esconder o link "Lojas" no menu.
+    const obterPerfil = async (req) => {
+        try {
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+            var payload = req.tokenPayload || {};
+            return {
+                status: 'success',
+                data: {
+                    nome: payload.Nome || null,
+                    email: payload.Email || null,
+                    idempresa: empresaId,
+                    ehSuperAdmin: isolamento.ehSuperAdmin(req)
+                }
+            };
+        } catch (ex) {
+            console.log(ex);
+            return { status: 'error', message: 'Falha ao obter o perfil.' };
+        }
+    };
+
+    // Lista todas as lojas (ativas e bloqueadas) para o super-admin.
+    const listarLojas = async (req) => {
+        try {
+            var bloqueio = exigirSuperAdmin(req);
+            if (bloqueio) return bloqueio;
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('listarEmpresas', 'empresa');
+            var result = await db.Query(ComandoSQL, {});
+
+            return { status: 'success', data: result };
+        } catch (ex) {
+            console.log(ex);
+            return { status: 'error', message: 'Falha ao listar as lojas.' };
+        }
+    };
+
+    // Cria uma loja nova: empresa + senha em bcrypt + seeds
+    // (horário padrão, modos de taxa e formas de pagamento copiados da
+    // Konoha). A loja nova já consegue fazer login com o e-mail/senha
+    // definidos — o login existente lê a tabela empresa.
+    const criarLoja = async (req) => {
+        try {
+            var bloqueio = exigirSuperAdmin(req);
+            if (bloqueio) return bloqueio;
+
+            var body = req.body || {};
+
+            var nome = String(body.nome || '').trim();
+            var email = String(body.email || '').trim().toLowerCase();
+            var senha = String(body.senha || '');
+            var whatsapp = soDigitos(body.whatsapp);
+            var sobre = String(body.sobre || '').trim() || null;
+            var cep = soDigitos(body.cep);
+            var endereco = String(body.endereco || '').trim();
+            var numero = String(body.numero || '').trim();
+            var bairro = String(body.bairro || '').trim();
+            var complemento = String(body.complemento || '').trim() || null;
+            var cidade = String(body.cidade || '').trim();
+            var estado = String(body.estado || '').trim().toUpperCase();
+            var logotipo = String(body.logotipo || '').trim() || null;
+
+            if (nome.length < 2) {
+                return { status: 'error', message: 'Informe o nome da loja.' };
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                return { status: 'error', message: 'Informe um e-mail válido.' };
+            }
+            if (senha.length < 6) {
+                return { status: 'error', message: 'A senha precisa ter pelo menos 6 caracteres.' };
+            }
+            if (whatsapp.length < 10 || whatsapp.length > 15) {
+                return { status: 'error', message: 'Informe o WhatsApp da loja (só números, com DDD).' };
+            }
+            if (cep.length !== 8) {
+                return { status: 'error', message: 'Informe o CEP (8 números).' };
+            }
+            if (!endereco || !numero || !bairro || !cidade) {
+                return { status: 'error', message: 'Preencha o endereço completo da loja.' };
+            }
+            if (!/^[A-Z]{2}$/.test(estado)) {
+                return { status: 'error', message: 'Informe a UF (2 letras).' };
+            }
+
+            // Slug: usa o informado (se houver) ou gera a partir do nome.
+            var slug = gerarSlug(body.slug ? body.slug : nome);
+            if (!slugValido(slug)) {
+                return { status: 'error', message: 'Não foi possível gerar um endereço válido para a loja. Ajuste o nome ou informe outro endereço (só letras, números e hífen).' };
+            }
+
+            // Unicidade do slug (o endereço /<slug> identifica uma loja só).
+            var sqlSlug = await readCommandSql.retornaStringSql('obterPorSlug', 'empresa');
+            var porSlug = await db.Query(sqlSlug, { slug: slug });
+            if (porSlug && porSlug.length > 0) {
+                return { status: 'error', message: 'Já existe uma loja com este endereço (/' + slug + '). Escolha outro.' };
+            }
+
+            // Unicidade do e-mail (o login é por e-mail).
+            var sqlEmail = await readCommandSql.retornaStringSql('obterEmpresaPorEmail', 'empresa');
+            var porEmail = await db.Query(sqlEmail, { email: email });
+            if (porEmail && porEmail.length > 0) {
+                return { status: 'error', message: 'Já existe uma loja com este e-mail.' };
+            }
+
+            // A senha NUNCA vai em texto claro para o banco.
+            var senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
+
+            var sqlCriar = await readCommandSql.retornaStringSql('criarEmpresa', 'empresa');
+            var criado = await db.Query(sqlCriar, {
+                nome: nome,
+                email: email,
+                senha: senhaHash,
+                slug: slug,
+                whatsapp: whatsapp,
+                logotipo: logotipo,
+                sobre: sobre,
+                cep: cep,
+                endereco: endereco,
+                numero: numero,
+                bairro: bairro,
+                complemento: complemento,
+                cidade: cidade,
+                estado: estado
+            });
+
+            var novaEmpresaId = isolamento.obterInsertId(criado);
+            if (!novaEmpresaId) {
+                return { status: 'error', message: 'Falha ao criar a loja. Tente novamente.' };
+            }
+
+            // Seeds da loja nova. Sem eles a loja nasce quebrada: sem
+            // horário ela aparece como fechada, sem formas de pagamento
+            // nenhum pedido passa (salvarPedido valida a forma) e sem os
+            // modos de taxa a aba de taxas fica vazia. Os avisos voltam
+            // na resposta em vez de desfazer a criação — não há
+            // transação neste acesso a dados. Se um seed falhar, a loja
+            // já existe (o slug/e-mail passam a existir) e o acerto é
+            // manual: pela aba Empresa/Configurações da própria loja,
+            // ou por SQL direto no banco.
+            var avisos = [];
+
+            try {
+                var sqlHorario = await readCommandSql.retornaStringSql('salvarHorario', 'horario');
+                await db.Query(sqlHorario, Object.assign({ idempresa: novaEmpresaId }, HORARIO_PADRAO));
+            } catch (ex) {
+                console.log('[lojas] falha ao semear horário da loja ' + novaEmpresaId + ':', ex && ex.message);
+                avisos.push('horário padrão não foi criado — ajuste na aba Empresa > Horário.');
+            }
+
+            try {
+                var sqlTaxa = await readCommandSql.retornaStringSql('semearTaxaEntregaTipo', 'empresa');
+                await db.Query(sqlTaxa, { idempresa: novaEmpresaId });
+            } catch (ex) {
+                console.log('[lojas] falha ao semear taxas da loja ' + novaEmpresaId + ':', ex && ex.message);
+                avisos.push('modos de taxa não foram criados — a loja nasce sem taxa de entrega.');
+            }
+
+            try {
+                var sqlForma = await readCommandSql.retornaStringSql('semearFormaPagamento', 'empresa');
+                await db.Query(sqlForma, { idempresa: novaEmpresaId });
+            } catch (ex) {
+                console.log('[lojas] falha ao semear formas de pagamento da loja ' + novaEmpresaId + ':', ex && ex.message);
+                avisos.push('formas de pagamento não foram criadas — nenhum pedido será aceito até configurá-las.');
+            }
+
+            return {
+                status: 'success',
+                message: avisos.length > 0
+                    ? 'Loja criada, mas com pendências: ' + avisos.join(' ')
+                    : 'Loja criada com sucesso!',
+                data: { idempresa: novaEmpresaId, nome: nome, slug: slug, url: '/' + slug },
+                avisos: avisos
+            };
+        } catch (ex) {
+            console.log(ex);
+            return { status: 'error', message: 'Falha ao criar a loja. Tente novamente.' };
+        }
+    };
+
+    // Liga/desliga o flag ativo da empresa. Loja bloqueada (ativo = 0):
+    // some do cardápio público e não aceita pedidos (ver APLICAR.md —
+    // a aplicação disso no resolver/pedido é um diff de 1 linha em cada
+    // arquivo, fora dos arquivos deste marco); continua listada aqui,
+    // com o botão Desbloquear. O login do admin da loja bloqueada
+    // continua funcionando — o bloqueio é da vitrine, não do acesso.
+    async function alterarAtivo(req, ativo, verbo) {
+        try {
+            var bloqueio = exigirSuperAdmin(req);
+            if (bloqueio) return bloqueio;
+
+            var idempresa = Number(req.params && req.params.id);
+            if (!Number.isInteger(idempresa) || idempresa <= 0) {
+                return { status: 'error', message: 'Loja inválida.' };
+            }
+
+            var sqlObter = await readCommandSql.retornaStringSql('obterEmpresaPorId', 'empresa');
+            var loja = await db.Query(sqlObter, { idempresa: idempresa });
+            if (!loja || loja.length === 0) {
+                return { status: 'error', message: 'Loja não encontrada.' };
+            }
+
+            // A Konoha (empresa 1) é a loja do super-admin e está LIVE:
+            // nunca pode ser bloqueada. (Desbloquear a 1 é permitido —
+            // é o caminho de volta caso o flag seja zerado por engano.)
+            if (ativo === 0 && idempresa === isolamento.EMPRESA_SUPER_ADMIN) {
+                return { status: 'error', message: 'A loja Konoha não pode ser bloqueada.' };
+            }
+
+            if (Number(loja[0].ativo) === ativo) {
+                return { status: 'success', message: 'A loja ' + loja[0].nome + ' já estava ' + (ativo === 0 ? 'bloqueada.' : 'desbloqueada.') };
+            }
+
+            var sqlAlterar = await readCommandSql.retornaStringSql('alterarAtivoEmpresa', 'empresa');
+            var resultado = await db.Query(sqlAlterar, { ativo: ativo, idempresa: idempresa });
+            if (!isolamento.afetouLinha(resultado)) {
+                return { status: 'error', message: 'Falha ao ' + verbo + ' a loja. Tente novamente.' };
+            }
+
+            return { status: 'success', message: 'Loja ' + loja[0].nome + ' ' + (ativo === 0 ? 'bloqueada.' : 'desbloqueada.') };
+        } catch (ex) {
+            console.log(ex);
+            return { status: 'error', message: 'Falha ao ' + verbo + ' a loja. Tente novamente.' };
+        }
+    }
+
+    const bloquearLoja = async (req) => alterarAtivo(req, 0, 'bloquear');
+    const desbloquearLoja = async (req) => alterarAtivo(req, 1, 'desbloquear');
+
+    return Object.create({
+        obterPerfil
+        , listarLojas
+        , criarLoja
+        , bloquearLoja
+        , desbloquearLoja
+    });
+};
+
+module.exports = Object.assign({ controllers });

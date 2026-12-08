@@ -7,6 +7,7 @@ FROM
 WHERE
    apagado = 0
    AND ativo = 1
+   AND idempresa = @idempresa
 ORDER BY
 	-ordem DESC, idproduto ASC
 
@@ -27,6 +28,7 @@ FROM
 WHERE
      idproduto = @idproduto
     AND apagado = 0
+    AND idempresa = @idempresa
    
 
 --END#obterPorId#
@@ -50,6 +52,7 @@ FROM
 WHERE
     p.idcategoria = @idcategoria
     AND p.apagado = 0
+    AND p.idempresa = @idempresa
 
 GROUP BY
 	p.idproduto
@@ -62,9 +65,9 @@ ORDER BY
 
 INSERT INTO
     produto
-(idcategoria, nome, descricao, valor, imagem, ordem, ativo)
+(idcategoria, nome, descricao, valor, imagem, ordem, ativo, idempresa)
 VALUES
-(@idcategoria, @nome, @descricao, @valor, @imagem, @ordem, 1)
+(@idcategoria, @nome, @descricao, @valor, @imagem, @ordem, 1, @idempresa)
 
 
 --END#adicionarProduto#
@@ -83,6 +86,7 @@ FROM
 WHERE
     idcategoria = @idcategoria
     AND apagado = 0
+    AND idempresa = @idempresa
 ORDER BY
 	idproduto ASC
 
@@ -96,6 +100,7 @@ SET
 	ordem = @ordem
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#atualizarOrdemProduto#
 
@@ -107,6 +112,7 @@ SET
 	apagado = 1
 WHERE
 	idcategoria = @idcategoria
+	AND idempresa = @idempresa
 
 --END#removerPorCategoriaId#
 
@@ -118,6 +124,7 @@ SET
 	apagado = 1
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#removerPorProdutoId#
 
@@ -132,6 +139,7 @@ SET
     , valor = @valor
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#atualizarProduto#
 
@@ -143,6 +151,7 @@ SET
 	ativo = @ativo
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#atualizarDisponibilidadeProduto#
 
@@ -155,6 +164,7 @@ SET
 	imagem = @imagem
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#adicionarImagemProduto#
 
@@ -166,6 +176,7 @@ SET
 	imagem = NULL
 WHERE
 	idproduto = @idproduto
+	AND idempresa = @idempresa
 
 --END#removerImagemProduto#
 
@@ -181,5 +192,12 @@ WHERE
     idproduto = @idproduto
     AND ativo = 1
     AND apagado = 0
+    AND idempresa = @idempresa
 
 --END#obterPrecoPorId#
+
+--INIT#contarPorIds#
+
+SELECT COUNT(*) AS total FROM produto WHERE idempresa = @idempresa AND idproduto IN (@filtroIds)
+
+--END#contarPorIds#

@@ -48,8 +48,10 @@ FROM
 	taxaentregatipo AS tet
     LEFT JOIN taxaentrega AS te ON te.idtaxaentregatipo = tet.idtaxaentregatipo
 		AND te.ativo = 1
+		AND te.idempresa = @idempresa
 WHERE
 	tet.ativo = 1
+	AND tet.idempresa = @idempresa
 
 --END#obterTaxaEntregaAtiva#
 
@@ -64,5 +66,6 @@ WHERE
     distancia >= @distancia
 	AND idtaxaentregatipo = 2
     AND ativo = 1
+    AND idempresa = @idempresa
 
 --END#obterValorTaxaPorKm#

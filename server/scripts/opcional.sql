@@ -18,6 +18,7 @@ FROM
 		AND oi.apagado = 0
 WHERE
 	po.idproduto = @idproduto
+	AND o.idempresa = @idempresa
 
 --END#obterPorProdutoId#
 
@@ -25,9 +26,9 @@ WHERE
 --INIT#adicionarOpcionalItem#
 
 INSERT INTO opcionalitem
-(idopcional, nome, valor)
+(idopcional, nome, valor, idempresa)
 VALUES
-(@idopcional, @nome, @valor)
+(@idopcional, @nome, @valor, @idempresa)
 
 --END#adicionarOpcionalItem#
 
@@ -42,6 +43,7 @@ FROM
     AND op.tiposimples = 1
 WHERE
 	po.idproduto = @idproduto
+	AND op.idempresa = @idempresa
 
 --END#obterProdutoOpcionalPorOpcional#
 
@@ -58,9 +60,9 @@ VALUES
 --INIT#adicionarNovoOpcional#
 
 INSERT INTO opcional
-(nome, tiposimples, minimo, maximo)
+(nome, tiposimples, minimo, maximo, idempresa)
 VALUES
-(@nome, @tiposimples, @minimo, @maximo)
+(@nome, @tiposimples, @minimo, @maximo, @idempresa)
 
 --END#adicionarNovoOpcional#
 
@@ -69,7 +71,7 @@ VALUES
 
 UPDATE opcionalitem
 SET apagado = 1
-WHERE idopcionalitem = @idopcionalitem
+WHERE idopcionalitem = @idopcionalitem AND idempresa = @idempresa
 
 --END#removerOpcionalItem#
 
@@ -90,5 +92,6 @@ FROM
 WHERE
     idopcionalitem = @idopcionalitem
     AND apagado = 0
+    AND idempresa = @idempresa
 
 --END#obterValorPorId#

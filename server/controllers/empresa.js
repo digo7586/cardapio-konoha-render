@@ -4,8 +4,7 @@ const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
 const horarioAberto = require('../common/horarioAberto.js');
-const UsuarioTokenAcesso = require('../common/protecaoAcesso');
-const Acesso = new UsuarioTokenAcesso();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const controllers = () => {
 
@@ -14,8 +13,11 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('obterDados', 'empresa');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -36,7 +38,8 @@ const controllers = () => {
 
 const validarEmpresaAberta = async (req) => {
   try {
-    const idempresa = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+    const idempresa = isolamento.obterEmpresaId(req);
+    if (!idempresa) return { status: 'error', message: 'Loja não identificada.', data: false };
     const sql = await readCommandSql.retornaStringSql('obterHorarios', 'horario');
     const horarios = await db.Query(sql, { idempresa, ignoreAtivo: 1 });
 
@@ -63,8 +66,11 @@ const validarEmpresaAberta = async (req) => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('obterDadosCompletos', 'empresa');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -87,7 +93,8 @@ const validarEmpresaAberta = async (req) => {
         try {
 
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
 
             req.body.idempresa = _empresaId;
 
@@ -118,7 +125,8 @@ const validarEmpresaAberta = async (req) => {
         try {
 
             // obtem a empresa logada
-            let _empresaId = Acesso.retornaCodigoTokenAcesso('IdEmpresa', req.headers['authorization']);
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
 
             req.body.idempresa = _empresaId;
 

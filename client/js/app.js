@@ -1,5 +1,20 @@
 var app = {};
 
+// ---------------------------------------------------------------------------
+// Roteamento por loja — MARCO 3
+// Primeiros segmentos da URL que NUNCA são slug de loja (pastas do cliente,
+// do painel e prefixos das rotas da API).
+// ---------------------------------------------------------------------------
+var SEGMENTOS_RESERVADOS_LOJA = {
+    painel: 1, public: 1, css: 1, js: 1, img: 1, fonts: 1,
+    api: 1, categoria: 1, produto: 1, empresa: 1, pedido: 1,
+    entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
+    login: 1, recuperacao: 1, faturamento: 1, horario: 1,
+    taxaentrega: 1, imagem: 1
+};
+
+var SLUG_LOJA_VALIDO = /^[a-z0-9][a-z0-9-]*$/;
+
 app.event = {
 
     /* validar se empresa esta aberta */
@@ -20,7 +35,7 @@ app.method = {
             if (app.method.validaToken(login)) {
 
                 let xhr = new XMLHttpRequest();
-                xhr.open('GET', url);
+                xhr.open('GET', app.method.urlComLoja(url));
                 xhr.setRequestHeader("Content-Type", 'application/json;charset=utf-8');
                 xhr.setRequestHeader("Authorization", app.method.obterValorSessao('token'));
 
@@ -60,7 +75,7 @@ app.method = {
             if (app.method.validaToken(login)) {
 
                 let xhr = new XMLHttpRequest();
-                xhr.open('POST', url);
+                xhr.open('POST', app.method.urlComLoja(url));
                 xhr.setRequestHeader("Content-Type", 'application/json;charset=utf-8');
                 xhr.setRequestHeader("Authorization", app.method.obterValorSessao('token'));
 
@@ -151,6 +166,57 @@ app.method = {
             return callbackError(ex);
         }
 
+    },
+
+    // slug da loja da página atual (MARCO 3 — roteamento por loja).
+    // Fontes, nesta ordem:
+    //   1. primeiro segmento da URL, quando a página está sob /<slug>/...
+    //      (o slug é guardado na sessão para a navegação seguinte);
+    //   2. slug guardado na sessão — para páginas na raiz alcançadas de
+    //      dentro de uma loja (ex.: pedido.html após finalizar o pedido,
+    //      que o carrinho abre como '/pedido.html');
+    //   3. sem slug = Konoha (comportamento atual, nada muda).
+    // A raiz (/) e /index.html são a Konoha: limpam o slug guardado, para
+    // uma visita anterior a outra loja não contaminar a loja padrão.
+    obterLojaSlug: () => {
+        try {
+            var caminho = window.location.pathname;
+            var partes = caminho.split('/').filter(function (p) { return p.length > 0; });
+            var primeiro = (partes[0] || '').toLowerCase();
+
+            if (caminho === '/' || (partes.length === 1 && primeiro === 'index.html')) {
+                try { sessionStorage.removeItem('lojaSlug'); } catch (e) {}
+                return null;
+            }
+
+            if (SLUG_LOJA_VALIDO.test(primeiro) && !SEGMENTOS_RESERVADOS_LOJA[primeiro]) {
+                try { sessionStorage.setItem('lojaSlug', primeiro); } catch (e) {}
+                return primeiro;
+            }
+
+            var salvo = null;
+            try { salvo = sessionStorage.getItem('lojaSlug'); } catch (e) {}
+            if (salvo && SLUG_LOJA_VALIDO.test(salvo)) return salvo;
+        } catch (e) {}
+        return null;
+    },
+
+    // acrescenta ?loja=<slug> a uma chamada pública quando se está numa
+    // loja (o servidor resolve a loja via resolverLojaPublica antes do
+    // controller). Na raiz (Konoha) não acrescenta nada. Não marca
+    // chamadas do painel (o token já identifica a loja) nem URLs que já
+    // trazem o parâmetro.
+    urlComLoja: (url) => {
+        try {
+            if (typeof url !== 'string' || url.charAt(0) !== '/') return url;
+            if (url.indexOf('loja=') !== -1) return url;
+            if (window.location.pathname.indexOf('/painel/') === 0) return url;
+            var slug = app.method.obterLojaSlug();
+            if (!slug) return url;
+            return url + (url.indexOf('?') !== -1 ? '&' : '?') + 'loja=' + encodeURIComponent(slug);
+        } catch (e) {
+            return url;
+        }
     },
 
     // método para validar se o token existe. É chamado em todas as requisições internas
@@ -311,7 +377,7 @@ app.method = {
     
     try {
         let xhr = new XMLHttpRequest();
-        xhr.open('GET', '/api/horario');  // ✅ Rota pública nova
+        xhr.open('GET', app.method.urlComLoja('/api/horario'));  // ✅ Rota pública nova (+ ?loja= quando sob /<slug>/)
         xhr.setRequestHeader("Content-Type", 'application/json;charset=utf-8');
         // ✅ NÃO adiciona Authorization header!
 

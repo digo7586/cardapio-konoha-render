@@ -2,12 +2,16 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const controllers = () => {
 
     const filtrarFaturamento = async (req) => {
 
         try {
+
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
 
             let datainicio = `${req.body.datainicio} 00:00:00`;
             let datafim = `${req.body.datafim} 23:59:59`;
@@ -42,7 +46,8 @@ const controllers = () => {
 
             var parametros = {
                 datainicio: datainicio,
-                datafim: datafim
+                datafim: datafim,
+                idempresa: empresaId
             };
             categorias.forEach((c, i) => { parametros['cat' + i] = c; });
 
@@ -68,6 +73,9 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             let datainicio = `${req.body.datainicio} 00:00:00`;
             let datafim = `${req.body.datafim} 23:59:59`;
 
@@ -92,7 +100,8 @@ const controllers = () => {
 
             var parametros = {
                 datainicio: datainicio,
-                datafim: datafim
+                datafim: datafim,
+                idempresa: empresaId
             };
             categorias.forEach((c, i) => { parametros['cat' + i] = c; });
 

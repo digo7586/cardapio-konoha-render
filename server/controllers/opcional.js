@@ -2,6 +2,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const controllers = () => {
 
@@ -10,10 +11,13 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             let idproduto = req.params.idproduto;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPorProdutoId', 'opcional');
-            var result = await db.Query(ComandoSQL, { idproduto: idproduto });
+            var result = await db.Query(ComandoSQL, { idproduto: idproduto, idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -36,6 +40,19 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // Primeiro, valida a posse do produto (antes de qualquer INSERT).
+            var ComandoSQLProduto = await readCommandSql.retornaStringSql('obterPorId', 'produto');
+            var produtoDono = await db.Query(ComandoSQLProduto, { idproduto: req.body.idproduto, idempresa: empresaId });
+            if (!produtoDono || produtoDono.length === 0) {
+                return isolamento.erroSemPermissao();
+            }
+
+            // a loja do token sempre vence o que vier do cliente
+            req.body.idempresa = empresaId;
+
             // valida se é um opcional simples
             if (req.body.simples) {
 
@@ -43,7 +60,7 @@ const controllers = () => {
 
                 // valida se o opcional simples já existe no produto
                 var ComandoSQLSelect = await readCommandSql.retornaStringSql('obterProdutoOpcionalPorOpcional', 'opcional');
-                var result = await db.Query(ComandoSQLSelect, { idproduto: req.body.idproduto });
+                var result = await db.Query(ComandoSQLSelect, { idproduto: req.body.idproduto, idempresa: empresaId });
 
                 if (result == undefined || result.length == 0) {
 
@@ -55,13 +72,15 @@ const controllers = () => {
                         nome: 'Opcionais',
                         tiposimples: 1,
                         minimo: 0,
-                        maximo: 0
+                        maximo: 0,
+                        idempresa: empresaId
                     });
 
-                    if (novoOpcional.insertId != undefined && novoOpcional.insertId > 0) {
+                    var novoOpcionalId = isolamento.obterInsertId(novoOpcional);
+                    if (novoOpcionalId != undefined && novoOpcionalId > 0) {
 
                         // seta o novo id
-                        req.body.idopcional = novoOpcional.insertId;
+                        req.body.idopcional = novoOpcionalId;
 
                         // adiciona o opcional item
                         var ComandoSQLAddItem = await readCommandSql.retornaStringSql('adicionarOpcionalItem', 'opcional');
@@ -69,7 +88,7 @@ const controllers = () => {
 
                         // adiciona o opcional no produto
                         var ComandoSQLAddOpcionalProduto = await readCommandSql.retornaStringSql('adicionarOpcionalProduto', 'opcional');
-                        await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcional.insertId });
+                        await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId });
 
 
                         return {
@@ -113,14 +132,16 @@ const controllers = () => {
                     nome: req.body.titulo,
                     tiposimples: 0,
                     minimo: req.body.minimoOpcao,
-                    maximo: req.body.maximoOpcao
+                    maximo: req.body.maximoOpcao,
+                    idempresa: empresaId
                 });
 
-                if (novoOpcional.insertId != undefined && novoOpcional.insertId > 0) {
+                var novoOpcionalId = isolamento.obterInsertId(novoOpcional);
+                if (novoOpcionalId != undefined && novoOpcionalId > 0) {
 
                     // adiciona o opcional no produto
                     var ComandoSQLAddOpcionalProduto = await readCommandSql.retornaStringSql('adicionarOpcionalProduto', 'opcional');
-                    await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcional.insertId });
+                    await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId });
 
 
                     // adiciona os opcionais itens
@@ -132,7 +153,8 @@ const controllers = () => {
                     await Promise.all(
                         req.body.lista.map(async (element) => {
                             console.log('salvar: ', element)
-                            element.idopcional = novoOpcional.insertId;
+                            element.idopcional = novoOpcionalId;
+                            element.idempresa = empresaId;
                             await db.Query(ComandoSQLAddItem, element);
                             await sleep(500);
                         })
@@ -170,8 +192,18 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // a loja do token sempre vence o que vier do cliente
+            req.body.idempresa = empresaId;
+
             var ComandoSQL = await readCommandSql.retornaStringSql('removerOpcionalItem', 'opcional');
             var result = await db.Query(ComandoSQL, req.body);
+
+            if (!isolamento.afetouLinha(result)) {
+                return isolamento.erroSemPermissao();
+            }
 
             return {
                 status: 'success',

@@ -9,7 +9,7 @@ FROM
 WHERE
 	idpedidostatus = 5
     AND datafinalizado BETWEEN @datainicio AND @datafim
-    @filtroCategoria
+    @filtroCategoria AND idempresa = @idempresa
 GROUP BY
 	filtro
 ORDER BY
@@ -31,7 +31,7 @@ FROM
 WHERE
     pe.idpedidostatus = 5
     AND pe.datafinalizado BETWEEN @datainicio AND @datafim
-    @filtroCategoria
+    @filtroCategoria AND pe.idempresa = @idempresa
 GROUP BY
     pi.idproduto, p.nome
 ORDER BY

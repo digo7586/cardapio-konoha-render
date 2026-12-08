@@ -2,6 +2,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 
 const ctImagem = require('../controllers/imagem')
 
@@ -12,8 +13,11 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('listaCardapio', 'produto');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -35,10 +39,13 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             const id = req.params.id;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPorId', 'produto');
-            var result = await db.Query(ComandoSQL, { idproduto: id });
+            var result = await db.Query(ComandoSQL, { idproduto: id, idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -60,10 +67,13 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             const id = req.params.id;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPorCategoriaId', 'produto');
-            var result = await db.Query(ComandoSQL, { idcategoria: id });
+            var result = await db.Query(ComandoSQL, { idcategoria: id, idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -85,6 +95,12 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // a loja do token sempre vence o que vier do cliente
+            req.body.idempresa = empresaId;
+
             // valida se é pra adicionar ou atualizar um produto
 
             var idproduto = req.body.idproduto;
@@ -98,6 +114,10 @@ const controllers = () => {
 
                 console.log(result);
 
+                if (!isolamento.afetouLinha(result)) {
+                    return isolamento.erroSemPermissao();
+                }
+
                 return {
                     status: "success",
                     message: "Produto atualizado com sucesso!"
@@ -109,6 +129,13 @@ const controllers = () => {
                 if (!req.body.ordem || req.body.ordem === null) {
                     req.body.ordem = 1;
                  }
+
+                // novo produto: a categoria precisa pertencer à loja
+                var ComandoSQLCategoria = await readCommandSql.retornaStringSql('obterPorId', 'categoria');
+                var categoriaDono = await db.Query(ComandoSQLCategoria, { idcategoria: req.body.idcategoria, idempresa: empresaId });
+                if (!categoriaDono || categoriaDono.length === 0) {
+                    return isolamento.erroSemPermissao();
+                }
 
                 // adicionar produto
 
@@ -139,17 +166,30 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var lista = req.body;
 
-            const promises = await lista.map(async elem => {
-                new Promise(async (resolve, reject) => {
+            // Pré-validação de posse: todos os produtos da lista precisam
+            // pertencer à loja antes de qualquer UPDATE ser executado.
+            if (Array.isArray(lista) && lista.length > 0) {
+                var placeholders = lista.map((_, i) => `@id${i}`).join(', ');
+                var ComandoSQLContagem = await readCommandSql.retornaStringSql('contarPorIds', 'produto');
+                ComandoSQLContagem = ComandoSQLContagem.replace('@filtroIds', placeholders);
+                var parametrosContagem = { idempresa: empresaId };
+                lista.forEach((elem, i) => { parametrosContagem['id' + i] = elem.idproduto; });
+                var contagem = await db.Query(ComandoSQLContagem, parametrosContagem);
+                var total = contagem && contagem[0] ? Number(contagem[0].total) : 0;
+                if (total !== lista.length) {
+                    return isolamento.erroSemPermissao();
+                }
+            }
 
-                    var ComandoSQL = await readCommandSql.retornaStringSql('atualizarOrdemProduto', 'produto');
-                    await db.Query(ComandoSQL, elem);
-
-                    resolve(elem);
-
-                });
+            const promises = lista.map(async elem => {
+                var ComandoSQL = await readCommandSql.retornaStringSql('atualizarOrdemProduto', 'produto');
+                await db.Query(ComandoSQL, { idproduto: elem.idproduto, ordem: elem.ordem, idempresa: empresaId });
+                return elem;
             })
 
             await Promise.all(promises);
@@ -174,6 +214,9 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var idproduto = req.body.idproduto;
 
             // cria um ID baseado na data e hora (para ser único), para passar pra imagem na hora de copiar
@@ -182,7 +225,12 @@ const controllers = () => {
             // obtem as informações do produto
 
             var ComandoSQLProduto = await readCommandSql.retornaStringSql('obterPorId', 'produto');
-            var dados_produto = await db.Query(ComandoSQLProduto, { idproduto: idproduto });
+            var dados_produto = await db.Query(ComandoSQLProduto, { idproduto: idproduto, idempresa: empresaId });
+
+            // o produto precisa pertencer à loja (antes de qualquer escrita)
+            if (!dados_produto || dados_produto.length === 0) {
+                return isolamento.erroSemPermissao();
+            }
 
             // guarda o valor da imagem antiga
             const imagemOld = dados_produto[0].imagem;
@@ -190,6 +238,7 @@ const controllers = () => {
             // altera o nome para "Cópia" e o nome da imagem para o ID criado
             dados_produto[0].nome = dados_produto[0].nome + " - Cópia";
             dados_produto[0].imagem = idImagemNovo + "-" + dados_produto[0].imagem;
+            dados_produto[0].idempresa = empresaId;
 
             // adiciona no banco
             var ComandoSQLAddProduto = await readCommandSql.retornaStringSql('adicionarProduto', 'produto');
@@ -219,16 +268,25 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var idproduto = req.body.idproduto;
 
             // obtem o produto (para pegar a url da imagem)
             var ComandoSQLSelect = await readCommandSql.retornaStringSql('obterPorId', 'produto');
-            const produto = await db.Query(ComandoSQLSelect, { idproduto: idproduto });
+            const produto = await db.Query(ComandoSQLSelect, { idproduto: idproduto, idempresa: empresaId });
+
+            // o produto precisa pertencer à loja (antes do delete e da
+            // remoção da imagem)
+            if (!produto || produto.length === 0) {
+                return isolamento.erroSemPermissao();
+            }
 
             // remove o produto
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerPorProdutoId', 'produto');
-            await db.Query(ComandoSQL, { idproduto: idproduto });
+            await db.Query(ComandoSQL, { idproduto: idproduto, idempresa: empresaId });
 
             // remove a imagem do produto
             // cria um objeto da mesma estrutura que o método espera
@@ -260,6 +318,9 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var idproduto = Number(req.body.idproduto);
             var ativo = Number(req.body.ativo);
 
@@ -271,7 +332,11 @@ const controllers = () => {
             }
 
             var ComandoSQL = await readCommandSql.retornaStringSql('atualizarDisponibilidadeProduto', 'produto');
-            await db.Query(ComandoSQL, { idproduto: idproduto, ativo: ativo });
+            var resultado = await db.Query(ComandoSQL, { idproduto: idproduto, ativo: ativo, idempresa: empresaId });
+
+            if (!isolamento.afetouLinha(resultado)) {
+                return isolamento.erroSemPermissao();
+            }
 
             return {
                 status: 'success',

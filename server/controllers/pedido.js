@@ -3,6 +3,7 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 const UsuarioTokenAcesso = require('../common/protecaoAcesso');
 const Acesso = new UsuarioTokenAcesso();
 
@@ -24,9 +25,16 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             // primeiro obtem a lat e long do endereço da empresa
             var ComandoSQL = await readCommandSql.retornaStringSql('obterDadosCompletos', 'empresa');
-            var empresa = await db.Query(ComandoSQL);
+            var empresa = await db.Query(ComandoSQL, { idempresa: empresaId });
+
+            if (!empresa || empresa.length === 0) {
+                return { status: 'error', message: 'Loja não identificada.' };
+            }
 
             const enderecoEmpresa = `${empresa[0].endereco}, ${empresa[0].numero}, ${empresa[0].bairro}, ${empresa[0].cidade}-${empresa[0].estado}, ${empresa[0].cep}`;
             const urlEncodeEmpresa = encodeURI(enderecoEmpresa);
@@ -118,7 +126,7 @@ const controllers = () => {
 
             // obtem qual taxa se adequa a esta distancia
             var ComandoSQLTaxa = await readCommandSql.retornaStringSql('obterValorTaxaPorKm', 'entrega');
-            var taxas = await db.Query(ComandoSQLTaxa, { distancia: distanciaKm });
+            var taxas = await db.Query(ComandoSQLTaxa, { distancia: distanciaKm, idempresa: empresaId });
 
             if (taxas.length > 0) {
                 return {
@@ -175,6 +183,17 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // Loja bloqueada não aceita pedidos (defesa em profundidade: o
+            // resolver já barra o slug bloqueado no público — ver §5.1).
+            var sqlEmpresaAtiva = await readCommandSql.retornaStringSql('obterEmpresaPorId', 'empresa');
+            var empresaPedido = await db.Query(sqlEmpresaAtiva, { idempresa: empresaId });
+            if (!empresaPedido || empresaPedido.length === 0 || Number(empresaPedido[0].ativo) !== 1) {
+                return { status: 'error', message: 'Loja indisponível no momento.' };
+            }
+
             var pedido = req.body;
 
             if (!pedido.cart || !Array.isArray(pedido.cart) || pedido.cart.length === 0) {
@@ -205,7 +224,7 @@ const controllers = () => {
                     };
                 }
 
-                var produtoDb = await db.Query(ComandoSQLPrecoProduto, { idproduto: item.idproduto });
+                var produtoDb = await db.Query(ComandoSQLPrecoProduto, { idproduto: item.idproduto, idempresa: empresaId });
                 if (!produtoDb || produtoDb.length === 0 || produtoDb[0].valor == null) {
                     return {
                         status: 'error',
@@ -217,7 +236,7 @@ const controllers = () => {
 
                 var opcionais = Array.isArray(item.opcionais) ? item.opcionais : [];
                 for (const opc of opcionais) {
-                    var opcionalDb = await db.Query(ComandoSQLPrecoOpcional, { idopcionalitem: opc.idopcionalitem });
+                    var opcionalDb = await db.Query(ComandoSQLPrecoOpcional, { idopcionalitem: opc.idopcionalitem, idempresa: empresaId });
                     if (!opcionalDb || opcionalDb.length === 0 || opcionalDb[0].valor == null) {
                         return {
                             status: 'error',
@@ -239,7 +258,7 @@ const controllers = () => {
             if (pedido.entrega) {
                 if (pedido.idtaxaentrega !== undefined && pedido.idtaxaentrega !== null && pedido.idtaxaentrega !== '') {
                     var ComandoSQLTaxasAtivas = await readCommandSql.retornaStringSql('obterTaxaEntregaAtiva', 'entrega');
-                    var taxasAtivas = await db.Query(ComandoSQLTaxasAtivas);
+                    var taxasAtivas = await db.Query(ComandoSQLTaxasAtivas, { idempresa: empresaId });
                     var taxaValida = (taxasAtivas || []).find((t) => Number(t.idtaxaentrega) === Number(pedido.idtaxaentrega));
                     if (!taxaValida) {
                         return {
@@ -253,6 +272,19 @@ const controllers = () => {
                 total += taxaEntregaValor;
             }
             // Retirada: sem taxa de entrega.
+
+            // Forma de pagamento: precisa estar entre as formas ativas
+            // configuradas para a loja (o id vindo do cliente não é
+            // confiado — qualquer id fora da lista é rejeitado).
+            var ComandoSQLFormasAtivas = await readCommandSql.retornaStringSql('obterFormasPagamentoAtivas', 'formapagamento');
+            var formasAtivas = await db.Query(ComandoSQLFormasAtivas, { idempresa: empresaId });
+            var formaValida = (formasAtivas || []).find((f) => Number(f.idformapagamento) === Number(pedido.idformapagamento));
+            if (!formaValida) {
+                return {
+                    status: 'error',
+                    message: 'Forma de pagamento inválida.'
+                };
+            }
 
             console.log('total', total);
 
@@ -272,7 +304,8 @@ const controllers = () => {
                 estado: pedido.entrega ? pedido.endereco.estado : null,
                 nomecliente: pedido.nomecliente,
                 telefonecliente: pedido.telefonecliente,
-                datacadastro: moment().tz('America/Sao_Paulo').format('YYYY-MM-DD HH:mm:ss')
+                datacadastro: moment().tz('America/Sao_Paulo').format('YYYY-MM-DD HH:mm:ss'),
+                idempresa: empresaId
             }
 
             console.log('dados', dados)
@@ -280,9 +313,10 @@ const controllers = () => {
             // primeiro, salva o pedido
             var ComandoSQLAddPedido = await readCommandSql.retornaStringSql('salvarPedido', 'pedido');
             var novoPedido = await db.Query(ComandoSQLAddPedido, dados);
+            var novoPedidoId = isolamento.obterInsertId(novoPedido);
 
             // se tudo der ok, salva as outras informações
-            if (novoPedido.insertId != undefined && novoPedido.insertId > 0) {
+            if (novoPedidoId != undefined && novoPedidoId > 0) {
 
                 var ComandoSQLAddPedidoItem = await readCommandSql.retornaStringSql('salvarPedidoItem', 'pedido');
 
@@ -291,22 +325,25 @@ const controllers = () => {
                     pedido.cart.map(async (element) => {
 
                         var novoPedidoItem = await db.Query(ComandoSQLAddPedidoItem, {
-                            idpedido: novoPedido.insertId,
+                            idpedido: novoPedidoId,
                             idproduto: element.idproduto,
                             quantidade: element.quantidade,
-                            observacao: element.observacao.length > 0 ? element.observacao : null
+                            observacao: element.observacao.length > 0 ? element.observacao : null,
+                            idempresa: empresaId
                         });
 
                         // agora salva os opcionais
                         var ComandoSQLAddPedidoItemOpcional = await readCommandSql.retornaStringSql('salvarPedidoItemOpcional', 'pedido');
 
-                        if (novoPedidoItem.insertId != undefined && novoPedidoItem.insertId > 0) {
+                        var novoPedidoItemId = isolamento.obterInsertId(novoPedidoItem);
+                        if (novoPedidoItemId != undefined && novoPedidoItemId > 0) {
 
                             await Promise.all(
                                 element.opcionais.map(async (e) => {
                                     await db.Query(ComandoSQLAddPedidoItemOpcional, {
-                                        idpedidoitem: novoPedidoItem.insertId,
+                                        idpedidoitem: novoPedidoItemId,
                                         idopcionalitem: e.idopcionalitem,
+                                        idempresa: empresaId
                                     });
                                 })
                             )
@@ -320,7 +357,7 @@ const controllers = () => {
                 return {
                     status: 'success',
                     message: 'Pedido realizado!',
-                    order: novoPedido.insertId // <--- Só o id do pedido
+                    order: novoPedidoId // <--- Só o id do pedido
                 }
 
             }
@@ -344,6 +381,9 @@ const controllers = () => {
     const obterPedidoPorId = async (req) => {
 
         try {
+
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
 
             var hash = req.params.idpedido;
             var idpedido = 0;
@@ -370,13 +410,35 @@ const controllers = () => {
                 };
             }
 
-            // Sem token de admin válido, só quem fez o pedido pode
-            // consultá-lo: é preciso informar o telefone usado no pedido
-            // (?telefone=...). Sem o telefone — ou com o telefone errado —
-            // a resposta é a mesma de pedido inexistente, para não revelar
-            // se o pedido existe. O painel (com token válido) continua
-            // consultando só pelo ID, como antes.
-            if (!Acesso.tokenValido(req)) {
+            // O pedido precisa pertencer à loja da requisição — o telefone
+            // sozinho não basta (o mesmo telefone pode pedir em duas
+            // lojas). Qualquer falha devolve o mesmo erro genérico, para
+            // não revelar se o pedido existe (sem oráculo).
+            var empresaDoPedido = Number(pedido[0].idempresa);
+            var token = Acesso.tokenValido(req);
+            if (token) {
+                // Painel: o admin só vê pedido da própria loja.
+                if (Number(token.IdEmpresa) !== empresaDoPedido) {
+                    return {
+                        status: 'error',
+                        message: 'Pedido não encontrado.'
+                    };
+                }
+            } else {
+                // Cliente: telefone conferido E pedido da loja da requisição.
+                if (empresaDoPedido !== empresaId) {
+                    return {
+                        status: 'error',
+                        message: 'Pedido não encontrado.'
+                    };
+                }
+
+                // Sem token de admin válido, só quem fez o pedido pode
+                // consultá-lo: é preciso informar o telefone usado no pedido
+                // (?telefone=...). Sem o telefone — ou com o telefone errado —
+                // a resposta é a mesma de pedido inexistente, para não revelar
+                // se o pedido existe. O painel (com token válido) continua
+                // consultando só pelo ID, como antes.
                 var telefoneInformado = req.query && req.query.telefone
                     ? String(req.query.telefone).replace(/\D/g, '')
                     : '';
@@ -396,7 +458,7 @@ const controllers = () => {
 
                 // busca os itens do carrinho
                 var ComandoSQLItens = await readCommandSql.retornaStringSql('obterItensPedido', 'pedido');
-                var itens = await db.Query(ComandoSQLItens, { idpedido: idpedido });
+                var itens = await db.Query(ComandoSQLItens, { idpedido: idpedido, idempresa: token ? Number(token.IdEmpresa) : empresaId });
 
                 return {
                     status: 'success',
@@ -427,14 +489,17 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var idpedidostatus = req.params.idpedidostatus;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterPedidoPorStatus', 'pedido');
-            var result = await db.Query(ComandoSQL, { idpedidostatus: idpedidostatus });
+            var result = await db.Query(ComandoSQL, { idpedidostatus: idpedidostatus, idempresa: empresaId });
 
             // além disso, já obtem os totais de cada tab e manda no retorno
             var ComandoSQLTotais = await readCommandSql.retornaStringSql('obterTotaisPedidos', 'pedido');
-            var totais = await db.Query(ComandoSQLTotais);
+            var totais = await db.Query(ComandoSQLTotais, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -457,16 +522,32 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
+            // Checa a posse ANTES de qualquer UPDATE: mover pedido de outra
+            // loja não executa nada.
+            var ComandoSQLPedido = await readCommandSql.retornaStringSql('obterPedidoPorId', 'pedido');
+            var pedidoDono = await db.Query(ComandoSQLPedido, { idpedido: req.body.idpedido });
+            if (!pedidoDono || pedidoDono.length === 0 || Number(pedidoDono[0].idempresa) !== empresaId) {
+                return isolamento.erroSemPermissao();
+            }
+
+            var resultado;
             if (req.body.tab == 5) {
 
                 // finalizar pedido
 
                 var ComandoSQL = await readCommandSql.retornaStringSql('atualizarStatusPedidoFinalizado', 'pedido');
-                await db.Query(ComandoSQL, { idpedidostatus: req.body.tab, idpedido: req.body.idpedido });
+                resultado = await db.Query(ComandoSQL, { idpedidostatus: req.body.tab, idpedido: req.body.idpedido, idempresa: empresaId });
             }
             else {
                 var ComandoSQL = await readCommandSql.retornaStringSql('atualizarStatusPedido', 'pedido');
-                await db.Query(ComandoSQL, { idpedidostatus: req.body.tab, idpedido: req.body.idpedido });
+                resultado = await db.Query(ComandoSQL, { idpedidostatus: req.body.tab, idpedido: req.body.idpedido, idempresa: empresaId });
+            }
+
+            if (!isolamento.afetouLinha(resultado)) {
+                return isolamento.erroSemPermissao();
             }
 
             return {
@@ -489,13 +570,17 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             let datainicio = `${req.body.datainicio} 00:00:00`;
             let datafim = `${req.body.datafim} 23:59:59`;
 
             var ComandoSQL = await readCommandSql.retornaStringSql('historicoPedidos', 'pedido');
             var result = await db.Query(ComandoSQL, {
                 datainicio: datainicio,
-                datafim: datafim
+                datafim: datafim,
+                idempresa: empresaId
             });
 
             return {

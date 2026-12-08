@@ -2,12 +2,16 @@ const AcessoDados = require('../db/acessodados.js');
 const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
+const isolamento = require('../common/isolamentoLoja.js');
 const UsuarioTokenAcesso = require('../common/protecaoAcesso');
 const Acesso = new UsuarioTokenAcesso();
 
 const controllers = () => {
 
     // Obtem os dados da empresa
+    // tipoentrega é GLOBAL (exceção documentada, Marco 2 §1.3): só 2 linhas
+    // (Delivery/Retirada), referência compartilhada entre as lojas.
+    // Ressalva: ativar/desativar ou mudar o tempo afeta todas as lojas.
     const obterTiposEntrega = async (req) => {
 
         try {
@@ -86,8 +90,11 @@ const controllers = () => {
 
         try {
 
+            var empresaId = isolamento.obterEmpresaId(req);
+            if (!empresaId) return isolamento.erroSemLoja();
+
             var ComandoSQL = await readCommandSql.retornaStringSql('obterTaxaEntregaAtiva', 'entrega');
-            var result = await db.Query(ComandoSQL);
+            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
