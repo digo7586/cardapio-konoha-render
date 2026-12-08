@@ -206,9 +206,11 @@ pedido.method = {
             // para o brand.css pintar a última etapa de verde (antes ela
             // ficava em brasa, cor de "Em entrega"). A classe usa as
             // variáveis --status-* que já existem no brand.css.
+            // Correção 2026-12-08: o subtítulo depende do tipo do pedido —
+            // retirada não é "entregue", é "retirado".
             indo = indo.replace(/\${status}/g, 'active status-concluido')
                 .replace(/\${status-icon}/g, '')
-                .replace(/\${descricao}/g, 'Seu pedido foi entregue')
+                .replace(/\${descricao}/g, data.idtipoentrega == 1 ? 'Seu pedido foi entregue' : 'Seu pedido foi retirado')
 
         }
 
@@ -266,14 +268,17 @@ pedido.method = {
         document.querySelector("#lblTelefoneCliente").innerText = ORDER.telefonecliente;
 
         document.querySelector("#lblFormaPagamentoTitulo").innerText = data.formapagamento;
-        document.querySelector("#lblFormaPagamentoDescricao").innerText = 'Pagamento na entrega do pedido';
+        // Correção 2026-12-08: na retirada o pagamento acontece na retirada,
+        // não "na entrega do pedido".
+        let descricaoPagamento = data.idtipoentrega == 1 ? 'Pagamento na entrega do pedido' : 'Pagamento na retirada do pedido';
+        document.querySelector("#lblFormaPagamentoDescricao").innerText = descricaoPagamento;
 
         if (ORDER.idformapagamento == 1) {
             document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-receipt"></i>';
         }
         else if (ORDER.idformapagamento == 2) {
             document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-coins"></i>';
-            document.querySelector("#lblFormaPagamentoDescricao").innerText = ORDER.troco > 0 ? `Troco para: ${ORDER.troco} reais` : 'Pagamento na entrega do pedido';
+            document.querySelector("#lblFormaPagamentoDescricao").innerText = ORDER.troco > 0 ? `Troco para: ${ORDER.troco} reais` : descricaoPagamento;
         }
         else {
             document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-credit-card"></i>';
