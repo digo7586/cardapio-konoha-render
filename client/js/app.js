@@ -315,10 +315,235 @@ app.method = {
         } catch (e) {}
     },
 
+    // ------------------------------------------------------------------
+    // Indicador de pedido novo (2026-12-08)
+    //
+    // O usuário pediu um sinal visível em QUALQUER página do painel
+    // quando chega um pedido novo, sem precisar estar na aba Pedidos:
+    // uma bolinha com contador no cabeçalho (ao lado do hambúrguer)
+    // + um selo no item "Pedidos" da gaveta + um toast ao chegar.
+    //
+    // O que conta como "novo": pedidos pendentes que chegaram desde
+    // a última vez que ele abriu a aba Pedidos. A referência vive no
+    // localStorage (chave konoha_pendentes_vistos) e é atualizada
+    // pela aba Pedidos (pedidos.js, carregarTotais). A verificação
+    // usa GET /pedido/painel/1 (mesmo endpoint do resumo da home e
+    // da lista de pedidos) e NUNCA recarrega a página nem redesenha
+    // listas — só atualiza bolinha/selo e dispara o toast.
+    //
+    // Tudo aqui é injeção via JS: nenhum HTML do painel foi editado.
+    // Se o ponto de ancoragem não existir na página, falha
+    // silenciosamente (try/catch em cada método).
+    // ------------------------------------------------------------------
+
+    // Estado do monitor (só em memória; a referência de vistos é o
+    // único dado persistido, no localStorage).
+    monitorPedidoNovo: {
+        intervaloId: null,   // id do setInterval de 30s (null = parado)
+        novosAnterior: null, // contagem de novos da verificação anterior
+        emAndamento: false   // evita duas verificações sobrepostas
+    },
+
+    // Indica se esta página é do painel logado: existe o botão do
+    // menu mobile (só as páginas do painel logado o têm — login,
+    // esqueci-senha e redefinir-senha não têm, e o cardápio do
+    // cliente também não) e há token válido na sessão. O polling de
+    // pedidos novos só roda aqui.
+    painelLogado: () => {
+        try {
+            if (!document.querySelector('.btn-menu-mobile')) return false;
+            var token = app.method.obterValorSessao('token');
+            return !(token == undefined || token == null || token == "" || token == 'null');
+        } catch (e) {
+            return false;
+        }
+    },
+
+    // Indica se a página atual é a aba Pedidos. Lá a própria lista
+    // já mostra o pedido (atualiza a cada 10s) e o pedidos.js cuida
+    // da referência de vistos — o monitor não roda nessa página.
+    estaNaAbaPedidos: () => {
+        try {
+            return window.location.pathname.toLowerCase().indexOf('/painel/pedidos.html') !== -1;
+        } catch (e) {
+            return false;
+        }
+    },
+
+    // Lê a referência de pendentes vistos (número) ou null na
+    // primeira vez (sem referência salva).
+    lerPedidosVistos: () => {
+        try {
+            var v = localStorage.getItem('konoha_pendentes_vistos');
+            if (v === null || v === undefined || v === '') return null;
+            var n = parseInt(v, 10);
+            return (Number.isFinite(n) && n >= 0) ? n : null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    // Grava a referência de pendentes vistos.
+    gravarPedidosVistos: (quantidade) => {
+        try {
+            localStorage.setItem('konoha_pendentes_vistos', String(Math.max(0, Number(quantidade) || 0)));
+        } catch (e) {}
+    },
+
+    // Chamado pela aba Pedidos (pedidos.js, carregarTotais): o
+    // usuário está vendo os pendentes, então a referência vira a
+    // contagem atual e a bolinha some na hora.
+    marcarPedidosVistos: (pendentes) => {
+        try {
+            app.method.gravarPedidosVistos(pendentes);
+            app.method.atualizarIndicadorPedidoNovo(0);
+        } catch (e) {}
+    },
+
+    // Cria (se ainda não existir) e atualiza a bolinha do cabeçalho
+    // e o selo da gaveta com a contagem de pedidos novos. Com 0,
+    // remove os dois. Acima de 99 mostra "99+".
+    atualizarIndicadorPedidoNovo: (novos) => {
+        try {
+            novos = Math.max(0, Number(novos) || 0);
+            var rotulo = novos > 99 ? '99+' : String(novos);
+
+            // --- bolinha no cabeçalho, logo depois do hambúrguer ---
+            // <a> para ./pedidos.html. O botão some no computador
+            // (painel.css: display none a partir de 992px), mas a
+            // bolinha fica: ela é irmã do botão, não filha dele.
+            var botaoMenu = document.querySelector('.btn-menu-mobile');
+            var bolinha = document.querySelector('#alerta-pedido-novo');
+            if (novos > 0 && botaoMenu) {
+                if (!bolinha) {
+                    bolinha = document.createElement('a');
+                    bolinha.id = 'alerta-pedido-novo';
+                    bolinha.href = './pedidos.html';
+                    bolinha.className = 'alerta-pedido-novo';
+                    botaoMenu.parentNode.insertBefore(bolinha, botaoMenu.nextSibling);
+                }
+                bolinha.textContent = rotulo;
+                bolinha.setAttribute('aria-label', 'Ver ' + novos + (novos === 1 ? ' pedido novo' : ' pedidos novos'));
+            } else if (bolinha) {
+                bolinha.remove();
+            }
+
+            // --- selo no item "Pedidos" da gaveta ---
+            var itemPedidos = document.querySelector('.menu-item[href$="pedidos.html"]');
+            var selo = document.querySelector('#selo-pedido-novo');
+            if (novos > 0 && itemPedidos) {
+                if (!selo) {
+                    selo = document.createElement('span');
+                    selo.id = 'selo-pedido-novo';
+                    selo.className = 'selo-pedido-novo';
+                    itemPedidos.appendChild(selo);
+                }
+                selo.textContent = rotulo;
+            } else if (selo) {
+                selo.remove();
+            }
+        } catch (e) {}
+    },
+
+    // Uma verificação: busca os totais e atualiza bolinha/selo; se
+    // a contagem de novos SUBIU desde a verificação anterior, avisa
+    // com o toast padrão (brasa, clicável para Pedidos).
+    verificarPedidosNovos: () => {
+        var estado = app.method.monitorPedidoNovo;
+        if (estado.emAndamento) return;
+        if (!app.method.painelLogado()) return;
+        estado.emAndamento = true;
+
+        app.method.get('/pedido/painel/1',
+            (response) => {
+                estado.emAndamento = false;
+                try {
+                    if (!response || response.status === 'error' || !response.totais) return;
+                    var pendentes = Number(response.totais.pendente) || 0;
+
+                    var vistos = app.method.lerPedidosVistos();
+                    if (vistos === null) {
+                        // Primeira vez: inicializa a referência com a
+                        // contagem atual — pedidos antigos não geram
+                        // bolinha, só o que chegar depois da ativação.
+                        app.method.gravarPedidosVistos(pendentes);
+                        estado.novosAnterior = 0;
+                        app.method.atualizarIndicadorPedidoNovo(0);
+                        return;
+                    }
+
+                    if (pendentes < vistos) {
+                        // Pendentes caíram (pedido atendido em outro
+                        // aparelho): sincroniza a referência para a
+                        // bolinha não ficar presa.
+                        app.method.gravarPedidosVistos(pendentes);
+                        vistos = pendentes;
+                    }
+
+                    var novos = Math.max(0, pendentes - vistos);
+                    var subiu = estado.novosAnterior !== null && novos > estado.novosAnterior;
+                    estado.novosAnterior = novos;
+                    app.method.atualizarIndicadorPedidoNovo(novos);
+
+                    if (subiu) {
+                        var texto = novos === 1
+                            ? 'Novo pedido recebido!'
+                            : novos + ' novos pedidos recebidos!';
+                        app.method.mensagem(texto, 'brasa', 6000, function () {
+                            window.location.href = './pedidos.html';
+                        });
+                    }
+                } catch (e) {}
+            },
+            () => { estado.emAndamento = false; }
+        );
+    },
+
+    // Liga o monitor de pedidos novos: verificação imediata + a
+    // cada 30 segundos. Pausa com a aba oculta (visibilitychange)
+    // e verifica de novo na volta. Só roda no painel logado e
+    // fora da aba Pedidos (ver estaNaAbaPedidos).
+    iniciarMonitorPedidoNovo: () => {
+        try {
+            if (!app.method.painelLogado()) return;
+            if (app.method.estaNaAbaPedidos()) return;
+            var estado = app.method.monitorPedidoNovo;
+            if (estado.intervaloId !== null) return;
+
+            var iniciarIntervalo = function () {
+                if (estado.intervaloId !== null) return;
+                estado.intervaloId = setInterval(app.method.verificarPedidosNovos, 30000);
+            };
+            var pararIntervalo = function () {
+                if (estado.intervaloId !== null) {
+                    clearInterval(estado.intervaloId);
+                    estado.intervaloId = null;
+                }
+            };
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    pararIntervalo();
+                } else {
+                    app.method.verificarPedidosNovos();
+                    iniciarIntervalo();
+                }
+            });
+
+            app.method.verificarPedidosNovos();
+            iniciarIntervalo();
+        } catch (e) {}
+    },
+
     // método genérico para mensagens
-    mensagem: (texto, cor = 'red', tempo = 3500) => {
+    // aoClicar (opcional): função chamada ao clicar no toast — ex.:
+    // o aviso de pedido novo leva para a aba Pedidos.
+    mensagem: (texto, cor = 'red', tempo = 3500, aoClicar) => {
 
         let container = document.querySelector('#container-mensagens');
+
+        // Sem o contêiner na página, não há onde exibir (não quebra nada).
+        if (!container) return;
 
         // Travar até 3 mensagens
         if (container.childElementCount === 3) {
@@ -329,7 +554,19 @@ app.method = {
 
         let msg = `<div id="msg-${id}" class="animated fadeInDown toast ${cor}">${texto}</div>`;
 
-        container.innerHTML += msg;
+        // insertAdjacentHTML (e não innerHTML +=): acrescenta sem
+        // recriar os toasts que já estão na tela — com innerHTML +=
+        // os listeners de clique dos toasts anteriores se perderiam.
+        container.insertAdjacentHTML('beforeend', msg);
+
+        // Toast clicável: cursor de link + ação ao clicar.
+        if (typeof aoClicar === 'function') {
+            var elToast = document.querySelector(`#msg-${id}`);
+            if (elToast) {
+                elToast.classList.add('toast-clicavel');
+                elToast.addEventListener('click', aoClicar);
+            }
+        }
 
         setTimeout(() => {
             document.querySelector(`#msg-${id}`).classList.remove('fadeInDown');
@@ -560,4 +797,18 @@ document.addEventListener('keydown', function (e) {
     }
     window.addEventListener('load', app.method.atualizarFadeAbas);
     window.addEventListener('resize', app.method.atualizarFadeAbas);
+})();
+
+// Monitor de pedidos novos (2026-12-08): o app.js é carregado no
+// fim do <body> em todas as páginas do painel, então o botão do
+// menu e a gaveta já existem aqui; o DOMContentLoaded cobre o caso
+// de o script rodar antes. O próprio iniciarMonitorPedidoNovo só
+// liga o polling no painel logado (fora dele não faz nada).
+(function iniciarMonitorPedidoNovoInit() {
+    var ligar = function () { app.method.iniciarMonitorPedidoNovo(); };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ligar);
+    } else {
+        ligar();
+    }
 })();

@@ -1309,3 +1309,100 @@ div.dataTables_wrapper div.dataTables_length select {
 .menus-config.fade-direita {
     --fade-direita: 32px;
 }
+
+/* ============================================================
+   21. PEDIDO NOVO — bolinha no cabeçalho, selo na gaveta e
+   toast brasa (2026-12-08)
+
+   O usuário pediu um sinal visível em QUALQUER página do painel
+   quando chega um pedido novo. Os elementos são INJETADOS pelo
+   app.js (nada de HTML editado): a bolinha é um <a> inserido
+   logo depois do botão do hambúrguer (.btn-menu-mobile) e o selo
+   é um <span> dentro do item "Pedidos" da gaveta.
+
+   Cor: brasa (#C2410C via token), como todo destaque Aurora.
+   Verde NÃO é usado aqui — verde é só para "concluído".
+   ============================================================ */
+
+/* Bolinha com contador no cabeçalho. É irmã do hambúrguer (não
+   filha): o botão some no computador (painel.css: display none
+   a partir de 992px) e a bolinha continua visível no topo. */
+.alerta-pedido-novo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none !important;
+    box-shadow: var(--shadow-sm);
+    animation: alerta-pedido-novo-pulso 2s ease-out infinite;
+}
+.alerta-pedido-novo:hover,
+.alerta-pedido-novo:focus-visible {
+    background: var(--brand-accent-strong);
+    color: #FFFFFF;
+    text-decoration: none !important;
+}
+.alerta-pedido-novo:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+/* Pulso discreto: um anel brasa que se expande e some. Só
+   box-shadow — não mexe em tamanho nem posição, então nada na
+   página pula junto. */
+@keyframes alerta-pedido-novo-pulso {
+    0% {
+        box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45), var(--shadow-sm);
+    }
+    70% {
+        box-shadow: 0 0 0 9px rgba(194, 65, 12, 0), var(--shadow-sm);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(194, 65, 12, 0), var(--shadow-sm);
+    }
+}
+
+/* Selo com contador no item "Pedidos" da gaveta. O item é
+   display block, então o selo flutua para a direita. O fundo
+   da gaveta é grafite escuro — o brasa contrasta sem precisar
+   de borda. */
+.selo-pedido-novo {
+    float: right;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-accent);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
+
+/* Toast de pedido novo: brasa, como os demais destaques Aurora. */
+.toast.brasa {
+    background-color: var(--brand-accent);
+}
+
+/* Toast clicável (o de pedido novo leva para Pedidos). */
+.toast.toast-clicavel {
+    cursor: pointer;
+}
+
+/* Quem prefere menos movimento não recebe o pulso: a bolinha
+   continua lá, estática. */
+@media (prefers-reduced-motion: reduce) {
+    .alerta-pedido-novo {
+        animation: none;
+    }
+}

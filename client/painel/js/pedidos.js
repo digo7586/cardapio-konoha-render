@@ -259,6 +259,13 @@ datahora = `${dataFormatada} às ${horarioFormatado}`;
     // carrega os totais nas tabs
     carregarTotais: (data) => {
 
+        // O usuário está vendo os pedidos: a referência de "vistos"
+        // vira a contagem atual de pendentes e a bolinha do
+        // cabeçalho some (indicador de pedido novo, 2026-12-08).
+        // Roda a cada carga da lista (troca de aba e refresh de 10s),
+        // então a referência acompanha os pedidos atendidos aqui.
+        app.method.marcarPedidosVistos(data ? data.pendente : 0);
+
         // primeiro oculta todos os totais
         document.querySelector("#badge-total-pendentes").classList.add('hidden');
         document.querySelector("#badge-total-aceito").classList.add('hidden');
