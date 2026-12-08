@@ -418,12 +418,22 @@ pedido.method = {
     // etapas e modal) a partir da resposta de GET /pedido/:id. Usado
     // tanto pelo pedido salvo no aparelho quanto pelo pedido achado
     // pela busca por telefone — nos dois casos ORDER já está montado.
+    // (2026-12-08) O cartão principal mostra o NÚMERO do pedido
+    // ("Pedido Nº 105"): antes ele mostrava só data e valor, e o
+    // número do pedido aberto não aparecia em lugar nenhum da tela
+    // — no teste ao vivo o usuário associou a linha "Pedido Nº 104"
+    // da lista (o pedido ANTIGO, concluído) ao pedido de teste
+    // (105, código 5516), e a linha verde dele pareceu "travada".
+    // Com o número no cartão, o pedido acompanhado é identificável
+    // e não se confunde com as linhas da lista.
     exibirAcompanhamento: (response) => {
 
         // primeiro, carrega o card principal do pedido
         document.querySelector("#containerAcompanhamento").innerHTML = '';
 
-        let temp = pedido.template.dadospedido.replace(/\${data}/g, pedido.method.formatarDataPedido(response.data.datacadastro))
+        let numero = (ORDER && ORDER.order != null) ? ORDER.order : '';
+        let temp = pedido.template.dadospedido.replace(/\${numero}/g, numero ? 'Pedido Nº ' + numero : '')
+            .replace(/\${data}/g, pedido.method.formatarDataPedido(response.data.datacadastro))
             .replace(/\${valor}/g, `R$ ${Number(response.data.total).toFixed(2).replace('.', ',')}`);
 
         document.querySelector("#containerAcompanhamento").innerHTML += temp;
@@ -576,20 +586,34 @@ pedido.method = {
 
     // Ícone e cor por status da linha de "Meus pedidos"
     // (2026-12-08): a linha usa a mesma estrutura da linha do
-    // tempo (quadradinho com ícone + texto) e o fundo levemente
-    // tingido com a cor DO STATUS — as MESMAS cores do passo
-    // ativo correspondente lá em cima (classes .status-* do
-    // brand.css, mesmos tokens do painel), sem depender do tipo
-    // do pedido: desde os 4 passos (2026-12-08) a cor do passo
-    // ativo é por status, então as variantes `-ret` sumiram. O
-    // 2º parâmetro (tipo) fica só por compatibilidade com a
-    // chamada em montarItemBusca — a cor não depende mais dele.
-    // Ícones: os mesmos da linha do tempo — o Aceito usa o
-    // `far fa-thumbs-up` da pílula Aceito do painel. Status
-    // desconhecido/ausente NÃO cai mais no visual de Pendente
-    // (era o que mostrava a cor errada no pedido Nº 97): fica
-    // neutro (branco, sem cor de status) até o status real
-    // chegar — ver normalizarStatusPedido e mesclarPedidoServidor.
+    // tempo (quadradinho com ícone + texto), mas a cor fica SÓ
+    // NO ÍCONE (2026-12-08, pedido do usuário — antes a linha
+    // inteira era tingida): o quadrado do ícone leva o fundo
+    // tingido com o glifo na cor DO STATUS — as MESMAS cores do
+    // passo ativo correspondente lá em cima (classes .status-*
+    // do brand.css, mesmos tokens do painel), sem depender do
+    // tipo do pedido: desde os 4 passos (2026-12-08) a cor do
+    // passo ativo é por status, então as variantes `-ret`
+    // sumiram. O 2º parâmetro (tipo) fica só por
+    // compatibilidade com a chamada em montarItemBusca — a cor
+    // não depende mais dele. Ícones: os mesmos da linha do
+    // tempo — o Aceito usa o `far fa-thumbs-up` da pílula
+    // Aceito do painel. Status desconhecido/ausente NÃO cai
+    // mais no visual de Pendente (era o que mostrava a cor
+    // errada no pedido Nº 97): fica neutro (quadrado branco,
+    // ícone cinza) até o status real chegar — ver
+    // normalizarStatusPedido e mesclarPedidoServidor. E a linha
+    // do pedido ABERTO nem aparece na lista (renderizarLista o
+    // exclui): uma linha verde na lista é sempre a de um pedido
+    // concluído, nunca a do pedido novo pendente — CONFIRMADO no
+    // teste ao vivo de 2026-12-08 17:11–17:33 (a linha verde era
+    // a do Nº 104 antigo, concluído, e ficou verde em TODAS as
+    // fases do pedido de teste 105, código 5516 — só "bateu" no
+    // fim por coincidência; a linha do tempo e o painel estavam
+    // certos em todas as fases). O usuário a associou ao pedido
+    // de teste porque o cartão do pedido aberto não mostrava o
+    // número — corrigido em exibirAcompanhamento, que agora
+    // mostra "Pedido Nº 105" no cartão.
     iconeStatusPedido: (idpedidostatus, idtipoentrega) => {
         switch (Number(idpedidostatus)) {
             case 1: return { classe: 'busca-pendente', icone: '<i class="fas fa-clock"></i>' };
@@ -610,9 +634,10 @@ pedido.method = {
     // guardada para o caso de a lista voltar a incluí-lo.
     // (2026-12-08) A linha tem a mesma estrutura da linha do
     // tempo — quadradinho com ícone à esquerda e o texto ao
-    // lado — com a cor do passo ativo correspondente lá em cima
-    // (classe + ícone vindos de iconeStatusPedido, por status,
-    // igual nos dois tipos de pedido). O texto continua só número e data.
+    // lado — com a cor do status SÓ no ícone (classe + ícone
+    // vindos de iconeStatusPedido, por status, igual nos dois
+    // tipos de pedido; a linha em si é neutra desde 2026-12-08).
+    // O texto continua só número e data.
     montarItemBusca: (p, ativo) => {
 
         let status = pedido.method.iconeStatusPedido(p.idpedidostatus, p.idtipoentrega);
@@ -1040,6 +1065,7 @@ pedido.template = {
         <div class="card card-status-pedido mb-4">
             <div class="detalhes-produto">
                 <div class="infos-produto">
+                    <p class="name-total mb-0"><b>\${numero}</b></p>
                     <p class="name-total mb-0"><b>\${data}</b></p>
                     <p class="price-total mb-0"><b>\${valor}</b></p>
                 </div>

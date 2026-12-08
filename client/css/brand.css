@@ -661,12 +661,21 @@ p.quant-item {
    (2026-12-08) A linha tem a mesma estrutura da linha do tempo:
    quadradinho com ícone à esquerda (24px) e o texto ao lado,
    mantendo a linha fina e compacta (~40px de altura: 24px de
-   ícone + 2x7px de padding + 2px de borda). O fundo é levemente
-   tingido com a cor do passo ativo correspondente na linha do
-   tempo (a cor é por status, igual nos dois tipos de pedido —
-   ver iconeStatusPedido em pedido.js) e o quadrado do ícone é branco
-   com o glifo na cor do status — o mesmo padrão da etapa ativa
-   da linha do tempo (só o Cancelado tem o quadrado sólido). */
+   ícone + 2x7px de padding + 2px de borda).
+   (2026-12-08, pedido do usuário) A cor fica SÓ no ícone: a
+   linha é sempre neutra — fundo branco #FFFFFF, borda neutra
+   #E7E5E4, texto grafite #1C1917 — e só o quadrado do ícone
+   (.img-icon-busca) carrega a cor do status (fundo tingido +
+   glifo na cor do status, mesmos tokens do painel; ver
+   iconeStatusPedido em pedido.js). Antes a linha inteira era
+   tingida com a cor do status; o usuário achou colorido demais
+   ("ficou muito colorido, ficou muita informação").
+   A borda neutra leva !important de propósito: brand.css:156
+   `.card { border: 1px solid var(--brand-border) !important; }`
+   venceria um border-color sem !important (foi a divergência
+   conhecida do passo ativo da linha do tempo, cuja borda
+   renderiza neutra) — aqui a borda neutra é o comportamento
+   desejado, então ela é afirmada com !important. */
 .card-busca-pedido {
     display: flex;
     flex-direction: row; /* o .card do Bootstrap fixa column */
@@ -677,6 +686,7 @@ p.quant-item {
     margin-bottom: 4px;
     background: var(--brand-surface);
     border: 1px solid var(--brand-border);
+    border-color: var(--brand-border) !important;
     border-radius: var(--radius-card);
     cursor: pointer;
     color: var(--brand-ink);
@@ -693,67 +703,66 @@ p.quant-item {
     background: var(--brand-surface);
     color: var(--brand-text-2);
 }
-/* Cor por status (fundo levemente tingido, no mesmo tom do
-   quadrado do ícone): AS MESMAS cores do passo ativo
-   correspondente na linha do tempo lá em cima — a cor é por
-   STATUS, igual nos dois tipos de pedido (desde os 4 passos,
-   2026-12-08, as variantes `-ret` não existem mais: o passo
-   ativo não desloca com o cartão de código de retirada).
+/* O ícone grande do cartão "Buscar meu pedido" (main.css:
+   `#containerNenhumPedido .img-icon-details`, 64px) alcançava
+   o quadradinho da linha — a lista do formulário vive dentro
+   desse mesmo container e o template usa as duas classes
+   (`img-icon-details img-icon-busca`), e a regra com ID vence
+   a regra da linha. Sem isto a linha media 92px no formulário
+   (ícone 64px + margin-bottom 12px) em vez dos ~40px do
+   compacto; na lateral (#listaOutrosPedidos, fora do
+   container) já media 40px. Este override devolve o
+   quadradinho a 24px só nas linhas da lista; o ícone grande
+   da busca continua 64px. */
+#containerNenhumPedido .card-busca-pedido .img-icon-busca {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    margin-bottom: 0;
+}
+/* Cor por status SÓ NO ÍCONE (2026-12-08, pedido do usuário):
+   a linha (.card-busca-pedido) não tem cor — fundo branco e
+   borda neutra, definidos na regra base acima — e só o quadrado
+   do ícone (.img-icon-busca) leva o fundo tingido com o glifo
+   na cor DO STATUS (as MESMAS cores do passo ativo
+   correspondente na linha do tempo lá em cima; a cor é por
+   STATUS, igual nos dois tipos de pedido — desde os 4 passos,
+   2026-12-08, as variantes `-ret` não existem mais).
    Pendente âmbar; Aceito AZUL; Em preparo violeta; Em entrega
    brasa; Concluído verde; Cancelado vermelho. Status
-   desconhecido/ausente (`busca-desconhecido`): neutro — branco
-   com borda neutra e ícone cinza, sem cor de status (nunca
-   mostra Pendente por engano). Cancelado: quadrado do ícone
-   sólido vermelho com glifo branco, igual ao template
-   cancelado da linha do tempo. */
-.card-busca-pedido.busca-pendente {
-    background: var(--brand-warning-bg);
-    border-color: var(--brand-warning-border) !important;
-}
+   desconhecido/ausente (`busca-desconhecido`): neutro — quadrado
+   branco com ícone cinza, sem cor de status (nunca mostra
+   Pendente nem Concluído por engano). Cancelado: quadrado do
+   ícone sólido vermelho com glifo branco, igual ao template
+   cancelado da linha do tempo — mantido sólido (em vez do
+   quadrado tingido com glifo vermelho) porque é o mais legível
+   e o mesmo padrão do cancelado lá em cima. */
 .card-busca-pedido.busca-pendente .img-icon-busca {
+    background: var(--brand-warning-bg);
     color: var(--brand-warning-text);
 }
-.card-busca-pedido.busca-aceito {
-    background: var(--brand-info-bg);
-    border-color: #BFDBFE !important;
-}
 .card-busca-pedido.busca-aceito .img-icon-busca {
+    background: var(--brand-info-bg);
     color: var(--brand-info);
 }
-.card-busca-pedido.busca-preparo {
-    background: var(--brand-violet-bg);
-    border-color: #DDD6FE !important;
-}
 .card-busca-pedido.busca-preparo .img-icon-busca {
+    background: var(--brand-violet-bg);
     color: var(--brand-violet);
 }
-.card-busca-pedido.busca-entrega {
-    background: var(--brand-accent-soft);
-    border-color: #FDBA74 !important;
-}
 .card-busca-pedido.busca-entrega .img-icon-busca {
+    background: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
 }
-.card-busca-pedido.busca-concluido {
-    background: var(--brand-success-bg);
-    border-color: #BBF7D0 !important;
-}
 .card-busca-pedido.busca-concluido .img-icon-busca {
+    background: var(--brand-success-bg);
     color: var(--brand-success-text);
-}
-.card-busca-pedido.busca-cancelado {
-    background: var(--brand-danger-bg);
-    border-color: #FECACA !important;
 }
 .card-busca-pedido.busca-cancelado .img-icon-busca {
     background: var(--brand-danger);
     color: #FFFFFF;
 }
-.card-busca-pedido.busca-desconhecido {
-    background: var(--brand-surface);
-    border-color: var(--brand-border) !important;
-}
 .card-busca-pedido.busca-desconhecido .img-icon-busca {
+    background: var(--brand-surface);
     color: var(--brand-text-3);
 }
 .card-busca-pedido:hover {
