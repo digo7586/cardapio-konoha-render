@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -36,25 +39,25 @@
 
             <div class="menus">
                 <a href="./home.html" class="menu-item">
-                    <i class="fas fa-home"></i> Início
+                    <i data-lucide="home"></i> Início
                 </a>
                 <a href="./pedidos.html" class="menu-item active">
-                    <i class="fas fa-utensils"></i> Pedidos
+                    <i data-lucide="utensils"></i> Pedidos
                 </a>
                 <a href="./cardapio.html" class="menu-item">
-                    <i class="fas fa-book-open"></i> Cardápio
+                    <i data-lucide="book-open"></i> Cardápio
                 </a>
                 <a href="./configuracoes.html" class="menu-item">
-                    <i class="fas fa-cog"></i> Configurações
+                    <i data-lucide="cog"></i> Configurações
                 </a>
                 <a href="./empresa.html" class="menu-item">
-                    <i class="fas fa-building"></i> Empresa
+                    <i data-lucide="building"></i> Empresa
                 </a>
                 <a href="./relatorio.html" class="menu-item">
-                    <i class="fas fa-chart-line"></i> Relatório
+                    <i data-lucide="chart-line"></i> Relatório
                 </a>
                 <a href="./lojas.html" class="menu-item menu-item-lojas hidden">
-                    <i class="fas fa-store"></i> Lojas
+                    <i data-lucide="store"></i> Lojas
                 </a>
             </div>
 
@@ -70,7 +73,7 @@
                     <div class="row">
                         <div class="col-12 d-flex align-items-center mt-4 topo-barra">
                             <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
-                                <i class="fas fa-bars"></i>
+                                <i data-lucide="menu"></i>
                             </button>
 
                             <a href="./home.html" class="topo-marca">
@@ -83,8 +86,8 @@
 
                             <div class="topo-perfil">
                                 <button type="button" class="topo-avatar" aria-label="Menu do administrador" aria-haspopup="true" aria-expanded="false" onclick="app.method.alternarMenuPerfil(event)">
-                                    <span class="avatar-circulo"><i class="fas fa-user"></i></span>
-                                    <i class="fas fa-chevron-down topo-avatar-seta"></i>
+                                    <span class="avatar-circulo"><i data-lucide="user"></i></span>
+                                    <i data-lucide="chevron-down" class="topo-avatar-seta"></i>
                                 </button>
                                 <div class="topo-menu-perfil">
                                     <div class="topo-perfil-dados">
@@ -92,7 +95,7 @@
                                         <span class="email-empresa"></span>
                                     </div>
                                     <a href="#" class="topo-menu-sair" onclick="app.method.logout()">
-                                        <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
+                                        <i data-lucide="log-out"></i>&nbsp; Sair
                                     </a>
                                 </div>
                             </div>
@@ -106,30 +109,30 @@
                     <div class="row">
                         <div class="col-12">
 
-                            <h2 class="titulo-pagina"><i class="fas fa-utensils"></i>&nbsp; Painel de Pedidos</h2>
+                            <h2 class="titulo-pagina"><i data-lucide="utensils"></i>&nbsp; Painel de Pedidos</h2>
                             
                             <div class="menus-pedido">
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-pendente"  id="tab-pendentes" onclick="pedido.method.openTab('pendentes', 1)">
-                                    <i class="far fa-dot-circle"></i> Pendentes
+                                    <i data-lucide="circle-dot"></i> Pendentes
                                     <span class="badge-total-pedidos hidden" id="badge-total-pendentes"></span>
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-aceito" id="tab-aceito" onclick="pedido.method.openTab('aceito', 2)">
-                                    <i class="far fa-thumbs-up"></i> Aceito
+                                    <i data-lucide="thumbs-up"></i> Aceito
                                     <span class="badge-total-pedidos hidden" id="badge-total-aceito"></span>
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-preparo" id="tab-preparo" onclick="pedido.method.openTab('preparo', 3)">
-                                    <i class="far fa-clock"></i> Em preparo
+                                    <i data-lucide="clock"></i> Em preparo
                                     <span class="badge-total-pedidos hidden" id="badge-total-preparo"></span>
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-entrega" id="tab-entrega" onclick="pedido.method.openTab('entrega', 4)">
-                                    <i class="fas fa-motorcycle"></i> Em entrega
+                                    <i data-lucide="motorbike"></i> Em entrega
                                     <span class="badge-total-pedidos hidden" id="badge-total-entrega"></span>
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-concluido" id="tab-concluido" onclick="pedido.method.openTab('concluido', 5)">
-                                    <i class="far fa-check-circle"></i> Concluído
+                                    <i data-lucide="circle-check"></i> Concluído
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content tab-status-cancelado" id="tab-cancelado" onclick="pedido.method.openTab('cancelado', 6)">
-                                    <i class="fa fa-ban"></i> Cancelado
+                                    <i data-lucide="ban"></i> Cancelado
                                     <span class="badge-total-pedidos hidden" id="badge-total-cancelado"></span>
                                 </a>
                             </div>
@@ -157,7 +160,7 @@
             <div class="modal-header">
               <h5 class="modal-title">Detalhes do pedido</h5>
               <button type="button" class="btn btn-white btn-sm" data-bs-dismiss="modal" aria-label="Close">
-                <i class="fas fa-times"></i>&nbsp; Fechar
+                <i data-lucide="x"></i>&nbsp; Fechar
               </button>
             </div>
             <div class="modal-body">
@@ -168,7 +171,7 @@
                         <div class="col-12">
                             <div class="card card-address cursor-default">
                                 <div class="img-icon-details status">
-                                    <i class="fas fa-user"></i>
+                                    <i data-lucide="user"></i>
                                 </div>
                                 <div class="infos pr-0">
                                     <div class="d-flex">
@@ -186,7 +189,7 @@
                         <div class="col-12 hidden" id="container-codigo-retirada">
                             <div class="card card-address card-codigo-retirada cursor-default mt-2">
                                 <div class="img-icon-details status">
-                                    <i class="fas fa-key"></i>
+                                    <i data-lucide="key"></i>
                                 </div>
                                 <div class="infos">
                                     <p class="name mb-0"><b>Código de retirada</b></p>
@@ -210,14 +213,14 @@
                         <div class="col-12 hidden" id="container-endereco">
                             <div class="card card-address cursor-default mt-2">
                                 <div class="img-icon-details status">
-                                    <i class="fas fa-map-marked-alt"></i>
+                                    <i data-lucide="map-pinned"></i>
                                 </div>
                                 <div class="infos">
                                     <p class="name mb-0"><b id="lblEndereco"></b></p>
                                     <span class="text mb-0" id="lblCep"></span>
                                 </div>
                                 <div class="icon-edit">
-                                    <i class="fas fa-location-arrow"></i>
+                                    <i data-lucide="navigation"></i>
                                 </div>
                             </div>
                         </div>
@@ -240,7 +243,7 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-white btn-sm" onclick="pedido.method.imprimirPedido()">
-                <i class="fas fa-print"></i>&nbsp; Imprimir
+                <i data-lucide="printer"></i>&nbsp; Imprimir
               </button>
             </div>
           </div>

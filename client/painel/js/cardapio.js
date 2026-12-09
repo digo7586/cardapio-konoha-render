@@ -135,6 +135,9 @@ cardapio.method = {
             // nenhuma categoria encontrada, adiciona uma linha em branco
         }
 
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
+
     },
 
     // método que atualiza a ordem das categorias
@@ -266,8 +269,8 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
                 const disponivel = (e.ativo === undefined || Number(e.ativo) === 1);
                 const seloEsgotado = disponivel ? '' : '<span class="selo-esgotado">Esgotado</span>';
                 const btnDisponivel = disponivel
-                    ? `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Marcar como esgotado" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i class="fas fa-eye-slash"></i></a>`
-                    : `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Disponibilizar" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i class="fas fa-eye"></i></a>`;
+                    ? `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Marcar como esgotado" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i data-lucide="eye-off"></i></a>`
+                    : `<a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Disponibilizar" onclick="cardapio.method.alternarDisponivelProduto('${idcategoria}', '${e.idproduto}')"><i data-lucide="eye"></i></a>`;
 
                             let temp = cardapio.template.produto
                             .replace(/\${id}/g, e.idproduto)
@@ -309,6 +312,9 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
         else {
             // nenhum produto encontrado
         }
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -1073,6 +1079,9 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
 
         }
 
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
+
     },
 
     // carrega na modal a lista de opcionais simples do produto
@@ -1103,6 +1112,9 @@ const precoFmt = Number.isFinite(precoNum) ? precoNum.toFixed(2).replace('.', ',
             });
 
         }
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -1462,8 +1474,8 @@ cardapio.template = {
     <div class="card mt-3" data-idcategoria="\${id}">
       <div class="card-drag" id="heading-\${id}">
         <div class="drag-icon">
-          <i class="fas fa-ellipsis-v"></i>
-          <i class="fas fa-ellipsis-v"></i>
+          <i data-lucide="ellipsis-vertical"></i>
+          <i data-lucide="ellipsis-vertical"></i>
         </div>
         <div class="infos">
           <a href="#!" class="name mb-0"
@@ -1478,13 +1490,13 @@ cardapio.template = {
         </div>
         <div class="actions">
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Editar" onclick="cardapio.method.editarCategoria('\${id}')">
-            <i class="fas fa-pencil-alt"></i>
+            <i data-lucide="pencil"></i>
           </a>
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Duplicar" onclick="cardapio.method.abrirModalDuplicarCategoria('\${id}')">
-            <i class="far fa-copy"></i>
+            <i data-lucide="copy"></i>
           </a>
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverCategoria('\${id}')">
-            <i class="fas fa-trash-alt"></i>
+            <i data-lucide="trash-2"></i>
           </a>
         </div>
       </div>
@@ -1498,7 +1510,7 @@ cardapio.template = {
           <div class="card card-select mt-3" onclick="cardapio.method.abrirModalAdicionarProduto('\${id}')">
             <div class="infos-produto-opcional">
               <p class="mb-0 color-primary">
-                <i class="fas fa-plus-circle"></i>&nbsp; Adicionar novo produto
+                <i data-lucide="circle-plus"></i>&nbsp; Adicionar novo produto
               </p>
             </div>
           </div>
@@ -1511,15 +1523,15 @@ cardapio.template = {
     <div class="card mt-3 pl-0\${classeEsgotado}" data-idproduto="\${id}">
       <div class="d-flex">
         <div class="drag-icon-produto">
-          <i class="fas fa-ellipsis-v"></i>
-          <i class="fas fa-ellipsis-v"></i>
+          <i data-lucide="ellipsis-vertical"></i>
+          <i data-lucide="ellipsis-vertical"></i>
         </div>
         <div class="container-img-produto" \${imagem}>
           <a id="btn-remover-imagem-\${id}" onclick="cardapio.method.abrirModalremoverImagemProduto('\${idcategoria}', '\${id}')" href="#!" class="icon-action me-1 mb-1 \${btnRemover}" data-toggle="tooltip" data-placement="top" title="Remover">
-            <i class="fas fa-trash-alt"></i>
+            <i data-lucide="trash-2"></i>
           </a>
           <a id="btn-editar-imagem-\${id}" onclick="cardapio.method.abrirModalImagemProduto('\${idcategoria}', '\${id}')" href="#!" class="icon-action me-1 mb-1 \${btnEditar}" data-toggle="tooltip" data-placement="top" title="Editar">
-            <i class="fas fa-pencil-alt"></i>
+            <i data-lucide="pencil"></i>
           </a>
         </div>
         <div class="infos-produto">
@@ -1531,16 +1543,16 @@ cardapio.template = {
           \${disponivel}
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Opcionais" onclick="cardapio.method.abrirModalOpcionaisProduto('\${idcategoria}', '\${id}')">
             \${opcionais}
-            <i class="fas fa-layer-group"></i>
+            <i data-lucide="layers"></i>
           </a>
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Editar" onclick="cardapio.method.editarProduto('\${idcategoria}', '\${id}')">
-            <i class="fas fa-pencil-alt"></i>
+            <i data-lucide="pencil"></i>
           </a>
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Duplicar" onclick="cardapio.method.abrirModalDuplicarProduto('\${idcategoria}', '\${id}')">
-            <i class="far fa-copy"></i>
+            <i data-lucide="copy"></i>
           </a>
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverProduto('\${idcategoria}', '\${id}')">
-            <i class="fas fa-trash-alt"></i>
+            <i data-lucide="trash-2"></i>
           </a>
         </div>
       </div>
@@ -1563,7 +1575,7 @@ cardapio.template = {
       </div>
       <div class="col-1">
         <a href="#!" class="btn btn-red btn-sm mt-4" onclick="cardapio.method.removerLinhaOpcao('\${id}')">
-          <i class="fas fa-trash-alt"></i>
+          <i data-lucide="trash-2"></i>
         </a>
       </div>
     </div>
@@ -1594,7 +1606,7 @@ cardapio.template = {
       <div class="checks">
         <div class="actions">
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')">
-            <i class="fas fa-trash-alt"></i>
+            <i data-lucide="trash-2"></i>
           </a>
         </div>
       </div>
@@ -1610,7 +1622,7 @@ cardapio.template = {
       <div class="checks">
         <div class="actions">
           <a href="#!" class="icon-action" data-toggle="tooltip" data-placement="top" title="Remover" onclick="cardapio.method.abrirModalRemoverOpcionalItem('\${idopcionalitem}')">
-            <i class="fas fa-trash-alt"></i>
+            <i data-lucide="trash-2"></i>
           </a>
         </div>
       </div>

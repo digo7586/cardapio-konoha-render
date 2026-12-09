@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <!-- <link rel="stylesheet" href="../css/dataTables.bootstrap.min.css"> -->
     <link href="https://cdn.datatables.net/v/bs5/dt-1.13.6/datatables.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/animate.css" />
@@ -38,25 +41,25 @@
 
             <div class="menus">
                 <a href="./home.html" class="menu-item">
-                    <i class="fas fa-home"></i> Início
+                    <i data-lucide="home"></i> Início
                 </a>
                 <a href="./pedidos.html" class="menu-item">
-                    <i class="fas fa-utensils"></i> Pedidos
+                    <i data-lucide="utensils"></i> Pedidos
                 </a>
                 <a href="./cardapio.html" class="menu-item">
-                    <i class="fas fa-book-open"></i> Cardápio
+                    <i data-lucide="book-open"></i> Cardápio
                 </a>
                 <a href="./configuracoes.html" class="menu-item">
-                    <i class="fas fa-cog"></i> Configurações
+                    <i data-lucide="cog"></i> Configurações
                 </a>
                 <a href="./empresa.html" class="menu-item">
-                    <i class="fas fa-building"></i> Empresa
+                    <i data-lucide="building"></i> Empresa
                 </a>
                 <a href="./relatorio.html" class="menu-item active">
-                    <i class="fas fa-chart-line"></i> Relatório
+                    <i data-lucide="chart-line"></i> Relatório
                 </a>
                 <a href="./lojas.html" class="menu-item menu-item-lojas hidden">
-                    <i class="fas fa-store"></i> Lojas
+                    <i data-lucide="store"></i> Lojas
                 </a>
             </div>
 
@@ -72,7 +75,7 @@
                     <div class="row">
                         <div class="col-12 d-flex align-items-center mt-4 topo-barra">
                             <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
-                                <i class="fas fa-bars"></i>
+                                <i data-lucide="menu"></i>
                             </button>
 
                             <a href="./home.html" class="topo-marca">
@@ -85,8 +88,8 @@
 
                             <div class="topo-perfil">
                                 <button type="button" class="topo-avatar" aria-label="Menu do administrador" aria-haspopup="true" aria-expanded="false" onclick="app.method.alternarMenuPerfil(event)">
-                                    <span class="avatar-circulo"><i class="fas fa-user"></i></span>
-                                    <i class="fas fa-chevron-down topo-avatar-seta"></i>
+                                    <span class="avatar-circulo"><i data-lucide="user"></i></span>
+                                    <i data-lucide="chevron-down" class="topo-avatar-seta"></i>
                                 </button>
                                 <div class="topo-menu-perfil">
                                     <div class="topo-perfil-dados">
@@ -94,7 +97,7 @@
                                         <span class="email-empresa"></span>
                                     </div>
                                     <a href="#" class="topo-menu-sair" onclick="app.method.logout()">
-                                        <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
+                                        <i data-lucide="log-out"></i>&nbsp; Sair
                                     </a>
                                 </div>
                             </div>
@@ -108,17 +111,17 @@
                     <div class="row">
                         <div class="col-12">
 
-                            <h2 class="titulo-pagina"><i class="fas fa-chart-line"></i>&nbsp; Relatório Financeiro</h2>
+                            <h2 class="titulo-pagina"><i data-lucide="chart-line"></i>&nbsp; Relatório Financeiro</h2>
                             
                             <div class="menus-config">
                                 <a href="#" class="btn btn-white btn-sm active tab-content" id="tab-faturamento" onclick="relatorio.method.openTab('faturamento')">
-                                    <i class="fas fa-dollar-sign"></i> Faturamento
+                                    <i data-lucide="dollar-sign"></i> Faturamento
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content" id="tab-historico" onclick="relatorio.method.openTab('historico')">
-                                    <i class="fas fa-receipt"></i> Histórico de Pedidos
+                                    <i data-lucide="receipt"></i> Histórico de Pedidos
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content" id="tab-mais-vendidos" onclick="relatorio.method.openTab('mais-vendidos')">
-                                    <i class="fas fa-trophy"></i> Mais Vendidos
+                                    <i data-lucide="trophy"></i> Mais Vendidos
                                 </a>
                             </div>
 
@@ -159,7 +162,7 @@
 
                                 <div class="col-3">
                                     <a href="#!" class="btn btn-yellow btn-sm mt-4" onclick="relatorio.method.filtrarFaturamento()">
-                                        <i class="fas fa-search"></i>&nbsp; Filtrar Dados
+                                        <i data-lucide="search"></i>&nbsp; Filtrar Dados
                                     </a>
                                 </div>
 
@@ -171,7 +174,7 @@
 
                                     <div class="card card-address cursor-default mb-3">
                                         <div class="img-icon-details">
-                                            <i class="fas fa-dollar-sign"></i>
+                                            <i data-lucide="dollar-sign"></i>
                                         </div>
                                         <div class="infos">
                                             <p class="text mb-0"><b>Total:</b></p>
@@ -181,7 +184,7 @@
 
                                     <div class="card card-address cursor-default mb-3">
                                         <div class="img-icon-details">
-                                            <i class="fas fa-utensils"></i>
+                                            <i data-lucide="utensils"></i>
                                         </div>
                                         <div class="infos">
                                             <p class="text mb-0"><b>Nº Pedidos:</b></p>
@@ -191,7 +194,7 @@
 
                                     <div class="card card-address cursor-default mb-3">
                                         <div class="img-icon-details">
-                                            <i class="fas fa-search-dollar"></i>
+                                            <i data-lucide="circle-dollar-sign"></i>
                                         </div>
                                         <div class="infos">
                                             <p class="text mb-0"><b>Ticket Médio:</b></p>
@@ -243,7 +246,7 @@
 
                                 <div class="col-3">
                                     <a href="#!" class="btn btn-yellow btn-sm mt-4" onclick="relatorio.method.filtrarHistorico()">
-                                        <i class="fas fa-search"></i>&nbsp; Filtrar Dados
+                                        <i data-lucide="search"></i>&nbsp; Filtrar Dados
                                     </a>
                                 </div>
 
@@ -302,7 +305,7 @@
 
                                 <div class="col-3">
                                     <a href="#!" class="btn btn-yellow btn-sm mt-4" onclick="relatorio.method.filtrarMaisVendidos()">
-                                        <i class="fas fa-search"></i>&nbsp; Filtrar Dados
+                                        <i data-lucide="search"></i>&nbsp; Filtrar Dados
                                     </a>
                                 </div>
 
@@ -335,7 +338,7 @@
             <div class="modal-header">
               <h5 class="modal-title">Detalhes do pedido</h5>
               <button type="button" class="btn btn-white btn-sm" data-bs-dismiss="modal" aria-label="Close">
-                <i class="fas fa-times"></i>&nbsp; Fechar
+                <i data-lucide="x"></i>&nbsp; Fechar
               </button>
             </div>
             <div class="modal-body">
@@ -346,7 +349,7 @@
                         <div class="col-12">
                             <div class="card card-address cursor-default">
                                 <div class="img-icon-details status">
-                                    <i class="fas fa-user"></i>
+                                    <i data-lucide="user"></i>
                                 </div>
                                 <div class="infos pr-0">
                                     <div class="d-flex">
@@ -375,14 +378,14 @@
                         <div class="col-12 hidden" id="container-endereco">
                             <div class="card card-address cursor-default mt-2">
                                 <div class="img-icon-details status">
-                                    <i class="fas fa-map-marked-alt"></i>
+                                    <i data-lucide="map-pinned"></i>
                                 </div>
                                 <div class="infos">
                                     <p class="name mb-0"><b id="lblEndereco"></b></p>
                                     <span class="text mb-0" id="lblCep"></span>
                                 </div>
                                 <div class="icon-edit">
-                                    <i class="fas fa-location-arrow"></i>
+                                    <i data-lucide="navigation"></i>
                                 </div>
                             </div>
                         </div>

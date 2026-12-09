@@ -2042,3 +2042,8 @@ svg.lucide { width: 1em; height: 1em; vertical-align: -0.125em; flex-shrink: 0; 
 a.menu-item svg { margin-right: 8px; }
 .menus-pedido svg, .menus-config svg { margin-right: 5px; }
 .pagina-lojas .loja-menu-item svg { flex: 0 0 auto; }
+
+/* Paridade de pixel: o `.info-pedido i` tinha célula fixa de 25px no
+   painel.css, que não se aplica ao `svg` — sem esta regra a coluna de
+   texto fica ~8px mais à esquerda que antes. */
+.info-pedido svg { margin-right: calc(25px - 1em); }

@@ -1071,3 +1071,18 @@ document.addEventListener('keydown', function (e) {
         ligar();
     }
 })();
+
+// Ícones Lucide (redesign fase 2, 2026-12-09): converte os
+// <i data-lucide="..."> estáticos do painel em SVG. O app.js é
+// compartilhado com o cardápio do cliente, onde o Lucide não é
+// carregado — por isso o guarda window.lucide (sem ele, não faz nada).
+// Os ícones injetados depois pelo JS de cada página chamam
+// lucide.createIcons() de novo no fim da sua função de renderização.
+(function inicializarIconesLucide() {
+    var ligar = function () { if (window.lucide) lucide.createIcons(); };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ligar);
+    } else {
+        ligar();
+    }
+})();

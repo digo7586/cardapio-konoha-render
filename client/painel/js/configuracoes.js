@@ -669,7 +669,7 @@ config.method = {
             list.forEach((e, i) => {
 
                 let tempo = '';
-                let acoes = `<a class="dropdown-item" href="#!" onclick="config.method.ativarTaxaDistancia('${e.idtaxaentrega}', 0)"><i class="fas fa-ban"></i>&nbsp; <b>Desativar</b></a>`;
+                let acoes = `<a class="dropdown-item" href="#!" onclick="config.method.ativarTaxaDistancia('${e.idtaxaentrega}', 0)"><i data-lucide="ban"></i>&nbsp; <b>Desativar</b></a>`;
                 let status = '<span class="badge badge-success">Ativado</span>';
             
                 // valida se existe tempo
@@ -680,7 +680,7 @@ config.method = {
                 // valida os status
                 if (e.ativo == 0) {
                     status = '<span class="badge badge-danger">Desativado</span>';
-                    acoes = `<a class="dropdown-item" href="#!" onclick="config.method.ativarTaxaDistancia('${e.idtaxaentrega}', 1)"><i class="fas fa-check"></i>&nbsp; <b>Ativar</b></a>`;
+                    acoes = `<a class="dropdown-item" href="#!" onclick="config.method.ativarTaxaDistancia('${e.idtaxaentrega}', 1)"><i data-lucide="check"></i>&nbsp; <b>Ativar</b></a>`;
                 }
 
                 let temp = config.template.taxadistancia.replace(/\${idtaxaentrega}/g, e.idtaxaentrega)
@@ -707,6 +707,9 @@ config.method = {
             `;
 
         }
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -1030,11 +1033,11 @@ config.template = {
             <td>
                 <div class="dropdown">
                     <button class="btn btn-white btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-ellipsis-v"></i>
+                        <i data-lucide="ellipsis-vertical"></i>
                     </button>
                     <div class="dropdown-menu">
                         \${acao}
-                        <a class="dropdown-item color-red" href="#!" onclick="config.method.abrirModalRemoverTaxaDistancia('\${idtaxaentrega}')"><i class="fas fa-trash-alt"></i>&nbsp; <b>Remover</b></a>
+                        <a class="dropdown-item color-red" href="#!" onclick="config.method.abrirModalRemoverTaxaDistancia('\${idtaxaentrega}')"><i data-lucide="trash-2"></i>&nbsp; <b>Remover</b></a>
                     </div>
                 </div>
             </td>

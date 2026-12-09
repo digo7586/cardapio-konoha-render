@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,7 +36,7 @@
 
             <div class="form-group mb-3">
                 <span class="icon-form">
-                    <i class="fas fa-envelope"></i>
+                    <i data-lucide="mail"></i>
                 </span>
                 <input id="txtEmailRecuperacao" type="email" class="form-control" placeholder="E-mail" />
             </div>

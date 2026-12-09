@@ -123,42 +123,42 @@ pedido.method = {
                 if (e.idpedidostatus == 1) {
                     titleBtn = 'Pendente';
                     statusClasse = 'status-pendente';
-                    statusIcone = 'far fa-dot-circle';
+                    statusIcone = 'circle-dot';
                     acoes = `
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(2, '${e.idpedido}')">Mover para <b>Aceito</b> <i class="far fa-thumbs-up"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i class="far fa-clock"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i class="fas fa-motorcycle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i class="far fa-times-circle"></i></a>`
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(2, '${e.idpedido}')">Mover para <b>Aceito</b> <i data-lucide="thumbs-up"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i data-lucide="clock"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i data-lucide="motorbike"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i data-lucide="circle-check"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i data-lucide="circle-x"></i></a>`
                 }
                 else if (e.idpedidostatus == 2) {
                     titleBtn = 'Aceito';
                     statusClasse = 'status-aceito';
-                    statusIcone = 'far fa-thumbs-up';
+                    statusIcone = 'thumbs-up';
                     acoes = `
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i class="far fa-clock"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i class="fas fa-motorcycle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i class="far fa-times-circle"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(3, '${e.idpedido}')">Mover para <b>Em preparo</b> <i data-lucide="clock"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i data-lucide="motorbike"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i data-lucide="circle-check"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i data-lucide="circle-x"></i></a>
                     `
                 }
                 else if (e.idpedidostatus == 3) {
                     titleBtn = 'Em preparo';
                     statusClasse = 'status-preparo';
-                    statusIcone = 'far fa-clock';
+                    statusIcone = 'clock';
                     acoes = `
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i class="fas fa-motorcycle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i class="far fa-times-circle"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(4, '${e.idpedido}')">Mover para <b>Em entrega</b> <i data-lucide="motorbike"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i data-lucide="circle-check"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i data-lucide="circle-x"></i></a>
                     `
                 }
                 else if (e.idpedidostatus == 4) {
                     titleBtn = 'Em entrega';
                     statusClasse = 'status-entrega';
-                    statusIcone = 'fas fa-motorcycle';
+                    statusIcone = 'motorbike';
                     acoes = `
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i class="far fa-check-circle"></i></a>
-                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i class="far fa-times-circle"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(5, '${e.idpedido}')">Mover para <b>Concluído</b> <i data-lucide="circle-check"></i></a>
+                        <a class="dropdown-item" href="#!" onclick="pedido.method.moverPara(6, '${e.idpedido}')">Recusar Pedido <i data-lucide="circle-x"></i></a>
                     `
                 }
 
@@ -167,7 +167,7 @@ pedido.method = {
                     acoesFinal = acoesPai.replace(/\${acoes}/g, acoes);
                     btnAcoes = `
                         <button class="btn btn-white btn-sm dropdown-toggle status-btn ${statusClasse}" type="button" id="menuAcoes" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="${statusIcone}"></i> ${titleBtn}
+                            <i data-lucide="${statusIcone}"></i> ${titleBtn}
                         </button>
                     `;
                 }
@@ -177,14 +177,14 @@ pedido.method = {
                     if (e.idpedidostatus == 5) {
                         btnAcoes = `
                             <span class="btn btn-white btn-sm status-btn status-concluido">
-                                <i class="far fa-check-circle"></i> Concluído
+                                <i data-lucide="circle-check"></i> Concluído
                             </span>
                         `;
                     }
                     else {
                         btnAcoes = `
                             <span class="btn btn-white btn-sm status-btn status-cancelado">
-                                <i class="far fa-times-circle"></i> Cancelado
+                                <i data-lucide="circle-x"></i> Cancelado
                             </span>
                         `;
                     }
@@ -192,22 +192,22 @@ pedido.method = {
 
                 // valida o tipo de entrega
                 if (e.idtipoentrega == 1) {
-                    tipoentregaicon = 'fas fa-motorcycle';
+                    tipoentregaicon = 'motorbike';
                     tipoentrega = 'Delivery'
                 }
                 else {
-                    tipoentregaicon = 'fas fa-box';
+                    tipoentregaicon = 'package';
                     tipoentrega = 'Retirada'
                 }
 
                 // valida a forma de pagamento
                 if (e.idformapagamento == 1) {
-                    formapagamentoicon = 'fas fa-receipt';
+                    formapagamentoicon = 'receipt';
                     formapagamento = 'Pix';
                     formapagamentodesc = 'Pagamento na entrega do pedido.'
                 }
                 else if (e.idformapagamento == 2) {
-                    formapagamentoicon = 'fas fa-coins';
+                    formapagamentoicon = 'coins';
                     formapagamento = 'Dinheiro';
                     formapagamentodesc = trocoFmt
                         ? `Troco para: R$ ${trocoFmt} reais`
@@ -215,12 +215,12 @@ pedido.method = {
 
                 }
                 else if (e.idformapagamento == 3) {
-                    formapagamentoicon = 'fas fa-credit-card';
+                    formapagamentoicon = 'credit-card';
                     formapagamento = 'Cartão de Crédito';
                     formapagamentodesc = e.idtipoentrega == 1 ? 'Levar maquininha de cartão.' : 'Pagamento na retirada do pedido.'
                 }
                 else if (e.idformapagamento == 4) {
-                    formapagamentoicon = 'fas fa-credit-card';
+                    formapagamentoicon = 'credit-card';
                     formapagamento = 'Cartão de Débito';
                     formapagamentodesc = e.idtipoentrega == 1 ? 'Levar maquininha de cartão.' : 'Pagamento na retirada do pedido.'
                 }
@@ -254,7 +254,7 @@ datahora = `${dataFormatada} às ${horarioFormatado}`;
                 // o layout 2 por 2 do celular: é uma linha curta
                 // abaixo do número do pedido, no cabeçalho do cartão.
                 let codigoRetirada = (e.idtipoentrega == 2 && e.codigo_retirada)
-                    ? `<p class="codigo-retirada-card mb-0"><i class="fas fa-key"></i> Código: <b>${e.codigo_retirada}</b></p>`
+                    ? `<p class="codigo-retirada-card mb-0"><i data-lucide="key"></i> Código: <b>${e.codigo_retirada}</b></p>`
                     : '';
 
                 let temp = pedido.template.card.replace(/\${idpedido}/g, e.idpedido)
@@ -279,6 +279,9 @@ datahora = `${dataFormatada} às ${horarioFormatado}`;
         else {
             // nenhum pedido encontrado
         }
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -404,22 +407,22 @@ document.querySelector("#lblDataHora").innerText = `Recebido em ${dataFormatada}
             containerCodigo.classList.add('hidden');
         }
 
-        document.querySelector("#lblTipoEntrega").innerHTML = data.idtipoentrega == 1 ? `<i class="fas fa-motorcycle"></i> Entrega` : '<i class="fas fa-box"></i> Retirada'
+        document.querySelector("#lblTipoEntrega").innerHTML = data.idtipoentrega == 1 ? `<i data-lucide="motorbike"></i> Entrega` : '<i data-lucide="package"></i> Retirada'
 
         document.querySelector("#lblFormaPagamentoTitulo").innerText = data.formapagamento;
         document.querySelector("#lblFormaPagamentoDescricao").innerText = 'Pagamento na entrega do pedido';
 
         if (data.idformapagamento == 1) {
-            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-receipt"></i>';
+            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i data-lucide="receipt"></i>';
         }
         else if (data.idformapagamento == 2) {
-            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-coins"></i>';
+            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i data-lucide="coins"></i>';
             document.querySelector("#lblFormaPagamentoDescricao").innerText = Number(data.troco) > 0
                 ? `Troco para: ${Number(data.troco).toFixed(2).replace('.', ',')} reais`
                 : 'Pagamento na entrega do pedido';
         }
         else {
-            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i class="fas fa-credit-card"></i>';
+            document.querySelector("#lblFormaPagamentoIcon").innerHTML = '<i data-lucide="credit-card"></i>';
             document.querySelector("#lblFormaPagamentoDescricao").innerText = data.idtipoentrega == 1 ? 'Levar maquininha de cartão.' : 'Pagamento na retirada do pedido.';
         }
 
@@ -516,6 +519,9 @@ document.querySelector("#lblDataHora").innerText = `Recebido em ${dataFormatada}
         // Guarda os dados já carregados para a impressão do
         // comprovante (imprimirPedido usa isto, sem buscar de novo).
         pedido.pedidoAtual = { data: data, idpedido: idpedido, order: order };
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -838,15 +844,15 @@ pedido.template = {
                 <div class="card-content" onclick="pedido.method.abrirModalDetalhes('\${idpedido}')">
                     <div class="card-pedido-body mt-3">
                         <p class="info-pedido">
-                            <i class="fas fa-user"></i>
+                            <i data-lucide="user"></i>
                             \${nome}
                         </p>
                         <p class="info-pedido">
-                            <i class="\${tipoentregaicon}"></i>
+                            <i data-lucide="\${tipoentregaicon}"></i>
                             \${tipoentrega}
                         </p>
                         <p class="info-pedido">
-                            <i class="\${formapagamentoicon}"></i>
+                            <i data-lucide="\${formapagamentoicon}"></i>
                             \${formapagamento}
                             <span>\${formapagamentodesc}</span>
                         </p>
@@ -859,7 +865,7 @@ pedido.template = {
                     </div>
                 </div>
                 <button type="button" class="btn-imprimir-card" onclick="pedido.method.imprimirPedidoCard('\${idpedido}')">
-                    <i class="fas fa-print"></i> Imprimir
+                    <i data-lucide="printer"></i> Imprimir
                 </button>
                 
             </div>
@@ -898,7 +904,7 @@ pedido.template = {
         <div class="card-item mb-2">
             <div class="detalhes-produto">
                 <div class="infos-produto">
-                    <p class="name mb-0"><i class="fas fa-motorcycle"></i>&nbsp; <b>Taxa de entrega</b></p>
+                    <p class="name mb-0"><i data-lucide="motorbike"></i>&nbsp; <b>Taxa de entrega</b></p>
                     <p class="price mb-0"><b>\${total}</b></p>
                 </div>
             </div>

@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -36,25 +39,25 @@
 
             <div class="menus">
                 <a href="./home.html" class="menu-item">
-                    <i class="fas fa-home"></i> Início
+                    <i data-lucide="home"></i> Início
                 </a>
                 <a href="./pedidos.html" class="menu-item">
-                    <i class="fas fa-utensils"></i> Pedidos
+                    <i data-lucide="utensils"></i> Pedidos
                 </a>
                 <a href="./cardapio.html" class="menu-item">
-                    <i class="fas fa-book-open"></i> Cardápio
+                    <i data-lucide="book-open"></i> Cardápio
                 </a>
                 <a href="./configuracoes.html" class="menu-item">
-                    <i class="fas fa-cog"></i> Configurações
+                    <i data-lucide="cog"></i> Configurações
                 </a>
                 <a href="./empresa.html" class="menu-item">
-                    <i class="fas fa-building"></i> Empresa
+                    <i data-lucide="building"></i> Empresa
                 </a>
                 <a href="./relatorio.html" class="menu-item">
-                    <i class="fas fa-chart-line"></i> Relatório
+                    <i data-lucide="chart-line"></i> Relatório
                 </a>
                 <a href="./lojas.html" class="menu-item menu-item-lojas active">
-                    <i class="fas fa-store"></i> Lojas
+                    <i data-lucide="store"></i> Lojas
                 </a>
             </div>
 
@@ -70,7 +73,7 @@
                     <div class="row">
                         <div class="col-12 d-flex align-items-center mt-4 topo-barra">
                             <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
-                                <i class="fas fa-bars"></i>
+                                <i data-lucide="menu"></i>
                             </button>
 
                             <a href="./home.html" class="topo-marca">
@@ -83,8 +86,8 @@
 
                             <div class="topo-perfil">
                                 <button type="button" class="topo-avatar" aria-label="Menu do administrador" aria-haspopup="true" aria-expanded="false" onclick="app.method.alternarMenuPerfil(event)">
-                                    <span class="avatar-circulo"><i class="fas fa-user"></i></span>
-                                    <i class="fas fa-chevron-down topo-avatar-seta"></i>
+                                    <span class="avatar-circulo"><i data-lucide="user"></i></span>
+                                    <i data-lucide="chevron-down" class="topo-avatar-seta"></i>
                                 </button>
                                 <div class="topo-menu-perfil">
                                     <div class="topo-perfil-dados">
@@ -92,7 +95,7 @@
                                         <span class="email-empresa"></span>
                                     </div>
                                     <a href="#" class="topo-menu-sair" onclick="app.method.logout()">
-                                        <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
+                                        <i data-lucide="log-out"></i>&nbsp; Sair
                                     </a>
                                 </div>
                             </div>
@@ -106,7 +109,7 @@
                     <div class="row">
                         <div class="col-12">
 
-                            <h2 class="titulo-pagina"><i class="fas fa-store"></i>&nbsp; Lojas</h2>
+                            <h2 class="titulo-pagina"><i data-lucide="store"></i>&nbsp; Lojas</h2>
 
                             <p class="pagina-lojas-subtitulo">Gerencie as lojas do Cardápio Online: cadastre uma loja nova, acompanhe as ativas, bloqueie ou exclua quando precisar.</p>
 
@@ -114,7 +117,7 @@
                                 <div class="lojas-indicador lojas-indicador--total">
                                     <p class="lojas-indicador-linha mb-0">
                                         <span class="lojas-indicador-icone lojas-indicador-icone--total">
-                                            <i class="fas fa-store"></i>
+                                            <i data-lucide="store"></i>
                                         </span>
                                         <b class="lojas-indicador-numero" id="lblTotalLojas">-</b>
                                     </p>
@@ -123,7 +126,7 @@
                                 <div class="lojas-indicador lojas-indicador--ativas">
                                     <p class="lojas-indicador-linha mb-0">
                                         <span class="lojas-indicador-icone lojas-indicador-icone--ativas">
-                                            <i class="fas fa-check-circle"></i>
+                                            <i data-lucide="circle-check"></i>
                                         </span>
                                         <b class="lojas-indicador-numero" id="lblLojasAtivas">-</b>
                                     </p>
@@ -132,7 +135,7 @@
                                 <div class="lojas-indicador lojas-indicador--bloqueadas">
                                     <p class="lojas-indicador-linha mb-0">
                                         <span class="lojas-indicador-icone lojas-indicador-icone--bloqueadas">
-                                            <i class="fas fa-ban"></i>
+                                            <i data-lucide="ban"></i>
                                         </span>
                                         <b class="lojas-indicador-numero" id="lblLojasBloqueadas">-</b>
                                     </p>
@@ -206,7 +209,7 @@
                                 <!-- Etapa 2: Endereço e entrega -->
                                 <div class="lojas-etapa" data-etapa="2">
                                     <div class="lojas-aviso">
-                                        <i class="fas fa-info-circle"></i>
+                                        <i data-lucide="info"></i>
                                         <span>Horários, taxas de entrega e formas de pagamento já nascem com os padrões da Konoha. Depois dá para ajustar tudo na própria loja.</span>
                                     </div>
 
@@ -217,7 +220,7 @@
                                                 <div class="cep-wrap">
                                                     <input id="txtLojaCep" type="text" class="form-control cep" />
                                                     <a class="btn btn-yellow btn-sm" onclick="lojas.method.buscarCep()">
-                                                        <i class="fa fa-search"></i>
+                                                        <i data-lucide="search"></i>
                                                     </a>
                                                 </div>
                                                 <small class="lojas-erro" id="erro-txtLojaCep"></small>
@@ -338,13 +341,13 @@
 
                             <div class="lojas-wizard-navegacao">
                                 <a class="btn btn-white" id="btnEtapaVoltar" onclick="lojas.method.voltarEtapa()">
-                                    <i class="fas fa-arrow-left"></i>&nbsp; Voltar
+                                    <i data-lucide="arrow-left"></i>&nbsp; Voltar
                                 </a>
                                 <a class="btn btn-yellow" id="btnEtapaContinuar" onclick="lojas.method.avancarEtapa()">
-                                    Continuar &nbsp;<i class="fas fa-arrow-right"></i>
+                                    Continuar &nbsp;<i data-lucide="arrow-right"></i>
                                 </a>
                                 <a class="btn btn-yellow" id="btnCriarLoja" onclick="lojas.method.criarLoja()" style="display: none;">
-                                    <i class="fas fa-check"></i>&nbsp; Criar loja
+                                    <i data-lucide="check"></i>&nbsp; Criar loja
                                 </a>
                             </div>
 

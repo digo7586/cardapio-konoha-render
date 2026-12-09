@@ -168,18 +168,18 @@ lojas.method = {
                     let nomeSeguro = e.nome.replace(/'/g, "");
                     let menuItens = `
                         <a class="loja-menu-item" href="${url}" target="_blank" rel="noopener" role="menuitem">
-                            <i class="fas fa-eye"></i> Visualizar loja
+                            <i data-lucide="eye"></i> Visualizar loja
                         </a>`;
                     if (Number(e.idempresa) !== 1) {
                         menuItens += ativa
                             ? `<button type="button" class="loja-menu-item" role="menuitem" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${nomeSeguro}')">
-                                    <i class="fas fa-ban"></i> Bloquear loja
+                                    <i data-lucide="ban"></i> Bloquear loja
                                 </button>`
                             : `<button type="button" class="loja-menu-item" role="menuitem" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${nomeSeguro}')">
-                                    <i class="fas fa-check"></i> Desbloquear loja
+                                    <i data-lucide="check"></i> Desbloquear loja
                                 </button>`;
                         menuItens += `<button type="button" class="loja-menu-item loja-menu-item--perigo" role="menuitem" onclick="lojas.method.excluirLoja('${e.idempresa}', '${nomeSeguro}')">
-                                <i class="fas fa-trash"></i> Excluir loja
+                                <i data-lucide="trash"></i> Excluir loja
                             </button>`;
                     }
 
@@ -199,6 +199,9 @@ lojas.method = {
                 console.log('error', error)
             }
         )
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -258,7 +261,7 @@ lojas.method = {
             li.classList.toggle('ativo', etapa === n);
             li.classList.toggle('concluido', etapa < n);
             var num = li.querySelector('.lojas-stepper-num');
-            if (num) num.innerHTML = etapa < n ? '<i class="fas fa-check"></i>' : String(etapa);
+            if (num) num.innerHTML = etapa < n ? '<i data-lucide="check"></i>' : String(etapa);
         });
 
         var voltar = document.querySelector('#btnEtapaVoltar');
@@ -271,6 +274,9 @@ lojas.method = {
 
         var stepper = document.querySelector('#lojasStepper');
         if (stepper) stepper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
+
     },
 
     // Avança só se a etapa atual estiver válida.
@@ -646,7 +652,7 @@ lojas.template = {
     loja: `
         <div class="loja-linha \${classeCard}">
             <div class="loja-linha-icone">
-                <i class="fas fa-store"></i>
+                <i data-lucide="store"></i>
             </div>
             <div class="loja-linha-infos">
                 <p class="loja-linha-nome mb-0"><b>\${nome}</b></p>
@@ -654,7 +660,7 @@ lojas.template = {
             </div>
             <div class="loja-menu">
                 <button type="button" class="loja-menu-botao" aria-label="Ações da loja" aria-haspopup="true" aria-expanded="false" onclick="lojas.method.alternarMenuAcoes(event)">
-                    <i class="fas fa-ellipsis-v"></i>
+                    <i data-lucide="ellipsis-vertical"></i>
                 </button>
                 <div class="loja-menu-itens" role="menu">
                     \${menuItens}

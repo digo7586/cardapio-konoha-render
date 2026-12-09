@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -36,25 +39,25 @@
 
             <div class="menus">
                 <a href="./home.html" class="menu-item">
-                    <i class="fas fa-home"></i> Início
+                    <i data-lucide="home"></i> Início
                 </a>
                 <a href="./pedidos.html" class="menu-item">
-                    <i class="fas fa-utensils"></i> Pedidos
+                    <i data-lucide="utensils"></i> Pedidos
                 </a>
                 <a href="./cardapio.html" class="menu-item">
-                    <i class="fas fa-book-open"></i> Cardápio
+                    <i data-lucide="book-open"></i> Cardápio
                 </a>
                 <a href="./configuracoes.html" class="menu-item">
-                    <i class="fas fa-cog"></i> Configurações
+                    <i data-lucide="cog"></i> Configurações
                 </a>
                 <a href="./empresa.html" class="menu-item active">
-                    <i class="fas fa-building"></i> Empresa
+                    <i data-lucide="building"></i> Empresa
                 </a>
                 <a href="./relatorio.html" class="menu-item">
-                    <i class="fas fa-chart-line"></i> Relatório
+                    <i data-lucide="chart-line"></i> Relatório
                 </a>
                 <a href="./lojas.html" class="menu-item menu-item-lojas hidden">
-                    <i class="fas fa-store"></i> Lojas
+                    <i data-lucide="store"></i> Lojas
                 </a>
             </div>
 
@@ -70,7 +73,7 @@
                     <div class="row">
                         <div class="col-12 d-flex align-items-center mt-4 topo-barra">
                             <button type="button" class="btn-menu-mobile" aria-label="Abrir menu" onclick="app.method.alternarMenuMobile()">
-                                <i class="fas fa-bars"></i>
+                                <i data-lucide="menu"></i>
                             </button>
 
                             <a href="./home.html" class="topo-marca">
@@ -83,8 +86,8 @@
 
                             <div class="topo-perfil">
                                 <button type="button" class="topo-avatar" aria-label="Menu do administrador" aria-haspopup="true" aria-expanded="false" onclick="app.method.alternarMenuPerfil(event)">
-                                    <span class="avatar-circulo"><i class="fas fa-user"></i></span>
-                                    <i class="fas fa-chevron-down topo-avatar-seta"></i>
+                                    <span class="avatar-circulo"><i data-lucide="user"></i></span>
+                                    <i data-lucide="chevron-down" class="topo-avatar-seta"></i>
                                 </button>
                                 <div class="topo-menu-perfil">
                                     <div class="topo-perfil-dados">
@@ -92,7 +95,7 @@
                                         <span class="email-empresa"></span>
                                     </div>
                                     <a href="#" class="topo-menu-sair" onclick="app.method.logout()">
-                                        <i class="fas fa-sign-out-alt"></i>&nbsp; Sair
+                                        <i data-lucide="log-out"></i>&nbsp; Sair
                                     </a>
                                 </div>
                             </div>
@@ -106,17 +109,17 @@
                     <div class="row">
                         <div class="col-12">
 
-                            <h2 class="titulo-pagina"><i class="fas fa-building"></i>&nbsp; Configurações da Empresa</h2>
+                            <h2 class="titulo-pagina"><i data-lucide="building"></i>&nbsp; Configurações da Empresa</h2>
                             
                             <div class="menus-config">
                                 <a href="#" class="btn btn-white btn-sm active tab-content" id="tab-sobre" onclick="empresa.method.openTab('sobre')">
-                                    <i class="fas fa-info-circle"></i> Sobre a empresa
+                                    <i data-lucide="info"></i> Sobre a empresa
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content" id="tab-endereco" onclick="empresa.method.openTab('endereco')">
-                                    <i class="fas fa-map-marked-alt"></i> Endereço físico
+                                    <i data-lucide="map-pinned"></i> Endereço físico
                                 </a>
                                 <a href="#" class="btn btn-white btn-sm tab-content" id="tab-horario" onclick="empresa.method.openTab('horario')">
-                                    <i class="fas fa-clock"></i> Horário de funcionamento
+                                    <i data-lucide="clock"></i> Horário de funcionamento
                                 </a>
                             </div>
 
@@ -128,10 +131,10 @@
                                 <div class="logo-empresa">
                                     <div class="container-img-sobre" id="img-empresa">
                                         <a id="btn-remover-logo" onclick="empresa.method.removeLogo()" href="#" class="icon-action me-1 mb-1 hidden" data-bs-toggle="tooltip" data-bs-placement="top" title="Remover">
-                                            <i class="fas fa-trash-alt"></i>
+                                            <i data-lucide="trash-2"></i>
                                         </a>
                                         <a id="btn-editar-logo" onclick="empresa.method.openModalLogo()" href="#" class="icon-action me-1 mb-1 hidden" data-bs-toggle="tooltip" data-bs-placement="top" title="Editar">
-                                            <i class="fas fa-pencil-alt"></i>
+                                            <i data-lucide="pencil"></i>
                                         </a>
                                     </div>
                                 </div>
@@ -150,7 +153,7 @@
                                     </div>
 
                                     <a class="btn btn-yellow btn-sm mt-5" onclick="empresa.method.salvarDadosSobre()">
-                                        <i class="fas fa-check"></i>&nbsp; Salvar Alterações
+                                        <i data-lucide="check"></i>&nbsp; Salvar Alterações
                                     </a>
 
                                 </div>
@@ -167,7 +170,7 @@
                                         <p class="title-categoria mb-0"><b>CEP:</b></p>
                                         <input id="txtCEP" type="text" class="form-control cep" />
                                         <a class="btn btn-yellow btn-sm" onclick="empresa.method.buscarCep()">
-                                            <i class="fa fa-search"></i>
+                                            <i data-lucide="search"></i>
                                         </a>
                                     </div>
                                 </div>
@@ -248,7 +251,7 @@
                             </div>
 
                             <a class="btn btn-yellow btn-sm mt-5" onclick="empresa.method.salvarDadosEndereco()">
-                                <i class="fas fa-check"></i>&nbsp; Salvar Alterações
+                                <i data-lucide="check"></i>&nbsp; Salvar Alterações
                             </a>
 
                         </div>
@@ -266,13 +269,13 @@
                             <div class="card card-select mt-5" onclick="empresa.method.adicionarHorario()">
                                 <div class="infos-produto-opcional">
                                     <p  class="mb-0 color-primary">
-                                        <i class="fas fa-plus-circle"></i>&nbsp; Adicionar novo horário
+                                        <i data-lucide="circle-plus"></i>&nbsp; Adicionar novo horário
                                     </p>
                                 </div>
                             </div>
 
                             <a class="btn btn-yellow btn-sm mt-5" onclick="empresa.method.salvarHorarios()">
-                                <i class="fas fa-check"></i>&nbsp; Salvar Alterações
+                                <i data-lucide="check"></i>&nbsp; Salvar Alterações
                             </a>
 
                         </div>

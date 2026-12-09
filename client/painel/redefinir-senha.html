@@ -7,6 +7,9 @@
 
     <link rel="stylesheet" href="../css/bootstrap.min.css" />
     <link rel="stylesheet" href="../css/fontawesome.css">
+    <!-- Lucide (redesign fase 2): icones do painel. O fontawesome.css fica:
+         o seletor de icone de categoria ainda usa os glifos FA. -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.89.0/dist/umd/lucide.min.js"></script>
     <link rel="stylesheet" href="../css/animate.css" />
     <link rel="stylesheet" href="../css/main.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,14 +36,14 @@
 
             <div class="form-group mb-2">
                 <span class="icon-form">
-                    <i class="fas fa-lock"></i>
+                    <i data-lucide="lock"></i>
                 </span>
                 <input id="txtNovaSenha" type="password" class="form-control" placeholder="Nova senha (mínimo 6 caracteres)" />
             </div>
 
             <div class="form-group mb-3">
                 <span class="icon-form">
-                    <i class="fas fa-lock"></i>
+                    <i data-lucide="lock"></i>
                 </span>
                 <input id="txtConfirmarSenha" type="password" class="form-control" placeholder="Confirmar nova senha" />
             </div>

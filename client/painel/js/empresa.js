@@ -515,6 +515,9 @@ empresa.method = {
 
         }
 
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
+
     },
 
     // remover linha do horário
@@ -558,6 +561,9 @@ empresa.method = {
 
         // adiciona o horario na tela
         document.getElementById("listaHorarios").appendChild(htmlObject);
+
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
 
     },
 
@@ -696,7 +702,7 @@ empresa.template = {
         </div>
         <div class="col-1 mt-2">
             <a class="btn btn-red btn-sm mt-4" onclick="empresa.method.removerHorario('\${id}')">
-                <i class="fas fa-trash-alt"></i> 
+                <i data-lucide="trash-2"></i> 
             </a>
         </div>
     `

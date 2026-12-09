@@ -265,9 +265,9 @@ relatorio.method = {
                             data: VALORES,
                             borderWidth: 6,
                             fill: true,
-                            backgroundColor: '#fffdf7',
-                            borderColor: '#ffbf00',
-                            pointBackgroundColor: '#ffbf00',
+                            backgroundColor: 'rgba(246, 169, 27, 0.10)',
+                            borderColor: '#F6A91B',
+                            pointBackgroundColor: '#F6A91B',
                             pointRadius: 5,
                             pointHoverRadius: 5,
                             pointHitDetectionRadius: 35,
@@ -363,7 +363,7 @@ relatorio.method = {
                             {
                                 ticks: {
                                     beginAtZero: false,
-                                    fontColor: '#999999',
+                                    fontColor: '#6B7688',
                                     fontSize: 10,
                                     callback: (value, index, values) => {
                                         if (parseInt(value) >= 1000) {
@@ -382,7 +382,7 @@ relatorio.method = {
                         xAxes: [
                             {
                                 ticks: {
-                                    fontColor: '#999999',
+                                    fontColor: '#6B7688',
                                     fontSize: 10
                                 },
                                 gridLines: {
@@ -718,22 +718,22 @@ relatorio.method = {
                 let status = '';
 
                 if (e.idpedidostatus == 1) {
-                    status = `<i class="far fa-dot-circle"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="circle-dot"></i> ${e.pedidostatus}`;
                 }
                 else if (e.idpedidostatus == 2) {
-                    status = `<i class="far fa-thumbs-up"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="thumbs-up"></i> ${e.pedidostatus}`;
                 }
                 else if (e.idpedidostatus == 3) {
-                    status = `<i class="far fa-clock"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="clock"></i> ${e.pedidostatus}`;
                 }
                 else if (e.idpedidostatus == 4) {
-                    status = `<i class="fas fa-motorcycle"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="motorbike"></i> ${e.pedidostatus}`;
                 }
                 else if (e.idpedidostatus == 5) {
-                    status = `<i class="far fa-check-circle"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="circle-check"></i> ${e.pedidostatus}`;
                 }
                 else if (e.idpedidostatus == 6) {
-                    status = `<i class="far fa-times-circle"></i> ${e.pedidostatus}`;
+                    status = `<i data-lucide="circle-x"></i> ${e.pedidostatus}`;
                 }
 
                 // Selo de status (Aurora, fase 2): cor + texto + ícone, com
@@ -803,6 +803,9 @@ let _temp = relatorio.template.trPedido.replace(/\${idpedido}/g, e.idpedido)
 
         }
 
+        // Icones Lucide injetados pelo JS acima.
+        if (window.lucide) lucide.createIcons();
+
     },
 
 
@@ -860,7 +863,7 @@ relatorio.template = {
             <td class="valor-total valor-normal">\${total}</td>
             <td>
                 <a href="#!" class="btn btn-white btn-sm" onclick="pedido.method.abrirModalDetalhes('\${idpedido}')">
-                    <i class="fas fa-receipt"></i>&nbsp; Detalhes
+                    <i data-lucide="receipt"></i>&nbsp; Detalhes
                 </a>
             </td>
         </tr>
