@@ -386,8 +386,9 @@ carrinho.method = {
             return;
         }
 
-        // Taxa Única
-        if (TAXAS_ENTREGA[0].idtaxaentregatipo == 1) {
+        // Taxa Única (o modo vem de `codigo`, nunca do id da linha,
+        // que difere por loja — ver obterTaxaEntregaAtiva)
+        if (TAXAS_ENTREGA[0].codigo == 1) {
             TAXA_ATUAL = TAXAS_ENTREGA[0].valor;
             TAXA_ATUAL_ID = TAXAS_ENTREGA[0].idtaxaentrega;
 
@@ -405,8 +406,8 @@ carrinho.method = {
 
         }
 
-        // Taxa por Distância
-        if (TAXAS_ENTREGA[0].idtaxaentregatipo == 2) {
+        // Taxa por Distância (modo por `codigo`, não pelo id da linha)
+        if (TAXAS_ENTREGA[0].codigo == 2) {
 
             // obtem o endereço selecionado do local
             let enderecoAtual = app.method.obterValorSessao('address');
@@ -481,8 +482,8 @@ carrinho.method = {
 
         }
 
-        // Sem taxa
-        if (TAXAS_ENTREGA[0].idtaxaentregatipo == 3) {
+        // Sem taxa (modo por `codigo`, não pelo id da linha)
+        if (TAXAS_ENTREGA[0].codigo == 3) {
             TAXA_ATUAL = 0;
 
             // seta o tempo minimo e máximo default
@@ -883,9 +884,9 @@ carrinho.method = {
                 return;
             }
 
-            // Modo distância: sem taxa válida (endereço fora da área de
+            // Modo distância (por `codigo`): sem taxa válida (endereço fora da área de
             // entrega), o pedido não pode ser enviado.
-            if (checkEntrega && TAXAS_ENTREGA.length > 0 && TAXAS_ENTREGA[0].idtaxaentregatipo == 2 && TAXA_ATUAL_ID == null) {
+            if (checkEntrega && TAXAS_ENTREGA.length > 0 && TAXAS_ENTREGA[0].codigo == 2 && TAXA_ATUAL_ID == null) {
                 app.method.mensagem('Endereço fora da área de entrega da loja.');
                 return;
             }

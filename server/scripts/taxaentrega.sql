@@ -10,7 +10,10 @@ WHERE idempresa = @idempresa
 
 --INIT#ativarTaxaEntregaTipo#
 
-UPDATE taxaentregatipo SET ativo = @ativo WHERE idtaxaentregatipo = @idtaxaentregatipo AND idempresa = @idempresa;
+-- O modo é identificado pelo `codigo` (1 = taxa única, 2 = distância,
+-- 3 = sem taxa), estável por loja. NUNCA pelo idtaxaentregatipo: os ids
+-- diferem por loja (a Konoha tem 1/2/3; uma loja nova tem outros ids).
+UPDATE taxaentregatipo SET ativo = @ativo WHERE codigo = @codigo AND idempresa = @idempresa;
 
 --END#ativarTaxaEntregaTipo#
 

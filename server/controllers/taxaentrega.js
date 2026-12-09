@@ -40,20 +40,21 @@ const controllers = () => {
             var empresaId = isolamento.obterEmpresaId(req);
             if (!empresaId) return isolamento.erroSemLoja();
 
-            // Ponto aberto (Marco 2 §8): os ids 1/2/3 são fixos (única/
-            // distância/sem taxa). Com linhas por loja, os ids passam a
-            // diferir por loja — a decisão (opção B: coluna `codigo`) fica
-            // para o marco da migração/onboarding. Por enquanto, o filtro
-            // por idempresa garante que só as linhas da loja 1 (ids 1/2/3)
-            // são alteradas; outras lojas recebem erro.
+            // Modos identificados pelo `codigo` (1 = taxa única,
+            // 2 = distância, 3 = sem taxa), estável por loja — nunca
+            // pelo idtaxaentregatipo, que difere por loja (a Konoha
+            // tem 1/2/3; uma loja nova tem outros ids). Ver a coluna
+            // `codigo` (migração migracao-codigo-taxaentrega.sql).
+            // O filtro por idempresa garante que só as linhas da
+            // loja do token são alteradas.
             var ComandoSQLTaxaUnica = await readCommandSql.retornaStringSql('ativarTaxaEntregaTipo', 'taxaentrega');
-            var resultadoUnica = await db.Query(ComandoSQLTaxaUnica, { idtaxaentregatipo: 1, ativo: req.body.taxaunica, idempresa: empresaId });
+            var resultadoUnica = await db.Query(ComandoSQLTaxaUnica, { codigo: 1, ativo: req.body.taxaunica, idempresa: empresaId });
 
             var ComandoSQLTaxaDistancia = await readCommandSql.retornaStringSql('ativarTaxaEntregaTipo', 'taxaentrega');
-            var resultadoDistancia = await db.Query(ComandoSQLTaxaDistancia, { idtaxaentregatipo: 2, ativo: req.body.taxadistancia, idempresa: empresaId });
+            var resultadoDistancia = await db.Query(ComandoSQLTaxaDistancia, { codigo: 2, ativo: req.body.taxadistancia, idempresa: empresaId });
 
             var ComandoSQLSemTaxa = await readCommandSql.retornaStringSql('ativarTaxaEntregaTipo', 'taxaentrega');
-            var resultadoSemTaxa = await db.Query(ComandoSQLSemTaxa, { idtaxaentregatipo: 3, ativo: req.body.semtaxa, idempresa: empresaId });
+            var resultadoSemTaxa = await db.Query(ComandoSQLSemTaxa, { codigo: 3, ativo: req.body.semtaxa, idempresa: empresaId });
 
             if (!isolamento.afetouLinha(resultadoUnica) || !isolamento.afetouLinha(resultadoDistancia) || !isolamento.afetouLinha(resultadoSemTaxa)) {
                 return isolamento.erroSemPermissao();

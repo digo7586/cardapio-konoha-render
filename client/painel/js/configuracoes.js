@@ -424,9 +424,12 @@ config.method = {
 
                 console.log(response.data)
 
-                let taxaunica = response.data.filter((e) => { return e.idtaxaentregatipo == 1 });
-                let taxadistancia = response.data.filter((e) => { return e.idtaxaentregatipo == 2 });
-                let semtaxa = response.data.filter((e) => { return e.idtaxaentregatipo == 3 });
+                // O modo é identificado pelo `codigo` (1 = taxa única,
+                // 2 = distância, 3 = sem taxa), estável por loja —
+                // nunca pelo idtaxaentregatipo, que difere por loja.
+                let taxaunica = response.data.filter((e) => { return e.codigo == 1 });
+                let taxadistancia = response.data.filter((e) => { return e.codigo == 2 });
+                let semtaxa = response.data.filter((e) => { return e.codigo == 3 });
 
                 document.querySelector("#chkSemTaxa").checked = semtaxa[0].ativo ? true : false;
                 document.querySelector("#chkTaxaUnica").checked = taxaunica[0].ativo ? true : false;

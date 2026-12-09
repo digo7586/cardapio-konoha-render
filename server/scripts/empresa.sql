@@ -231,19 +231,19 @@ DELETE FROM empresa WHERE idempresa = @idempresa
 
 --INIT#semearTaxaEntregaTipo#
 
--- Copia os 3 modos de taxa da Konoha (empresa 1) para a loja nova.
--- O modo ativo copiado é o "sem taxa" (idtaxaentregatipo 3 na Konoha):
+-- Copia os 3 modos de taxa da Konoha (empresa 1) para a loja nova,
+-- com o `codigo` de cada modo (1 = taxa única, 2 = distância,
+-- 3 = sem taxa). O modo ativo copiado é o "sem taxa" (codigo 3):
 -- a loja nova nasce sem cobrar taxa de entrega; o modo é trocado
--- depois na aba Configurações — ver ressalva no APLICAR.md (os ids
--- 1/2/3 são fixos no código, ponto aberto do Marco 2 §8).
--- ATENÇÃO: este bloco assume que taxaentregatipo tem só as colunas
--- idtaxaentregatipo, ativo e idempresa (+ outras NULLABLE). Confirmar
--- com SHOW CREATE TABLE taxaentregatipo antes de aplicar (ver runbook
--- §10): se houver uma coluna nome NOT NULL, incluí-la aqui.
+-- depois na aba Configurações.
+-- ATENÇÃO: este bloco assume que taxaentregatipo tem as colunas
+-- idtaxaentregatipo, codigo, ativo e idempresa (+ outras NULLABLE).
+-- Confirmar com SHOW CREATE TABLE taxaentregatipo antes de aplicar
+-- (ver runbook §10): se houver uma coluna nome NOT NULL, incluí-la aqui.
 
-INSERT INTO taxaentregatipo (ativo, idempresa)
-SELECT CASE WHEN idtaxaentregatipo = 3 THEN 1 ELSE 0 END, @idempresa
-FROM taxaentregatipo WHERE idempresa = 1 ORDER BY idtaxaentregatipo
+INSERT INTO taxaentregatipo (codigo, ativo, idempresa)
+SELECT codigo, CASE WHEN codigo = 3 THEN 1 ELSE 0 END, @idempresa
+FROM taxaentregatipo WHERE idempresa = 1 ORDER BY codigo
 
 --END#semearTaxaEntregaTipo#
 

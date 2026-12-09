@@ -37,8 +37,15 @@ WHERE
 
 --INIT#obterTaxaEntregaAtiva#
 
+-- Devolve o modo de taxa ATIVO da loja e as taxas dele. O JOIN é por
+-- `codigo`: em `taxaentrega`, idtaxaentregatipo guarda o CÓDIGO do modo
+-- (1 = única, 2 = distância) — não o id da linha do modo, que difere
+-- por loja. Juntar pelo id quebrava lojas novas: as taxas da Lara
+-- (código 2) nunca casavam com a linha do modo dela (id 5), e o
+-- checkout ou barrava o pedido ou passava entrega grátis em silêncio.
 SELECT 
-	tet.idtaxaentregatipo
+	tet.codigo
+    , tet.idtaxaentregatipo
     , te.idtaxaentrega
     , te.valor
     , te.distancia
@@ -46,7 +53,7 @@ SELECT
     , te.tempomaximo
 FROM 
 	taxaentregatipo AS tet
-    LEFT JOIN taxaentrega AS te ON te.idtaxaentregatipo = tet.idtaxaentregatipo
+    LEFT JOIN taxaentrega AS te ON te.idtaxaentregatipo = tet.codigo
 		AND te.ativo = 1
 		AND te.idempresa = @idempresa
 WHERE

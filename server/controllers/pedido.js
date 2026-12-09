@@ -421,10 +421,15 @@ const controllers = () => {
                     // não pode passar sem taxa válida, senão seria
                     // entrega grátis. Nos modos taxa única (1) e sem
                     // taxa (3) a taxa null continua como hoje.
+                    // O modo vem de `codigo` (nunca do id da linha, que
+                    // difere por loja). Modo sem código, ou sem modo
+                    // ativo: não dá para determinar a taxa — rejeita em
+                    // vez de passar entrega grátis em silêncio.
                     var ComandoSQLTaxasAtivas = await readCommandSql.retornaStringSql('obterTaxaEntregaAtiva', 'entrega');
                     var taxasAtivas = await db.Query(ComandoSQLTaxasAtivas, { idempresa: empresaId });
-                    var modoTaxa = (taxasAtivas && taxasAtivas.length > 0) ? Number(taxasAtivas[0].idtaxaentregatipo) : null;
-                    if (modoTaxa === 2) {
+                    var codigoModo = (taxasAtivas && taxasAtivas.length > 0 && taxasAtivas[0].codigo !== undefined && taxasAtivas[0].codigo !== null) ? Number(taxasAtivas[0].codigo) : null;
+                    var modoTaxa = codigoModo;
+                    if (modoTaxa === 2 || modoTaxa === null || Number.isNaN(modoTaxa)) {
                         return {
                             status: 'error',
                             message: 'Endereço fora da área de entrega da loja.'
