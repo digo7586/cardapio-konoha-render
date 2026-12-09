@@ -14,8 +14,23 @@ config.event = {
         app.method.validaToken();
         app.method.carregarDadosEmpresa();
 
-        // inicia a primeira Tab
-        config.method.openTab('delivery-retirada');
+        // Os tipos de entrega (Delivery/Retirada) são GLOBAIS: valem
+        // para todas as lojas e só o super-admin pode alterar. Antes
+        // de abrir a aba, confere o perfil e, se não for super-admin,
+        // trava os controles da aba (o servidor também barra com 403).
+        app.method.get('/lojas/perfil',
+            function (response) {
+                config._ehSuperAdmin = !!(response && response.status === 'success' && response.data && response.data.ehSuperAdmin);
+                if (!config._ehSuperAdmin) config.method.bloquearTipoEntregaGlobal();
+                // inicia a primeira Tab
+                config.method.openTab('delivery-retirada');
+            },
+            function () {
+                // Sem perfil (token inválido, sem rede etc.): abre a aba
+                // mesmo assim — o servidor barra a gravação com 403.
+                config.method.openTab('delivery-retirada');
+            }
+        );
 
         $('.money').mask('#.##0,00', { reverse: true });
 
@@ -101,6 +116,30 @@ config.method = {
 
     },
 
+    // Trava a aba Delivery/Retirada para quem não é super-admin: os
+    // tipos de entrega são globais (valem para todas as lojas) e só o
+    // super-admin altera. É só visibilidade — a segurança real está no
+    // servidor (403). Chamado no init e no fim de cada changeOpcao*,
+    // porque o carregamento dos valores reabilita os controles.
+    bloquearTipoEntregaGlobal: () => {
+
+        ['#chkOpcaoDelivery', '#chkOpcaoRetirada'].forEach(function (sel) {
+            var el = document.querySelector(sel);
+            if (el) el.disabled = true;
+        });
+        ['#txtTempoMinimoDelivery', '#txtTempoMaximoDelivery', '#txtTempoMinimoRetirada', '#txtTempoMaximoRetirada'].forEach(function (sel) {
+            var el = document.querySelector(sel);
+            if (el) el.disabled = true;
+        });
+        ['#btnSalvarOpcaoDelivery', '#btnSalvarOpcaoRetirada'].forEach(function (sel) {
+            var el = document.querySelector(sel);
+            if (el) el.classList.add('disabled');
+        });
+        var msg = document.querySelector('#msgTipoEntregaGlobal');
+        if (msg) msg.classList.remove('hidden');
+
+    },
+
     // clique na opção de retirada
     changeOpcaoRetirada: (isCheck) => {
 
@@ -136,6 +175,10 @@ config.method = {
                 config.method.salvarOpcaoRetiradaCheck(false);
             }
         }
+
+        // Não-super-admin: o trecho acima reabilita os controles ao
+        // carregar os valores; trava de novo.
+        if (config._ehSuperAdmin === false) config.method.bloquearTipoEntregaGlobal();
 
     },
 
@@ -176,10 +219,20 @@ config.method = {
             }
         }
 
+        // Não-super-admin: o trecho acima reabilita os controles ao
+        // carregar os valores; trava de novo.
+        if (config._ehSuperAdmin === false) config.method.bloquearTipoEntregaGlobal();
+
     },
 
     // salva as configurações de Retirada
     salvarOpcaoRetirada: () => {
+
+        // Tipos de entrega são globais — só o super-admin altera.
+        if (config._ehSuperAdmin === false) {
+            app.method.mensagem('Os tipos de entrega valem para todas as lojas — só o super-admin pode alterar.');
+            return;
+        }
 
         let minimo = parseInt(document.querySelector("#txtTempoMinimoRetirada").value);
         let maximo = parseInt(document.querySelector("#txtTempoMaximoRetirada").value);
@@ -227,6 +280,12 @@ config.method = {
     // salva as configurações do Delivery
     salvarOpcaoDelivery: () => {
 
+        // Tipos de entrega são globais — só o super-admin altera.
+        if (config._ehSuperAdmin === false) {
+            app.method.mensagem('Os tipos de entrega valem para todas as lojas — só o super-admin pode alterar.');
+            return;
+        }
+
         let minimo = parseInt(document.querySelector("#txtTempoMinimoDelivery").value);
         let maximo = parseInt(document.querySelector("#txtTempoMaximoDelivery").value);
 
@@ -273,6 +332,12 @@ config.method = {
     // salva a opção de ativar ou desativar
     salvarOpcaoRetiradaCheck: (ativar) => {
 
+        // Tipos de entrega são globais — só o super-admin altera.
+        if (config._ehSuperAdmin === false) {
+            app.method.mensagem('Os tipos de entrega valem para todas as lojas — só o super-admin pode alterar.');
+            return;
+        }
+
         app.method.loading(true);
 
         var dados = {
@@ -304,6 +369,12 @@ config.method = {
 
     // salva a opção de ativar ou desativar
     salvarOpcaoDeliveryCheck: (ativar) => {
+
+        // Tipos de entrega são globais — só o super-admin altera.
+        if (config._ehSuperAdmin === false) {
+            app.method.mensagem('Os tipos de entrega valem para todas as lojas — só o super-admin pode alterar.');
+            return;
+        }
 
         app.method.loading(true);
 

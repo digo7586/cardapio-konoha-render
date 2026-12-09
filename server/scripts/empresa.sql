@@ -35,6 +35,12 @@ UPDATE empresa SET logotipo = NULL WHERE idempresa = @idempresa;
 
 --END#removerImagem#
 
+--INIT#obterLogotipo#
+
+SELECT logotipo FROM empresa WHERE idempresa = @idempresa
+
+--END#obterLogotipo#
+
 --INIT#adicionarImagem#
 
 UPDATE empresa SET logotipo = @logotipo WHERE idempresa = @idempresa;

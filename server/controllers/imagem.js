@@ -209,6 +209,17 @@ const controllers = () => {
 
             const imagem = req.body.imagem
 
+            // Só apaga o arquivo que está gravado como logotipo DA LOJA.
+            // Sem esta checagem, qualquer admin apagaria o arquivo do
+            // logotipo de outra loja informando o nome dele no corpo —
+            // o UPDATE do banco já era por idempresa, mas o unlink não.
+            var ComandoSQLAtual = await readCommandSql.retornaStringSql('obterLogotipo', 'empresa');
+            var dadosAtuais = await db.Query(ComandoSQLAtual, { idempresa: _empresaId });
+            var logotipoAtual = dadosAtuais && dadosAtuais[0] ? dadosAtuais[0].logotipo : null;
+            if (!imagem || !logotipoAtual || imagem !== logotipoAtual) {
+                return isolamento.erroSemPermissao();
+            }
+
             var filePath = caminhoSeguro(PASTA_IMAGENS_EMPRESA, imagem);
             if (!filePath) {
                 return {
