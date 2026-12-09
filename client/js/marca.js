@@ -190,13 +190,21 @@ var marca = (function () {
     }
 
     function init() {
-        // Painel: o nome vem do login (localStorage["Nome"]). A rota
-        // /empresa do painel não usa o token, então não dá para buscar
-        // por ela a loja do admin — a fonte certa é a sessão.
+        // Painel: o nome vem do login (localStorage["Nome"]) — a fonte
+        // certa é a sessão, sem chamada extra à API.
         if (ehPainel()) {
             var nomePainel = null;
             try { nomePainel = window.localStorage && localStorage.getItem('Nome'); } catch (e) { /* sem localStorage */ }
-            if (nomePainel) aplicarTitulo(nomePainel);
+            if (nomePainel) {
+                aplicarTitulo(nomePainel);
+                // O nome no topo do painel ("Konoha") é HTML fixo: sem
+                // isto, a loja logada continuaria se vendo como Konoha.
+                // Sem o elemento ou sem nome na sessão, deixa como está.
+                try {
+                    var marcaTopo = document.querySelector('.topo-marca-texto b');
+                    if (marcaTopo) marcaTopo.textContent = nomePainel;
+                } catch (e) { /* sem document: segue só com o título */ }
+            }
             return;
         }
 
