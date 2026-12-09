@@ -1484,40 +1484,39 @@ div.dataTables_wrapper div.dataTables_length select {
    22. SOM DE PEDIDO NOVO — botão mudo/ligar (2026-12-08)
 
    O botão é INJETADO pelo app.js (nada de HTML editado): um
-   <button> inserido logo ANTES do hambúrguer (.btn-menu-mobile).
-   Como é irmão do botão (não filho), continua visível no
-   computador, onde o hambúrguer some (painel.css: display none
-   a partir de 992px). Fica visível mesmo sem pedidos novos —
-   é ele que liga/desliga o som do alerta.
+   <button> no fim do menu lateral (.menu-left), depois dos
+   links. Discreto: no celular só aparece quando o hambúrguer
+   abre o menu; no computador fica no fim da barra lateral.
+   É ele que liga/desliga o som do alerta.
 
    Som: 3 bipes via Web Audio (sem arquivo de áudio), tocados no
    mesmo instante do toast de pedido novo. Estado persistido em
    localStorage (konoha_som_pedido_novo: 'on' | 'off').
 
-   Visual Aurora: círculo de 28px (mesma altura da bolinha),
-   contorno e ícone amarelo da nuvem (#F6A91B via token) quando ligado;
-   mudo vira cinza, com o ícone de alto-falante cortado.
+   Visual Aurora: item do menu lateral (ícone + rótulo "Som de
+   pedidos"), nas cores da barra escura; mudo vira cinza.
    ============================================================ */
 
-/* Botão de som no cabeçalho, antes do hambúrguer. */
+/* Botão de som no fim do menu lateral, como um item do menu. */
 .botao-som-pedido-novo {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--brand-accent);
-    border-radius: var(--radius-pill);
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: var(--radius-md);
     background: transparent;
-    color: var(--brand-accent-strong);
+    color: var(--brand-sidebar-text);
+    font-size: 16px;
+    font-family: inherit;
+    text-align: left;
     cursor: pointer;
     line-height: 1;
 }
 .botao-som-pedido-novo:hover {
-    background: var(--brand-accent-soft);
-    color: var(--brand-accent-strong);
+    background: rgba(255, 255, 255, 0.06);
+    color: #FFFFFF;
 }
 .botao-som-pedido-novo:focus-visible {
     outline: none;
@@ -1525,16 +1524,21 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 .botao-som-pedido-novo svg {
     display: block;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: var(--brand-sidebar-muted);
+}
+.botao-som-pedido-novo:hover svg {
+    color: var(--brand-sidebar-text);
 }
 
 /* Mudo: cinza, sem destaque — o som está desligado. */
 .botao-som-pedido-novo.mudo {
-    border-color: var(--brand-border-strong);
-    color: var(--brand-text-3);
+    color: var(--brand-sidebar-muted);
 }
 .botao-som-pedido-novo.mudo:hover {
-    background: var(--brand-surface-soft);
-    color: var(--brand-text-2);
+    color: var(--brand-sidebar-text);
 }
 
 /* ============================================================

@@ -642,18 +642,18 @@ app.method = {
         } catch (e) {}
     },
 
-    // Botão mudo/ligar do som de pedido novo. Injetado no topo do
-    // painel, ANTES do hambúrguer (irmão dele, como a bolinha é
-    // depois): fica visível mesmo sem pedidos novos e no
-    // computador, onde o hambúrguer some. Ícone SVG inline de
-    // alto-falante (ligado / mudo) — sem emoji. Só no painel
-    // logado (mesmo gate do monitor).
+    // Botão mudo/ligar do som de pedido novo. Dentro do menu
+    // lateral (último item, depois dos links): discreto, só
+    // aparece no celular quando o hambúrguer abre o menu; no
+    // computador fica no fim da barra lateral. Ícone SVG inline
+    // de alto-falante (ligado / mudo) + rótulo — sem emoji.
+    // Só no painel logado (mesmo gate do monitor).
     criarBotaoSomPedidoNovo: () => {
         try {
             if (!app.method.painelLogado()) return;
             if (document.querySelector('#botao-som-pedido-novo')) return;
-            var botaoMenu = document.querySelector('.btn-menu-mobile');
-            if (!botaoMenu || !botaoMenu.parentNode) return;
+            var menuLeft = document.querySelector('.menu-left');
+            if (!menuLeft) return;
             var botao = document.createElement('button');
             botao.type = 'button';
             botao.id = 'botao-som-pedido-novo';
@@ -661,7 +661,7 @@ app.method = {
             botao.addEventListener('click', function () {
                 app.method.alternarSomPedidoNovo();
             });
-            botaoMenu.parentNode.insertBefore(botao, botaoMenu);
+            menuLeft.appendChild(botao);
             app.method.atualizarBotaoSomPedidoNovo();
         } catch (e) {}
     },
@@ -680,9 +680,10 @@ app.method = {
                 ? 'Som de pedido novo ligado — clicar para silenciar'
                 : 'Som de pedido novo silenciado — clicar para ligar');
             botao.title = ligado ? 'Som de pedido novo: ligado' : 'Som de pedido novo: silenciado';
-            botao.innerHTML = ligado
-                ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
-                : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+            var icone = ligado
+                ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+            botao.innerHTML = icone + '<span>Som de pedidos</span>';
         } catch (e) {}
     },
 
