@@ -236,13 +236,17 @@ DELETE FROM empresa WHERE idempresa = @idempresa
 -- 3 = sem taxa). O modo ativo copiado é o "sem taxa" (codigo 3):
 -- a loja nova nasce sem cobrar taxa de entrega; o modo é trocado
 -- depois na aba Configurações.
--- ATENÇÃO: este bloco assume que taxaentregatipo tem as colunas
--- idtaxaentregatipo, codigo, ativo e idempresa (+ outras NULLABLE).
--- Confirmar com SHOW CREATE TABLE taxaentregatipo antes de aplicar
--- (ver runbook §10): se houver uma coluna nome NOT NULL, incluí-la aqui.
+-- O `nome` é gerado a partir do `codigo`, não copiado da Konoha:
+-- a coluna `nome` é NOT NULL sem padrão (SHOW CREATE TABLE em
+-- 2026-12-09), então omiti-la faz o INSERT falhar ("Field 'nome'
+-- doesn't have a default value") e a loja nasce sem modos de taxa.
+-- Os nomes gravados na Konoha estão fora de ordem em relação ao
+-- codigo (a linha de codigo 2 traz "Sem taxa") — o `nome` não é
+-- lido pelo código, só o `codigo` vale; a migração
+-- migracao-codigo-taxaentrega.sql corrige os nomes da Konoha.
 
-INSERT INTO taxaentregatipo (codigo, ativo, idempresa)
-SELECT codigo, CASE WHEN codigo = 3 THEN 1 ELSE 0 END, @idempresa
+INSERT INTO taxaentregatipo (nome, codigo, ativo, idempresa)
+SELECT CASE codigo WHEN 1 THEN 'Taxa única' WHEN 2 THEN 'Taxa por distância' WHEN 3 THEN 'Sem taxa' END, codigo, CASE WHEN codigo = 3 THEN 1 ELSE 0 END, @idempresa
 FROM taxaentregatipo WHERE idempresa = 1 ORDER BY codigo
 
 --END#semearTaxaEntregaTipo#
