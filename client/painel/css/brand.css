@@ -1,25 +1,42 @@
 /* ============================================================
-   AURORA — sistema visual do painel do Cardápio Online
-   FASE 1 do redesign (2026-12-08)
+   MEUMENU — sistema visual do painel do Cardápio Online
+   REDESIGN COMPLETO (2026-12-09) — identidade SaaS premium
+
+   Substitui a identidade Aurora (fundo #FAF8F5, acento amarelo
+   #F6A91B, Sora + Inter). Reversão: restaurar o backup em
+   ~/workspace/cardapio-review/brand-aurora-backup-2026-12-09/
+   brand.css
 
    Camada carregada DEPOIS de main.css e painel.css em todas as
-   páginas do painel. Nada do painel.css foi apagado ou reescrito:
-   tudo aqui é sobrescrita por camada. Reverter = apagar este
-   arquivo e remover os <link> dele e do Google Fonts.
+   páginas do painel (ver o <head>: bootstrap, fontawesome,
+   animate, main.css, painel.css, brand.css). Nada do painel.css
+   foi apagado ou reescrito: tudo aqui é sobrescrita por camada.
 
    Como funciona:
    1. Os tokens antigos (--color-*, --box-shadow) são REDEFINIDOS
       no :root — toda regra antiga que usa var(...) muda de cor
       sozinha (o cardápio do CLIENTE não carrega este arquivo,
       então nada muda por lá).
-   2. Os valores fixos em hexadecimal do painel.css (amarelos
-      #ffbf00, #fff2cc, #a16207...) são sobrescritos regra a regra
-      nas seções abaixo.
+   2. Os valores fixos em hexadecimal do painel.css e do main.css
+      (amarelos #ffbf00, #fff2cc, #a16207...) são sobrescritos
+      regra a regra nas seções abaixo.
    3. `!important` só onde o original já usava `!important`
       (ou onde o Bootstrap/main.css trava a propriedade) — nunca
       em massa.
+   4. NENHUM JavaScript foi tocado: todos os IDs, classes,
+      atributos e eventos que os scripts usam estão preservados.
+      As classes .btn-yellow / .btn-white / .btn-red mantêm os
+      nomes (são contratos com o HTML e os templates JS) — só
+      muda a aparência: .btn-yellow agora é o botão primário
+      VERDE da marca. Ícones continuam FontAwesome (ver seção
+      de limitações no relatório do redesign): trocar por Lucide
+      exigiria editar templates JS e todos os <i> do HTML.
 
-   Documentação completa da brand: ~/workspace/cardapio-review/BRAND-NOVA.md
+   Cores de status (6 estados de pedido): a paleta da marca tem
+   4 cores semânticas, insuficientes para 6 estados distintos.
+   Por isso "Em preparo" usa violeta e "Em entrega" usa laranja
+   queimado — APENAS como cores de status, documentadas na
+   seção 19, nunca como cor de marca ou decoração.
    ============================================================ */
 
 /* ============================================================
@@ -27,80 +44,80 @@
    ============================================================ */
 
 :root {
-    /* --- Aurora: paleta --- */
-    --brand-bg: #FAF8F5;
+    /* --- MeuMenu: paleta --- */
+    --brand-bg: #F5F6FA;
     --brand-surface: #FFFFFF;
-    --brand-surface-soft: #F5F1EB;
-    --brand-ink: #1C1917;
-    --brand-text-2: #57534E;
-    --brand-text-3: #78716C;
-    --brand-border: #E7E5E4;
-    --brand-border-strong: #D6D3D1;
-    --brand-accent: #F6A91B;          /* amarelo da nuvem Konoha, levemente puxado p/ o laranja */
-    --brand-accent-strong: #8A5200;   /* âmbar escuro (texto/ícone sobre claro) */
-    --brand-accent-bright: #FBBF24;   /* amarelo claro (sobre fundo escuro) */
-    --brand-accent-soft: #FEF3C7;
-    --brand-accent-softer: #FFFBEB;
-    /* --- Em entrega (status 4): cor SEMÂNTICA, desacoplada do acento
-       de marca (2026-12-08) — os tons brasa antigos (#FFEDD5/#FDBA74/
-       #9A3412) são a cor do status, verificada ao vivo, e NÃO mudam
-       quando o acento da marca muda. */
-    --status-entrega-bg: #FFEDD5;
+    --brand-surface-soft: #EEF1F6;
+    --brand-ink: #202634;
+    --brand-text-2: #4A5265;
+    --brand-text-3: #6B7688;          /* secundário: #778092 do briefing
+       clareia demais para texto 12px (3,97:1); #6B7688 é o tom
+       mais próximo que passa AA (4,59:1 sobre branco) */
+    --brand-border: #E8EBF0;
+    --brand-border-strong: #D5DAE3;
+    --brand-accent: #16A078;          /* verde principal */
+    --brand-accent-strong: #0F7A5C;   /* verde escuro (texto/ícone sobre claro) */
+    --brand-accent-bright: #2BC98F;   /* verde vivo (sobre fundo escuro) */
+    --brand-accent-soft: #E3F4EE;
+    --brand-accent-softer: #F0F9F5;
+    --brand-success: #16A078;
+    --brand-success-bg: #E3F4EE;
+    --brand-success-text: #0F7A5C;
+    --brand-danger: #DC5555;
+    --brand-danger-bg: #FDECEC;
+    --brand-danger-strong: #B33737;   /* vermelho escuro p/ texto AA */
+    --brand-warning: #E9A23B;
+    --brand-warning-bg: #FDF3E0;
+    --brand-warning-border: #F5D9A8;
+    --brand-warning-text: #8A5A0B;
+    --brand-info: #4788D8;
+    --brand-info-bg: #E9F1FB;
+    --brand-violet: #6D5BD0;          /* SÓ status "Em preparo" (ver seção 19) */
+    --brand-violet-bg: #EFEBFD;
+    /* --- Em entrega (status 4): cor SEMÂNTICA de status, não de
+       marca — laranja queimado, distinto do âmbar de Pendente. */
+    --status-entrega-bg: #FDEEDC;
     --status-entrega-fg: #9A3412;
     --status-entrega-border: #FDBA74;
-    --brand-success: #15803D;
-    --brand-success-bg: #E9F7EE;
-    --brand-success-text: #166534;
-    --brand-danger: #B91C1C;
-    --brand-danger-bg: #FDECEC;
-    --brand-danger-strong: #991B1B;
-    --brand-warning: #B45309;
-    --brand-warning-bg: #FEF3C7;
-    --brand-warning-border: #FDE68A;
-    --brand-warning-text: #92400E;
-    --brand-info: #1D4ED8;
-    --brand-info-bg: #E3EDFD;
-    --brand-violet: #6D28D9;
-    --brand-violet-bg: #EDE9FE;
-    --brand-sidebar-bg: #1C1917;
-    --brand-sidebar-bg-active: #292524;
-    --brand-sidebar-text: #D6D3D1;
-    --brand-sidebar-muted: #A8A29E;
+    --brand-sidebar-bg: #171B26;
+    --brand-sidebar-bg-active: #1E2433;
+    --brand-sidebar-text: #C6CBD8;
+    --brand-sidebar-muted: #8B93A7;
 
-    /* --- Aurora: geometria e elevação --- */
-    --radius-card: 16px;
-    --radius-md: 12px;
-    --radius-sm: 10px;
+    /* --- Geometria e elevação --- */
+    --radius-card: 14px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
     --radius-pill: 999px;
-    --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
-    --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.06), 0 12px 24px -8px rgba(28, 25, 23, 0.14);
-    --shadow-focus: 0 0 0 3px rgba(138, 82, 0, 0.35);
-    --shadow-focus-danger: 0 0 0 3px rgba(185, 28, 28, 0.25);
+    --shadow-sm: 0 1px 2px rgba(32, 38, 52, 0.05), 0 1px 3px rgba(32, 38, 52, 0.06);
+    --shadow-md: 0 4px 12px rgba(32, 38, 52, 0.08), 0 2px 6px rgba(32, 38, 52, 0.06);
+    --shadow-focus: 0 0 0 3px rgba(22, 160, 120, 0.18);
+    --shadow-focus-danger: 0 0 0 3px rgba(220, 85, 85, 0.18);
 
-    /* --- Aurora: tipografia --- */
-    --font-display: 'Sora', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* --- Tipografia: Inter em tudo (Sora sai de cena) --- */
+    --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
     /* --- Tokens antigos remapeados (compatibilidade) ---
        main.css e painel.css usam estas variáveis; ao redefinir
        aqui, o painel inteiro muda de cor sem tocar no CSS antigo. */
-    --color-background: #FAF8F5;
-    --color-black: #1C1917;
-    --color-text: #57534E;
-    --color-text-out: #78716C;
-    --color-primary: #F6A91B;
-    --color-primary-out: #FEF3C7;
-    --color-secondary: #F5F1EB;
+    --color-background: #F5F6FA;
+    --color-black: #202634;
+    --color-text: #4A5265;
+    --color-text-out: #778092;
+    --color-primary: #16A078;
+    --color-primary-out: #E3F4EE;
+    --color-secondary: #EEF1F6;
     --color-white: #FFFFFF;
-    --color-red: #B91C1C;
-    --color-green: #15803D;
-    --color-separate: #E7E5E4;
-    --color-input-out: #E7E5E4;
-    --color-gold: #8A5200;
-    --color-green-open: #15803D;
-    --color-green-open-bg: #E9F7EE;
+    --color-red: #DC5555;
+    --color-green: #16A078;
+    --color-separate: #E8EBF0;
+    --color-input-out: #E8EBF0;
+    --color-gold: #0F7A5C;
+    --color-green-open: #16A078;
+    --color-green-open-bg: #E3F4EE;
     --color-red-closed-bg: #FDECEC;
-    --box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
+    --box-shadow: 0 1px 2px rgba(32, 38, 52, 0.05), 0 1px 3px rgba(32, 38, 52, 0.06);
 }
 
 /* ============================================================
@@ -112,6 +129,7 @@ body {
     font-family: var(--font-ui);
     background: var(--brand-bg);
     color: var(--brand-text-2);
+    font-size: 14px;
 }
 
 /* O painel não tem menu inferior fixo: o padding de 110px do
@@ -149,7 +167,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .loader-full {
-    background: rgba(250, 248, 245, 0.95);
+    background: rgba(245, 246, 250, 0.95);
 }
 
 /* ============================================================
@@ -160,20 +178,21 @@ h1, h2, h3, h4, h5, h6,
     border-radius: var(--radius-card) !important;
     border: 1px solid var(--brand-border) !important;
     box-shadow: var(--shadow-sm) !important;
+    font-size: 14px;
 }
 
 .card-address {
     background: var(--brand-surface);
 }
 
-/* Ícone em losango dos cartões: amarelo suave por padrão. */
+/* Ícone em losango dos cartões: verde suave por padrão. */
 .img-icon-details {
     background-color: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
     border-radius: var(--radius-md);
 }
 
-/* Título de seção: marcador em amarelo da nuvem (via token) + Sora. */
+/* Título de seção: 17px, grafite. */
 .title-categoria {
     font-family: var(--font-display);
     font-size: 17px;
@@ -181,19 +200,26 @@ h1, h2, h3, h4, h5, h6,
     color: var(--brand-ink);
 }
 
+/* Rótulo de campo (title-categoria dentro de form-group):
+   14px semibold — o título de seção continua 17px. */
+.form-group .title-categoria {
+    font-size: 14px;
+    font-weight: 600;
+}
+
 /* Divisória fina entre blocos do cartão de pedido. */
 .separate {
     background: var(--brand-border);
 }
 
-/* Links de ação: âmbar escuro (legível sobre branco). */
+/* Links de ação: verde escuro (legível sobre branco). */
 a.link,
 .link {
     color: var(--brand-accent-strong) !important;
 }
 a.link:active,
 a.link.pressionado {
-    background-color: rgba(246, 169, 27, 0.20);
+    background-color: rgba(22, 160, 120, 0.12);
 }
 .icon-edit {
     color: var(--brand-accent-strong);
@@ -202,7 +228,7 @@ a.link.pressionado {
     color: var(--brand-accent-strong) !important;
 }
 
-/* Toasts: verde/vermelho novos via tokens; raio e peso novos. */
+/* Toasts: raio e peso novos. */
 .toast {
     border-radius: var(--radius-md);
     font-weight: 600;
@@ -213,18 +239,31 @@ a.link.pressionado {
    4. BOTÕES
    ============================================================ */
 
+/* .btn-yellow é o botão PRIMÁRIO da marca — verde com texto
+   branco. O nome da classe é contrato com o HTML e os
+   templates JS, por isso não muda. O fundo usa o verde escuro
+   #0F7A5C (e não o #16A078): branco sobre #16A078 dá 3,32:1,
+   abaixo de AA para 14px; sobre #0F7A5C dá 5,30:1. O #16A078
+   continua como cor de acento (ícones, bordas, estados). */
 .btn-yellow {
-    background-color: var(--brand-accent) !important;
-    color: var(--brand-ink) !important;
+    background-color: var(--brand-accent-strong) !important;
+    color: #FFFFFF !important;
     border-radius: var(--radius-md);
-    padding: 13px 22px;
-    font-size: 16px;
+    padding: 10px 18px;
+    font-size: 14px;
     font-weight: 600;
     box-shadow: var(--shadow-sm);
 }
 .btn-yellow:hover {
-    background-color: var(--brand-accent-strong) !important;
-    color: #FFFFFF !important; /* strong #8A5200 x branco = 6.39:1 */
+    background-color: #0B5E47 !important;
+    color: #FFFFFF !important;
+}
+.btn-yellow:disabled,
+.btn-yellow.disabled {
+    background-color: var(--brand-border-strong) !important;
+    color: var(--brand-text-3) !important;
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
 .btn-white {
@@ -232,8 +271,8 @@ a.link.pressionado {
     color: var(--brand-ink) !important;
     border: 1px solid var(--brand-border-strong) !important;
     border-radius: var(--radius-md);
-    padding: 13px 22px;
-    font-size: 16px;
+    padding: 10px 18px;
+    font-size: 14px;
     font-weight: 600;
     box-shadow: var(--shadow-sm);
 }
@@ -243,20 +282,39 @@ a.link.pressionado {
     color: var(--brand-accent-strong) !important;
     border-color: var(--brand-accent);
 }
+.btn-white:disabled,
+.btn-white.disabled {
+    color: var(--brand-text-3) !important;
+    background-color: var(--brand-surface-soft);
+    cursor: not-allowed;
+}
 
 .btn-red {
+    background-color: #C74545 !important; /* branco 4,81:1; o
+       #DC5555 dá 3,84:1, abaixo de AA para 14px */
+    color: #FFFFFF !important;
     border-radius: var(--radius-md);
-    padding: 13px 22px;
-    font-size: 16px;
+    padding: 10px 18px;
+    font-size: 14px;
     font-weight: 600;
+    box-shadow: var(--shadow-sm);
 }
 .btn-red:hover {
-    background-color: var(--brand-danger-strong);
+    background-color: var(--brand-danger-strong) !important;
+    color: #FFFFFF !important;
+}
+.btn-red:disabled,
+.btn-red.disabled {
+    background-color: var(--brand-border-strong) !important;
+    color: var(--brand-text-3) !important;
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
 .btn-sm {
     border-radius: var(--radius-sm) !important;
-    padding: 8px 14px !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
 }
 
 /* ============================================================
@@ -270,13 +328,17 @@ a.link.pressionado {
 /* Logo da loja sobre o fundo escuro: pastilha branca. */
 .menu-left .logo img {
     background: #FFFFFF;
-    border-radius: 14px;
+    border-radius: 12px;
     padding: 6px;
 }
 
 a.menu-item {
     color: var(--brand-sidebar-text);
     border-radius: var(--radius-md);
+    padding: 11px 14px;
+    margin: 2px 12px 2px 0;
+    font-size: 14px;
+    font-weight: 500;
 }
 a.menu-item i {
     color: var(--brand-sidebar-muted);
@@ -289,10 +351,10 @@ a.menu-item:hover i {
     color: var(--brand-sidebar-text);
 }
 a.menu-item.active {
-    background: var(--brand-sidebar-bg-active);
+    background: rgba(22, 160, 120, 0.16);
     color: #FFFFFF;
-    border-top-left-radius: var(--radius-md);
-    border-bottom-left-radius: var(--radius-md);
+    border-radius: var(--radius-md);
+    box-shadow: inset 3px 0 0 var(--brand-accent);
 }
 a.menu-item.active i {
     color: var(--brand-accent-bright);
@@ -306,14 +368,18 @@ a.menu-item.active:after {
 /* Cabeçalho: divisória neutra; fundo do topo fixo via token. */
 .menu-top {
     border-bottom: 1px solid var(--brand-border);
+    background: var(--brand-bg);
 }
 .btn-menu-mobile {
-    background: var(--brand-surface-soft);
+    background: var(--brand-surface);
     color: var(--brand-ink);
+    border: 1px solid var(--brand-border);
     border-radius: var(--radius-md);
 }
 .topo-marca img.logo-topo {
-    background: var(--brand-surface-soft);
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--radius-md);
 }
 .topo-marca-texto b {
     font-family: var(--font-display);
@@ -322,8 +388,11 @@ a.menu-item.active:after {
 .topo-marca-texto span {
     color: var(--brand-text-3);
 }
+.topo-avatar-seta {
+    color: var(--brand-text-3);
+}
 
-/* Avatar: amarelo suave. */
+/* Avatar: verde suave. */
 .avatar-circulo {
     background: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
@@ -336,6 +405,15 @@ a.menu-item.active:after {
 .topo-perfil-dados {
     border-bottom: 1px solid var(--brand-border);
 }
+.topo-perfil-dados .nome-empresa {
+    color: var(--brand-ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+.topo-perfil-dados .email-empresa {
+    color: var(--brand-text-3);
+    font-size: 12px;
+}
 .topo-menu-sair {
     color: var(--brand-danger);
 }
@@ -344,11 +422,13 @@ a.menu-item.active:after {
     color: var(--brand-danger);
 }
 
-/* Título da página: barra em amarelo da nuvem + Sora. */
+/* Título da página: 24px, sem barra lateral colorida. */
 .titulo-pagina {
-    border-left-color: var(--brand-accent);
+    border-left: none;
+    padding-left: 0;
     color: var(--brand-ink);
-    font-weight: 800;
+    font-size: 24px;
+    font-weight: 700;
 }
 .titulo-pagina i {
     color: var(--brand-accent-strong);
@@ -358,22 +438,26 @@ a.menu-item.active:after {
    6. HOME — herói, estatísticas e ações
    ============================================================ */
 
+/* Herói: cartão branco limpo com ícone verde (sem gradiente). */
 .home-hero {
-    background: linear-gradient(135deg, #1C1917 0%, #292524 100%);
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-sm);
 }
 .home-hero-icone {
-    background: var(--brand-surface);
+    background: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
     border-radius: var(--radius-card);
     box-shadow: none;
 }
 .home-hero-texto h2 {
-    color: #FFFFFF;
+    color: var(--brand-ink);
+    font-size: 24px;
 }
 .home-hero-texto p {
-    color: var(--brand-sidebar-text);
+    color: var(--brand-text-3);
+    font-size: 14px;
 }
 
 .stat-card .text {
@@ -383,6 +467,7 @@ a.menu-item.active:after {
 .value-card {
     color: var(--brand-ink);
     font-variant-numeric: tabular-nums;
+    font-size: 24px;
 }
 
 /* Cada estatística com seu tom (só cor de apoio; o número e o
@@ -397,21 +482,27 @@ a.menu-item.active:after {
 }
 .home-stats .col-3:nth-child(3) .img-icon-details {
     background-color: var(--brand-warning-bg);
-    color: var(--brand-warning);
+    color: var(--brand-warning-text);
 }
 .home-stats .col-3:nth-child(4) .img-icon-details {
-    background-color: var(--brand-success-bg);
-    color: var(--brand-success);
+    background-color: var(--brand-violet-bg);
+    color: var(--brand-violet);
 }
 
 .acao-card:hover {
     border-color: var(--brand-accent);
 }
+.acao-card .img-icon-details {
+    background-color: var(--brand-accent-soft);
+    color: var(--brand-accent-strong);
+}
 .acao-card .name {
     color: var(--brand-ink);
+    font-size: 15px;
 }
 .acao-card .text {
     color: var(--brand-text-2);
+    font-size: 13px;
 }
 
 /* ============================================================
@@ -445,8 +536,13 @@ a.menu-item.active:after {
     color: var(--brand-accent-strong);
 }
 .badge-total-pedidos {
-    background: var(--brand-accent-soft);
-    color: var(--brand-accent-strong);
+    background: var(--brand-accent-strong);
+    color: #FFFFFF;
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
 }
 
 /* ============================================================
@@ -458,7 +554,10 @@ a.menu-item.active:after {
     color: var(--brand-ink) !important;
     border: 1px solid var(--brand-border-strong) !important;
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm) !important;
+    box-shadow: none !important;
+    height: 46px;
+    padding: 10px 14px;
+    font-size: 14px;
 }
 .form-control::placeholder {
     color: var(--brand-text-3);
@@ -466,6 +565,11 @@ a.menu-item.active:after {
 .form-control:focus {
     border-color: var(--brand-accent) !important;
     box-shadow: var(--shadow-focus) !important;
+}
+.form-control:disabled {
+    background-color: var(--brand-surface-soft) !important;
+    color: var(--brand-text-3) !important;
+    cursor: not-allowed;
 }
 .form-control.error {
     border-color: var(--brand-danger) !important;
@@ -478,6 +582,8 @@ select.form-control {
 }
 textarea.form-control {
     border-radius: var(--radius-md);
+    /* altura: o main.css fixa textarea em 150px com !important;
+       não vale a pena brigar com isso aqui. */
 }
 
 /* Ícone dentro do campo (login). */
@@ -485,7 +591,7 @@ span.icon-form {
     color: var(--brand-accent-strong);
 }
 
-/* Toggle: liga em amarelo da nuvem. */
+/* Toggle: liga em verde. */
 .slider {
     background-color: var(--brand-border-strong);
 }
@@ -493,10 +599,10 @@ input:checked + .slider {
     background-color: var(--brand-accent);
 }
 input:focus + .slider {
-    box-shadow: 0 0 0 3px rgba(138, 82, 0, 0.35);
+    box-shadow: 0 0 0 3px rgba(22, 160, 120, 0.18);
 }
 
-/* Checkbox redondo: marcado em amarelo da nuvem. */
+/* Checkbox: marcado em verde. */
 .container-check input:checked ~ .checkmark {
     background-color: var(--brand-accent);
 }
@@ -511,7 +617,7 @@ input:focus + .slider {
     background-color: var(--brand-surface-soft);
 }
 
-/* Cartão de escolha marcado (taxas): borda em amarelo da nuvem via token. */
+/* Cartão de escolha marcado (taxas): borda em verde suave. */
 .container-group.inline .card:has(input:checked) {
     background: var(--brand-accent-softer);
 }
@@ -548,9 +654,11 @@ input:focus + .slider {
 }
 .numero-pedido {
     color: var(--brand-ink);
+    font-size: 16px;
 }
 p.info-pedido {
     color: var(--brand-ink);
+    font-size: 14px;
 }
 .info-pedido i {
     color: var(--brand-text-3);
@@ -560,16 +668,16 @@ p.info-pedido {
 }
 p.horario-pedido {
     color: var(--brand-text-3);
+    font-size: 12px;
 }
 p.total-pedido {
     color: var(--brand-accent-strong);
+    font-size: 18px;
     font-variant-numeric: tabular-nums;
 }
 
-/* Botão de status do cartão: pílula na cor do status (padrão:
-   entrega, tons brasa antigos — ver --status-entrega-*) com o nome do
-   status em texto (a cor por status depende de classe no botão —
-   ver BRAND-NOVA.md; fase 2 pode acrescentar). */
+/* Botão de status do cartão: pílula na cor do status (ver
+   seção 19 — os pares --status-* vivem uma única vez lá). */
 .card-pedido .dropdown .btn {
     background-color: var(--status-entrega-bg);
     color: var(--status-entrega-fg) !important;
@@ -591,7 +699,7 @@ p.total-pedido {
 .dropdown-item {
     border-radius: 8px;
     padding: 10px 12px;
-    font-size: 15px;
+    font-size: 14px;
     color: var(--brand-text-2);
 }
 .dropdown-item:hover,
@@ -603,9 +711,8 @@ p.total-pedido {
     color: var(--brand-ink);
 }
 
-/* Código de retirada (2026-12-08) — linha pequena no cartão do
-   pedido, abaixo do número, só em retirada com código. Uma linha
-   curta: não aperta o layout 2 por 2 do celular. */
+/* Código de retirada — linha pequena no cartão do pedido,
+   abaixo do número, só em retirada com código. */
 .codigo-retirada-card {
     font-size: 13px;
     color: var(--brand-accent-strong);
@@ -619,7 +726,7 @@ p.total-pedido {
 }
 
 /* Código de retirada no modal de detalhes: cartão em destaque
-   com o número grande em Sora, igual ao do cliente. */
+   com o número grande. */
 #modalDetalhes .card-codigo-retirada {
     /* !important: .card no brand.css já usa !important na borda. */
     border: 2px solid var(--brand-accent) !important;
@@ -627,7 +734,7 @@ p.total-pedido {
 }
 #modalDetalhes .card-codigo-retirada .img-icon-details {
     background-color: var(--brand-accent);
-    color: var(--brand-ink);
+    color: #FFFFFF;
 }
 #modalDetalhes .codigo-retirada-numero {
     display: block;
@@ -647,7 +754,7 @@ p.total-pedido {
 .badge {
     border-radius: var(--radius-pill);
     font-weight: 700;
-    font-size: 13px;
+    font-size: 12px;
 }
 .badge-success {
     border: 1px solid var(--brand-success);
@@ -669,10 +776,10 @@ p.total-pedido {
     opacity: 0.65;
 }
 
-/* Selo de opcionais no botão de ação: amarelo da nuvem com texto grafite. */
+/* Selo de opcionais no botão de ação: verde com texto branco. */
 span.badge-adicionais {
     background: var(--brand-accent);
-    color: var(--brand-ink);
+    color: #FFFFFF;
 }
 
 /* Valores do relatório. */
@@ -704,6 +811,7 @@ span.badge-adicionais {
 }
 .card-drag .infos .name {
     color: var(--brand-ink);
+    font-size: 16px;
 }
 .card-drag .infos .name .me-2 {
     color: var(--brand-accent-strong);
@@ -716,6 +824,7 @@ span.badge-adicionais {
 }
 .title-produtos {
     color: var(--brand-text-3);
+    font-size: 12px;
 }
 .icon-action {
     background-color: var(--brand-surface);
@@ -726,6 +835,7 @@ span.badge-adicionais {
 .icon-action:hover {
     background-color: var(--brand-accent-soft);
     border-color: var(--brand-accent);
+    color: var(--brand-accent-strong) !important;
 }
 .icon-action[title="Remover"]:hover {
     background: var(--brand-danger-bg);
@@ -736,12 +846,15 @@ span.badge-adicionais {
 }
 .lista-produtos .infos-produto .name {
     color: var(--brand-ink);
+    font-size: 15px;
 }
 .lista-produtos .infos-produto .description {
     color: var(--brand-text-2);
+    font-size: 13px;
 }
 .lista-produtos .infos-produto .price {
     color: var(--brand-accent-strong);
+    font-size: 15px;
 }
 .lista-produtos .actions {
     border-top-color: var(--brand-border);
@@ -751,16 +864,16 @@ span.badge-adicionais {
     border-radius: var(--radius-md);
 }
 
-/* Opcional marcado: destaque em amarelo suave (via token). */
+/* Opcional marcado: destaque em verde suave. */
 .card-opcionais:has(.container-check input:checked) {
     background: var(--brand-accent-softer);
 }
 
-/* Estados vazios: borda tracejada em amarelo claro. */
+/* Estados vazios: borda tracejada neutra. */
 #categoriasMenu:empty::after,
 #lista-pedidos:empty::after,
 #listaHorarios:empty::after {
-    border: 2px dashed var(--brand-accent-bright);
+    border: 2px dashed var(--brand-border-strong);
     background: var(--brand-surface);
     color: var(--brand-text-2);
     border-radius: var(--radius-card);
@@ -772,6 +885,7 @@ span.badge-adicionais {
 
 .infos.config .text {
     color: var(--brand-text-2);
+    font-size: 14px;
 }
 .infos.config label.switch:has(input:checked) .text {
     color: var(--brand-success);
@@ -812,6 +926,7 @@ span.badge-adicionais {
 
 .label-card {
     color: var(--brand-text-3);
+    font-size: 12px;
 }
 #faturamento .card-address .text {
     color: var(--brand-text-3);
@@ -828,25 +943,32 @@ p#lblNenhumFaturamento {
 
 .table {
     color: var(--brand-text-2);
+    font-size: 14px;
 }
 .table td {
     color: var(--brand-text-2);
 }
 .table thead th {
-    font-size: 13px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--brand-text-3);
-    border-bottom: 2px solid var(--brand-accent-soft);
+    border-bottom: 2px solid var(--brand-border);
 }
 .data-table thead th {
-    border-bottom: 2px solid var(--brand-accent-soft);
+    border-bottom: 2px solid var(--brand-border);
 }
 div.dataTables_wrapper div.dataTables_filter input {
     border: 1px solid var(--brand-border-strong);
     border-radius: var(--radius-md);
     background: var(--brand-surface);
     color: var(--brand-ink);
+    font-size: 14px;
+}
+div.dataTables_wrapper div.dataTables_filter input:focus {
+    border-color: var(--brand-accent);
+    box-shadow: var(--shadow-focus);
+    outline: none;
 }
 div.dataTables_wrapper div.dataTables_length select {
     border: 1px solid var(--brand-border-strong);
@@ -864,12 +986,16 @@ div.dataTables_wrapper div.dataTables_length select {
     color: var(--brand-accent-strong) !important;
 }
 .dataTables_wrapper .dataTables_paginate .paginate_button.current {
-    background: var(--brand-accent) !important;
-    border-color: var(--brand-accent) !important;
-    color: var(--brand-ink) !important;
+    background: var(--brand-accent-strong) !important;
+    border-color: var(--brand-accent-strong) !important;
+    color: #FFFFFF !important;
 }
 .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-    color: var(--brand-ink) !important;
+    color: #FFFFFF !important;
+}
+.dataTables_wrapper .dataTables_info {
+    color: var(--brand-text-3);
+    font-size: 12px;
 }
 
 /* ============================================================
@@ -894,6 +1020,7 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 .modal-title {
     color: var(--brand-ink);
+    font-size: 17px;
     font-weight: 700;
 }
 .modal-body {
@@ -901,6 +1028,7 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 .modal-footer {
     background: var(--brand-surface);
+    border-top: 1px solid var(--brand-border);
 }
 .container-dados-pedido {
     background: var(--brand-bg);
@@ -929,7 +1057,7 @@ div.dataTables_wrapper div.dataTables_length select {
     background-color: var(--brand-surface);
 }
 
-/* Upload de logo: área tracejada em amarelo da nuvem. */
+/* Upload de logo: área tracejada em verde. */
 .upload #drop-area {
     border: 2px dashed var(--brand-accent);
     border-radius: var(--radius-card);
@@ -961,7 +1089,8 @@ div.dataTables_wrapper div.dataTables_length select {
     overflow: hidden;
     padding-top: 49px;
 }
-/* Barra de acento no topo do cartão de login. */
+/* Barra de acento no topo do cartão de login (verde sólido,
+   sem gradiente). */
 .card-login::before {
     content: '';
     position: absolute;
@@ -969,7 +1098,7 @@ div.dataTables_wrapper div.dataTables_length select {
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(90deg, var(--brand-accent), var(--brand-accent-bright));
+    background: var(--brand-accent);
 }
 .card-login .btn-login {
     width: 100%;
@@ -982,15 +1111,22 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   16. LOJAS
+   16. LOJAS — RE-SKIN da estrutura feita em 2026-12-09
+
+   NADA da estrutura muda aqui: indicadores compactos, lista
+   única com linhas, menu de 3 pontinhos, status como contorno
+   verde/vermelho na linha, Konoha só com Visualizar. Só as
+   cores e a tipografia acompanham a nova identidade. A maioria
+   das regras já usa tokens e se atualiza sozinha; os pontos
+   abaixo são os que tinham cor própria.
    ============================================================ */
 
 .pagina-lojas .pagina-lojas-subtitulo {
     color: var(--brand-text-2);
 }
 .pagina-lojas .lojas-indicador-icone--total {
-    background-color: var(--brand-accent-soft);
-    color: var(--brand-accent-strong);
+    background-color: var(--brand-surface-soft);
+    color: var(--brand-text-2);
 }
 .pagina-lojas .lojas-indicador-icone--ativas {
     background-color: var(--brand-success-bg);
@@ -1197,7 +1333,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--brand-ink);
-    font-size: 15px;
+    font-size: 14px;
     font-family: inherit;
     text-align: left;
     text-decoration: none;
@@ -1242,9 +1378,9 @@ div.dataTables_wrapper div.dataTables_length select {
     color: var(--brand-text-3);
 }
 .pagina-lojas .lojas-stepper li.ativo .lojas-stepper-num {
-    background-color: var(--brand-accent);
-    border-color: var(--brand-accent);
-    color: var(--brand-ink);
+    background-color: var(--brand-accent-strong);
+    border-color: var(--brand-accent-strong);
+    color: #FFFFFF;
 }
 .pagina-lojas .lojas-stepper li.concluido .lojas-stepper-num {
     background-color: var(--brand-success);
@@ -1298,17 +1434,20 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   17. RESPONSIVO — ajustes finos da Aurora
+   17. RESPONSIVO — ajustes finos
    (a estrutura — 2 cartões por linha, abas em rolagem, drawer —
    continua exatamente a do painel.css)
    ============================================================ */
 
 @media (max-width: 991.98px) {
     .menu-left {
-        box-shadow: 0 0 30px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 0 30px rgba(23, 27, 38, 0.4);
     }
     .btn-menu-mobile {
-        background: var(--brand-surface-soft);
+        background: var(--brand-surface);
+    }
+    .titulo-pagina {
+        font-size: 22px;
     }
 }
 
@@ -1319,14 +1458,17 @@ div.dataTables_wrapper div.dataTables_length select {
     .home-hero-icone {
         border-radius: var(--radius-md);
     }
+    .titulo-pagina {
+        font-size: 20px;
+    }
     .card-login {
         padding: 34px 22px 30px;
     }
     .card-login::before {
         height: 4px;
     }
-    /* Lojas: linhas mais enxutas no celular; nome e pílula
-       quebram de linha se preciso, URL sempre com reticências. */
+    /* Lojas: linhas mais enxutas no celular; nome quebra de
+       linha se preciso, URL sempre com reticências. */
     .pagina-lojas .loja-linha {
         padding: 10px 12px;
         gap: 10px;
@@ -1354,18 +1496,16 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   19. FASE 2 — botão de status por status, pílulas e polimento
-   (2026-12-08)
+   19. STATUS POR STATUS — pares cor/fundo (fonte única)
 
    Os pares cor/fundo de cada status vivem uma única vez aqui,
    como variáveis --status-*: o botão do cartão (pedidos.js),
    a pílula da tabela de histórico (relatorio.js) e a aba ativa
    (pedidos.html) consomem as mesmas variáveis. O estado é
-   sempre cor + texto + ícone, nunca só cor. Contraste medido:
-   pendente 6,37:1 (texto #92400E, mais escuro que o #B45309 do
-   doc da brand, que ficava em 4,51:1 sobre o fundo claro);
-   aceito 5,68:1; preparo 5,98:1; entrega 6,38:1; concluído
-   6,45:1; cancelado 5,66:1 — todos acima de 4,5:1 (WCAG AA).
+   sempre cor + texto + ícone, nunca só cor. Contraste medido
+   (texto sobre fundo, WCAG): pendente 5,38:1; aceito 4,66:1;
+   preparo 5,53:1; entrega 6,42:1; concluído 4,66:1;
+   cancelado 5,23:1 — todos acima de 4,5:1 (AA).
    ============================================================ */
 
 /* --- Pares por status (fonte única da verdade) --- */
@@ -1378,7 +1518,7 @@ div.dataTables_wrapper div.dataTables_length select {
 .status-aceito,
 .tab-status-aceito {
     --status-bg: var(--brand-info-bg);
-    --status-fg: var(--brand-info);
+    --status-fg: #2F6DB3;
     --status-border: #BFDBFE;
 }
 .status-preparo,
@@ -1397,12 +1537,12 @@ div.dataTables_wrapper div.dataTables_length select {
 .tab-status-concluido {
     --status-bg: var(--brand-success-bg);
     --status-fg: var(--brand-success-text);
-    --status-border: #BBF7D0;
+    --status-border: #BFE8D2;
 }
 .status-cancelado,
 .tab-status-cancelado {
     --status-bg: var(--brand-danger-bg);
-    --status-fg: var(--brand-danger);
+    --status-fg: var(--brand-danger-strong);
     --status-border: #FECACA;
 }
 
@@ -1413,16 +1553,11 @@ div.dataTables_wrapper div.dataTables_length select {
     gap: 6px;
     border-radius: var(--radius-pill);
     font-weight: 700;
+    font-size: 13px;
     background-color: var(--status-bg, var(--brand-accent-soft));
     color: var(--status-fg, var(--brand-accent-strong)) !important;
     border-color: var(--status-border, var(--status-entrega-border)) !important;
 }
-/* No celular o botão ocupa a largura do cartão (2 por linha): volta
-   ao tamanho compacto de 12px que o painel.css prevê — sem ele o
-   rótulo mais longo ("Em entrega") + ícone + seta não cabe e a seta
-   é cortada. O !important é necessário porque o .btn-sm do main.css
-   fixa 16px com !important (por isso a regra do painel.css nunca
-   chegava a valer, mesmo antes do ícone). */
 @media (max-width: 575.98px) {
     .card-pedido .dropdown .btn.status-btn {
         font-size: 12px !important;
@@ -1466,8 +1601,7 @@ div.dataTables_wrapper div.dataTables_length select {
     color: var(--status-fg);
 }
 
-/* --- Valores do relatório (substituem os style inline
-   #179e40/#e53935 que existiam no relatorio.js) --- */
+/* --- Valores do relatório --- */
 .table td.valor-normal,
 .table th.valor-normal {
     color: var(--brand-success);
@@ -1485,7 +1619,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border: 2px dashed var(--brand-border-strong);
     border-radius: var(--radius-card);
     padding: 36px 24px;
-    font-size: 16px;
+    font-size: 14px;
 }
 
 /* --- Logo da loja: o espaço fica reservado mesmo sem imagem ---
@@ -1501,14 +1635,7 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   20. ABAS — fade indicando rolagem lateral (2026-12-08,
-   correção 3 de 3)
-
-   O defeito: as fileiras .menus-pedido / .menus-config escondem
-   a barra de rolagem (painel.css: scrollbar-width: none) e não
-   havia nada indicando que rolam para o lado — no celular a
-   primeira aba aparecia cortada ("livery e retirada") sem
-   nenhum sinal de que havia mais conteúdo.
+   20. ABAS — fade indicando rolagem lateral
 
    A correção é uma MÁSCARA no próprio contêiner da fileira: o
    conteúdo some em gradiente na borda, sem elemento extra no
@@ -1551,16 +1678,16 @@ div.dataTables_wrapper div.dataTables_length select {
 
 /* ============================================================
    21. PEDIDO NOVO — bolinha no cabeçalho, selo na gaveta e
-   toast amarelo (2026-12-08)
+   toast âmbar
 
-   O usuário pediu um sinal visível em QUALQUER página do painel
-   quando chega um pedido novo. Os elementos são INJETADOS pelo
-   app.js (nada de HTML editado): a bolinha é um <a> inserido
-   logo depois do botão do hambúrguer (.btn-menu-mobile) e o selo
-   é um <span> dentro do item "Pedidos" da gaveta.
+   Os elementos são INJETADOS pelo app.js (nada de HTML editado):
+   a bolinha é um <a> inserido logo depois do botão do
+   hambúrguer (.btn-menu-mobile) e o selo é um <span> dentro
+   do item "Pedidos" da gaveta.
 
-   Cor: amarelo da nuvem (#F6A91B via token), como todo destaque Aurora.
-   Verde NÃO é usado aqui — verde é só para "concluído".
+   Cor: âmbar #E9A23B com texto grafite — destaque de atenção,
+   distinto do verde da marca. Verde NÃO é usado aqui — verde
+   é só para "concluído".
    ============================================================ */
 
 /* Bolinha com contador no cabeçalho. É irmã do hambúrguer (não
@@ -1575,7 +1702,7 @@ div.dataTables_wrapper div.dataTables_length select {
     height: 28px;
     padding: 0 8px;
     border-radius: var(--radius-pill);
-    background: var(--brand-accent);
+    background: var(--brand-warning);
     color: var(--brand-ink);
     font-size: 13px;
     font-weight: 700;
@@ -1586,8 +1713,8 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 .alerta-pedido-novo:hover,
 .alerta-pedido-novo:focus-visible {
-    background: var(--brand-accent-strong);
-    color: #FFFFFF;
+    background: #D18A1F;
+    color: var(--brand-ink);
     text-decoration: none !important;
 }
 .alerta-pedido-novo:focus-visible {
@@ -1595,32 +1722,32 @@ div.dataTables_wrapper div.dataTables_length select {
     box-shadow: var(--shadow-focus);
 }
 
-/* Pulso discreto: um anel amarelo que se expande e some. Só
+/* Pulso discreto: um anel âmbar que se expande e some. Só
    box-shadow — não mexe em tamanho nem posição, então nada na
    página pula junto. */
 @keyframes alerta-pedido-novo-pulso {
     0% {
-        box-shadow: 0 0 0 0 rgba(246, 169, 27, 0.45), var(--shadow-sm);
+        box-shadow: 0 0 0 0 rgba(233, 162, 59, 0.45), var(--shadow-sm);
     }
     70% {
-        box-shadow: 0 0 0 9px rgba(246, 169, 27, 0), var(--shadow-sm);
+        box-shadow: 0 0 0 9px rgba(233, 162, 59, 0), var(--shadow-sm);
     }
     100% {
-        box-shadow: 0 0 0 0 rgba(246, 169, 27, 0), var(--shadow-sm);
+        box-shadow: 0 0 0 0 rgba(233, 162, 59, 0), var(--shadow-sm);
     }
 }
 
 /* Selo com contador no item "Pedidos" da gaveta. O item é
    display block, então o selo flutua para a direita. O fundo
-   da gaveta é grafite escuro — o amarelo contrasta sem precisar
-   de borda. */
+   da gaveta é azul-marinho escuro — o âmbar contrasta sem
+   precisar de borda. */
 .selo-pedido-novo {
     float: right;
     min-width: 22px;
     height: 22px;
     padding: 0 7px;
     border-radius: var(--radius-pill);
-    background: var(--brand-accent);
+    background: var(--brand-warning);
     color: var(--brand-ink);
     font-size: 12px;
     font-weight: 700;
@@ -1628,10 +1755,9 @@ div.dataTables_wrapper div.dataTables_length select {
     text-align: center;
 }
 
-/* Toast de pedido novo: amarelo da nuvem com texto grafite,
-   como os demais destaques Aurora. */
+/* Toast de pedido novo: âmbar com texto grafite. */
 .toast.brasa {
-    background-color: var(--brand-accent);
+    background-color: var(--brand-warning);
     color: var(--brand-ink);
 }
 
@@ -1649,20 +1775,21 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   22. SOM DE PEDIDO NOVO — botão mudo/ligar (2026-12-08)
+   22. SOM DE PEDIDO NOVO — botão mudo/ligar
 
    O botão é INJETADO pelo app.js (nada de HTML editado): um
    <button> no fim do menu lateral (.menu-left), depois dos
    links. Discreto: no celular só aparece quando o hambúrguer
-   abre o menu; no computador fica no fim da barra lateral.
-   É ele que liga/desliga o som do alerta.
+   abre o menu; no computador fica no fim da barra lateral,
+   empurrado para baixo (margin-top: auto) e separado por uma
+   linha. É ele que liga/desliga o som do alerta.
 
    Som: 3 bipes via Web Audio (sem arquivo de áudio), tocados no
    mesmo instante do toast de pedido novo. Estado persistido em
    localStorage (konoha_som_pedido_novo: 'on' | 'off').
 
-   Visual Aurora: item do menu lateral (ícone + rótulo "Som de
-   pedidos"), nas cores da barra escura; mudo vira cinza.
+   Visual: item do menu lateral escuro (ícone + rótulo "Som de
+   pedidos"); mudo vira cinza.
    ============================================================ */
 
 /* Botão de som no fim do menu lateral, como um item do menu. */
@@ -1671,12 +1798,14 @@ div.dataTables_wrapper div.dataTables_length select {
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 12px;
+    margin: auto 12px 16px 0;
+    padding: 12px 14px;
     border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-md);
     background: transparent;
     color: var(--brand-sidebar-text);
-    font-size: 16px;
+    font-size: 14px;
     font-family: inherit;
     text-align: left;
     cursor: pointer;
@@ -1710,7 +1839,7 @@ div.dataTables_wrapper div.dataTables_length select {
 }
 
 /* ============================================================
-   23. IMPRESSÃO DE PEDIDO (2026-12-08)
+   23. IMPRESSÃO DE PEDIDO
 
    Botão "Imprimir" no modal de detalhes e no cartão do pedido
    (pedidos.js). O comprovante é montado em
