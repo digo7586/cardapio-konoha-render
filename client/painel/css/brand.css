@@ -1,6 +1,9 @@
 /* ============================================================
    MEUMENU — sistema visual do painel do Cardápio Online
    REDESIGN COMPLETO (2026-12-09) — identidade SaaS premium
+   com o AMARELO de volta (2026-12-09, a pedido do dono: só a cor
+   mudou — o verde #16A078 virou acento amarelo #F6A91B; o verde
+   ficou só como cor de sucesso/status).
 
    Substitui a identidade Aurora (fundo #FAF8F5, acento amarelo
    #F6A91B, Sora + Inter). Reversão: restaurar o backup em
@@ -28,7 +31,7 @@
       As classes .btn-yellow / .btn-white / .btn-red mantêm os
       nomes (são contratos com o HTML e os templates JS) — só
       muda a aparência: .btn-yellow agora é o botão primário
-      VERDE da marca. Ícones continuam FontAwesome (ver seção
+      AMARELO da marca. Ícones continuam FontAwesome (ver seção
       de limitações no relatório do redesign): trocar por Lucide
       exigiria editar templates JS e todos os <i> do HTML.
 
@@ -45,21 +48,21 @@
 
 :root {
     /* --- MeuMenu: paleta --- */
-    --brand-bg: #F5F6FA;
+    --brand-bg: #FAF8F5;
     --brand-surface: #FFFFFF;
-    --brand-surface-soft: #EEF1F6;
-    --brand-ink: #202634;
+    --brand-surface-soft: #F3EFE9;
+    --brand-ink: #1C1917;
     --brand-text-2: #4A5265;
     --brand-text-3: #6B7688;          /* secundário: #778092 do briefing
        clareia demais para texto 12px (3,97:1); #6B7688 é o tom
        mais próximo que passa AA (4,59:1 sobre branco) */
     --brand-border: #E8EBF0;
     --brand-border-strong: #D5DAE3;
-    --brand-accent: #16A078;          /* verde principal */
-    --brand-accent-strong: #0F7A5C;   /* verde escuro (texto/ícone sobre claro) */
-    --brand-accent-bright: #2BC98F;   /* verde vivo (sobre fundo escuro) */
-    --brand-accent-soft: #E3F4EE;
-    --brand-accent-softer: #F0F9F5;
+    --brand-accent: #F6A91B;          /* amarelo da nuvem (cor da marca) */
+    --brand-accent-strong: #8A5A0B;   /* âmbar escuro (texto/ícone sobre claro, AA) */
+    --brand-accent-bright: #FFC531;   /* amarelo vivo (sobre fundo escuro) */
+    --brand-accent-soft: #FDF3D7;
+    --brand-accent-softer: #FFFBEB;
     --brand-success: #16A078;
     --brand-success-bg: #E3F4EE;
     --brand-success-text: #0F7A5C;
@@ -91,7 +94,7 @@
     --radius-pill: 999px;
     --shadow-sm: 0 1px 2px rgba(32, 38, 52, 0.05), 0 1px 3px rgba(32, 38, 52, 0.06);
     --shadow-md: 0 4px 12px rgba(32, 38, 52, 0.08), 0 2px 6px rgba(32, 38, 52, 0.06);
-    --shadow-focus: 0 0 0 3px rgba(22, 160, 120, 0.18);
+    --shadow-focus: 0 0 0 3px rgba(246, 169, 27, 0.35);
     --shadow-focus-danger: 0 0 0 3px rgba(220, 85, 85, 0.18);
 
     /* --- Tipografia: Inter em tudo (Sora sai de cena) --- */
@@ -101,19 +104,19 @@
     /* --- Tokens antigos remapeados (compatibilidade) ---
        main.css e painel.css usam estas variáveis; ao redefinir
        aqui, o painel inteiro muda de cor sem tocar no CSS antigo. */
-    --color-background: #F5F6FA;
-    --color-black: #202634;
+    --color-background: #FAF8F5;
+    --color-black: #1C1917;
     --color-text: #4A5265;
     --color-text-out: #778092;
-    --color-primary: #16A078;
-    --color-primary-out: #E3F4EE;
-    --color-secondary: #EEF1F6;
+    --color-primary: #F6A91B;
+    --color-primary-out: #FDF3D7;
+    --color-secondary: #F3EFE9;
     --color-white: #FFFFFF;
     --color-red: #DC5555;
     --color-green: #16A078;
     --color-separate: #E8EBF0;
     --color-input-out: #E8EBF0;
-    --color-gold: #0F7A5C;
+    --color-gold: #B97F0B;
     --color-green-open: #16A078;
     --color-green-open-bg: #E3F4EE;
     --color-red-closed-bg: #FDECEC;
@@ -185,7 +188,7 @@ h1, h2, h3, h4, h5, h6,
     background: var(--brand-surface);
 }
 
-/* Ícone em losango dos cartões: verde suave por padrão. */
+/* Ícone em losango dos cartões: amarelo suave por padrão. */
 .img-icon-details {
     background-color: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
@@ -212,14 +215,14 @@ h1, h2, h3, h4, h5, h6,
     background: var(--brand-border);
 }
 
-/* Links de ação: verde escuro (legível sobre branco). */
+/* Links de ação: âmbar escuro (legível sobre branco). */
 a.link,
 .link {
     color: var(--brand-accent-strong) !important;
 }
 a.link:active,
 a.link.pressionado {
-    background-color: rgba(22, 160, 120, 0.12);
+    background-color: rgba(246, 169, 27, 0.14);
 }
 .icon-edit {
     color: var(--brand-accent-strong);
@@ -239,15 +242,14 @@ a.link.pressionado {
    4. BOTÕES
    ============================================================ */
 
-/* .btn-yellow é o botão PRIMÁRIO da marca — verde com texto
-   branco. O nome da classe é contrato com o HTML e os
-   templates JS, por isso não muda. O fundo usa o verde escuro
-   #0F7A5C (e não o #16A078): branco sobre #16A078 dá 3,32:1,
-   abaixo de AA para 14px; sobre #0F7A5C dá 5,30:1. O #16A078
-   continua como cor de acento (ícones, bordas, estados). */
+/* .btn-yellow é o botão PRIMÁRIO da marca — amarelo com texto
+   grafite, como era no visual Aurora. O nome da classe é
+   contrato com o HTML e os templates JS, por isso não muda.
+   Grafite sobre #F6A91B dá ~8:1; branco sobre amarelo não
+   teria contraste, por isso o texto é escuro. */
 .btn-yellow {
-    background-color: var(--brand-accent-strong) !important;
-    color: #FFFFFF !important;
+    background-color: var(--brand-accent) !important;
+    color: #1C1917 !important;
     border-radius: var(--radius-md);
     padding: 10px 18px;
     font-size: 14px;
@@ -255,8 +257,8 @@ a.link.pressionado {
     box-shadow: var(--shadow-sm);
 }
 .btn-yellow:hover {
-    background-color: #0B5E47 !important;
-    color: #FFFFFF !important;
+    background-color: #D9930D !important;
+    color: #1C1917 !important;
 }
 .btn-yellow:disabled,
 .btn-yellow.disabled {
@@ -340,23 +342,23 @@ a.menu-item {
     font-size: 14px;
     font-weight: 500;
 }
-a.menu-item i {
+a.menu-item i, a.menu-item svg {
     color: var(--brand-sidebar-muted);
 }
 a.menu-item:hover {
     background: rgba(255, 255, 255, 0.06);
     color: #FFFFFF;
 }
-a.menu-item:hover i {
+a.menu-item:hover i, a.menu-item:hover svg {
     color: var(--brand-sidebar-text);
 }
 a.menu-item.active {
-    background: rgba(22, 160, 120, 0.16);
+    background: rgba(246, 169, 27, 0.16);
     color: #FFFFFF;
     border-radius: var(--radius-md);
     box-shadow: inset 3px 0 0 var(--brand-accent);
 }
-a.menu-item.active i {
+a.menu-item.active i, a.menu-item.active svg {
     color: var(--brand-accent-bright);
 }
 /* Some com a curva decorativa do item ativo (era amarela). */
@@ -392,7 +394,7 @@ a.menu-item.active:after {
     color: var(--brand-text-3);
 }
 
-/* Avatar: verde suave. */
+/* Avatar: amarelo suave. */
 .avatar-circulo {
     background: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
@@ -430,7 +432,7 @@ a.menu-item.active:after {
     font-size: 24px;
     font-weight: 700;
 }
-.titulo-pagina i {
+.titulo-pagina i, .titulo-pagina svg {
     color: var(--brand-accent-strong);
 }
 
@@ -438,7 +440,7 @@ a.menu-item.active:after {
    6. HOME — herói, estatísticas e ações
    ============================================================ */
 
-/* Herói: cartão branco limpo com ícone verde (sem gradiente). */
+/* Herói: cartão branco limpo com ícone amarelo (sem gradiente). */
 .home-hero {
     background: var(--brand-surface);
     border: 1px solid var(--brand-border);
@@ -531,8 +533,8 @@ a.menu-item.active:after {
     color: var(--brand-accent-strong);
     box-shadow: none;
 }
-.menus-pedido a.active i,
-.menus-config a.active i {
+.menus-pedido a.active i, .menus-pedido a.active svg,
+.menus-config a.active i, .menus-config a.active svg {
     color: var(--brand-accent-strong);
 }
 .badge-total-pedidos {
@@ -591,7 +593,7 @@ span.icon-form {
     color: var(--brand-accent-strong);
 }
 
-/* Toggle: liga em verde. */
+/* Toggle: liga em amarelo. */
 .slider {
     background-color: var(--brand-border-strong);
 }
@@ -599,10 +601,10 @@ input:checked + .slider {
     background-color: var(--brand-accent);
 }
 input:focus + .slider {
-    box-shadow: 0 0 0 3px rgba(22, 160, 120, 0.18);
+    box-shadow: 0 0 0 3px rgba(246, 169, 27, 0.35);
 }
 
-/* Checkbox: marcado em verde. */
+/* Checkbox: marcado em amarelo. */
 .container-check input:checked ~ .checkmark {
     background-color: var(--brand-accent);
 }
@@ -617,7 +619,7 @@ input:focus + .slider {
     background-color: var(--brand-surface-soft);
 }
 
-/* Cartão de escolha marcado (taxas): borda em verde suave. */
+/* Cartão de escolha marcado (taxas): borda em amarelo suave. */
 .container-group.inline .card:has(input:checked) {
     background: var(--brand-accent-softer);
 }
@@ -660,7 +662,7 @@ p.info-pedido {
     color: var(--brand-ink);
     font-size: 14px;
 }
-.info-pedido i {
+.info-pedido i, .info-pedido svg {
     color: var(--brand-text-3);
 }
 .info-pedido span {
@@ -717,7 +719,7 @@ p.total-pedido {
     font-size: 13px;
     color: var(--brand-accent-strong);
 }
-.codigo-retirada-card i {
+.codigo-retirada-card i, .codigo-retirada-card svg {
     color: var(--brand-accent-strong);
 }
 .codigo-retirada-card b {
@@ -776,7 +778,7 @@ p.total-pedido {
     opacity: 0.65;
 }
 
-/* Selo de opcionais no botão de ação: verde com texto branco. */
+/* Selo de opcionais no botão de ação: âmbar escuro com texto branco. */
 span.badge-adicionais {
     background: var(--brand-accent);
     color: #FFFFFF;
@@ -864,7 +866,7 @@ span.badge-adicionais {
     border-radius: var(--radius-md);
 }
 
-/* Opcional marcado: destaque em verde suave. */
+/* Opcional marcado: destaque em amarelo suave. */
 .card-opcionais:has(.container-check input:checked) {
     background: var(--brand-accent-softer);
 }
@@ -1057,7 +1059,7 @@ div.dataTables_wrapper div.dataTables_length select {
     background-color: var(--brand-surface);
 }
 
-/* Upload de logo: área tracejada em verde. */
+/* Upload de logo: área tracejada em amarelo. */
 .upload #drop-area {
     border: 2px dashed var(--brand-accent);
     border-radius: var(--radius-card);
@@ -1089,7 +1091,7 @@ div.dataTables_wrapper div.dataTables_length select {
     overflow: hidden;
     padding-top: 49px;
 }
-/* Barra de acento no topo do cartão de login (verde sólido,
+/* Barra de acento no topo do cartão de login (amarelo sólido,
    sem gradiente). */
 .card-login::before {
     content: '';
@@ -1345,14 +1347,14 @@ div.dataTables_wrapper div.dataTables_length select {
     color: var(--brand-ink);
     text-decoration: none;
 }
-.pagina-lojas .loja-menu-item i {
+.pagina-lojas .loja-menu-item i, .pagina-lojas .loja-menu-item svg {
     flex: 0 0 auto;
     width: 18px;
     text-align: center;
     color: var(--brand-text-3);
 }
 .pagina-lojas .loja-menu-item--perigo,
-.pagina-lojas .loja-menu-item--perigo i {
+.pagina-lojas .loja-menu-item--perigo i, .pagina-lojas .loja-menu-item--perigo svg {
     color: var(--brand-danger);
 }
 .pagina-lojas .loja-menu-item--perigo:hover {
@@ -1401,7 +1403,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border: 1px solid var(--brand-warning-border);
     color: var(--brand-warning-text);
 }
-.pagina-lojas .lojas-aviso i {
+.pagina-lojas .lojas-aviso i, .pagina-lojas .lojas-aviso svg {
     color: var(--brand-warning);
 }
 .pagina-lojas .lojas-erro {
@@ -1570,7 +1572,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border-color: var(--status-fg, var(--brand-accent)) !important;
     box-shadow: var(--shadow-sm);
 }
-.card-pedido .dropdown .btn.status-btn i {
+.card-pedido .dropdown .btn.status-btn i, .card-pedido .dropdown .btn.status-btn svg {
     color: inherit;
 }
 
@@ -1585,7 +1587,7 @@ div.dataTables_wrapper div.dataTables_length select {
     color: var(--status-fg);
     border: 1px solid var(--status-border);
 }
-.badge.status-pill i {
+.badge.status-pill i, .badge.status-pill svg {
     color: inherit;
 }
 
@@ -1597,7 +1599,7 @@ div.dataTables_wrapper div.dataTables_length select {
     border-color: var(--status-border);
     box-shadow: none;
 }
-.menus-pedido a[class*="tab-status-"].active i {
+.menus-pedido a[class*="tab-status-"].active i, .menus-pedido a[class*="tab-status-"].active svg {
     color: var(--status-fg);
 }
 
@@ -1686,8 +1688,8 @@ div.dataTables_wrapper div.dataTables_length select {
    do item "Pedidos" da gaveta.
 
    Cor: âmbar #E9A23B com texto grafite — destaque de atenção,
-   distinto do verde da marca. Verde NÃO é usado aqui — verde
-   é só para "concluído".
+   distinto do amarelo da marca (âmbar mais escuro). Verde é
+   só para "concluído".
    ============================================================ */
 
 /* Bolinha com contador no cabeçalho. É irmã do hambúrguer (não
@@ -2028,3 +2030,15 @@ div.dataTables_wrapper div.dataTables_length select {
 @page {
     margin: 10mm;
 }
+
+/* ------------------------------------------------------------------ */
+/* Ícones Lucide (redesign fase 2, 2026-12-09)                        */
+/* O SVG gerado pelo Lucide herda o tamanho da fonte do contexto     */
+/* (como o FontAwesome fazia) e a cor via currentColor, então as      */
+/* regras de cor acima continuam valendo para `svg`. As margens      */
+/* abaixo espelham as que o painel.css dava aos `i` do FontAwesome.  */
+/* ------------------------------------------------------------------ */
+svg.lucide { width: 1em; height: 1em; vertical-align: -0.125em; flex-shrink: 0; }
+a.menu-item svg { margin-right: 8px; }
+.menus-pedido svg, .menus-config svg { margin-right: 5px; }
+.pagina-lojas .loja-menu-item svg { flex: 0 0 auto; }
