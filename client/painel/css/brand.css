@@ -1060,11 +1060,16 @@ div.dataTables_wrapper div.dataTables_length select {
 .pagina-lojas .lojas-contagem-ponto {
     background-color: var(--brand-success);
 }
-/* Lista única: um só contêiner branco; linhas compactas com
-   divisória discreta entre elas. Sem cards dentro de cards.
+/* Lista única: um só contêiner branco; cada linha tem seu
+   próprio contorno na cor do status (verde = ativa, vermelho =
+   bloqueada), sem texto de status e sem divisória entre elas.
    Sem overflow: hidden — o dropdown do menu da última linha
    precisa ultrapassar o contêiner para baixo. */
 .pagina-lojas #listaLojas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
     background: var(--brand-surface);
     border: 1px solid var(--brand-border);
     border-radius: var(--radius-card);
@@ -1076,9 +1081,15 @@ div.dataTables_wrapper div.dataTables_length select {
     gap: 12px;
     padding: 12px 16px;
     min-width: 0;
+    border: 1.5px solid var(--brand-border);
+    border-radius: var(--radius-md);
 }
-.pagina-lojas .loja-linha + .loja-linha {
-    border-top: 1px solid var(--brand-border);
+/* Contorno da linha na cor do status. */
+.pagina-lojas .loja-linha--ativa {
+    border-color: var(--brand-success);
+}
+.pagina-lojas .loja-linha--bloqueada {
+    border-color: var(--brand-danger);
 }
 .pagina-lojas .loja-linha-icone {
     flex: 0 0 auto;
@@ -1110,9 +1121,6 @@ div.dataTables_wrapper div.dataTables_length select {
     font-weight: 700;
     color: var(--brand-ink);
     line-height: 1.25;
-}
-.pagina-lojas .loja-linha-nome .badge {
-    flex: 0 0 auto;
 }
 .pagina-lojas .loja-linha-url {
     display: block;

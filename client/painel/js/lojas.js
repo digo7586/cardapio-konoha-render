@@ -155,9 +155,6 @@ lojas.method = {
                 response.data.forEach((e) => {
 
                     let ativa = Number(e.ativo) === 1;
-                    let status = ativa
-                        ? '<span class="badge badge-success">Ativa</span>'
-                        : '<span class="badge badge-danger">Bloqueada</span>';
 
                     // URL pública real da loja (mesmo domínio do painel).
                     let url = window.location.origin + '/' + encodeURIComponent(e.slug || '');
@@ -187,11 +184,10 @@ lojas.method = {
                     }
 
                     let temp = lojas.template.loja.replace(/\${nome}/g, e.nome)
-                        .replace(/\${status}/g, status)
                         .replace(/\${url}/g, url)
                         .replace(/\${urlTexto}/g, urlTexto)
                         .replace(/\${menuItens}/g, menuItens)
-                        .replace(/\${classeCard}/g, ativa ? '' : 'loja-linha--bloqueada');
+                        .replace(/\${classeCard}/g, ativa ? 'loja-linha--ativa' : 'loja-linha--bloqueada');
 
                     document.querySelector("#listaLojas").innerHTML += temp;
 
@@ -653,7 +649,7 @@ lojas.template = {
                 <i class="fas fa-store"></i>
             </div>
             <div class="loja-linha-infos">
-                <p class="loja-linha-nome mb-0"><b>\${nome}</b> \${status}</p>
+                <p class="loja-linha-nome mb-0"><b>\${nome}</b></p>
                 <a class="loja-linha-url" href="\${url}" target="_blank" rel="noopener">\${urlTexto}</a>
             </div>
             <div class="loja-menu">
