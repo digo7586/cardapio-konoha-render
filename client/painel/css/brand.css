@@ -133,7 +133,7 @@ h1, h2, h3, h4, h5, h6,
 .home-hero-texto h2,
 .value-card,
 .numero-pedido,
-.loja-card-nome,
+.loja-linha-nome,
 .pagina-lojas .lojas-lista-cabecalho h3 {
     font-family: var(--font-display);
 }
@@ -1000,11 +1000,55 @@ div.dataTables_wrapper div.dataTables_length select {
     background-color: var(--brand-danger-bg);
     color: var(--brand-danger);
 }
-.pagina-lojas .lojas-indicador--ativas .value-card {
+/* Faixa compacta de indicadores: 3 mini-indicadores lado a lado,
+   ícone discreto + número em destaque + rótulo pequeno. */
+.pagina-lojas .lojas-indicadores {
+    display: flex;
+    gap: 10px;
+}
+.pagina-lojas .lojas-indicador {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--radius-md);
+}
+.pagina-lojas .lojas-indicador-linha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1;
+}
+.pagina-lojas .lojas-indicador-icone {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+}
+.pagina-lojas .lojas-indicador-numero {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--brand-ink);
+}
+.pagina-lojas .lojas-indicador--ativas .lojas-indicador-numero {
     color: var(--brand-success);
 }
-.pagina-lojas .lojas-indicador--bloqueadas .value-card {
+.pagina-lojas .lojas-indicador--bloqueadas .lojas-indicador-numero {
     color: var(--brand-danger);
+}
+.pagina-lojas .lojas-indicador-rotulo {
+    font-size: 12px;
+    color: var(--brand-text-3);
+    line-height: 1.2;
 }
 .pagina-lojas .lojas-lista-cabecalho h3 {
     color: var(--brand-ink);
@@ -1016,53 +1060,159 @@ div.dataTables_wrapper div.dataTables_length select {
 .pagina-lojas .lojas-contagem-ponto {
     background-color: var(--brand-success);
 }
-.pagina-lojas .loja-card {
+/* Lista única: um só contêiner branco; linhas compactas com
+   divisória discreta entre elas. Sem cards dentro de cards.
+   Sem overflow: hidden — o dropdown do menu da última linha
+   precisa ultrapassar o contêiner para baixo. */
+.pagina-lojas #listaLojas {
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-sm);
-    border: 1px solid var(--brand-border);
 }
-.pagina-lojas .loja-card-icone {
+.pagina-lojas .loja-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    min-width: 0;
+}
+.pagina-lojas .loja-linha + .loja-linha {
+    border-top: 1px solid var(--brand-border);
+}
+.pagina-lojas .loja-linha-icone {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
     background-color: var(--brand-accent-soft);
     color: var(--brand-accent-strong);
+    font-size: 18px;
 }
-.pagina-lojas .loja-card--bloqueada .loja-card-icone {
+.pagina-lojas .loja-linha--bloqueada .loja-linha-icone {
     background-color: var(--brand-danger-bg);
     color: var(--brand-danger);
 }
-.pagina-lojas .loja-card-nome {
+.pagina-lojas .loja-linha-infos {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.pagina-lojas .loja-linha-nome {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brand-ink);
+    line-height: 1.25;
+}
+.pagina-lojas .loja-linha-nome .badge {
+    flex: 0 0 auto;
+}
+.pagina-lojas .loja-linha-url {
+    display: block;
+    color: var(--brand-accent-strong);
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Estado vazio: texto centralizado dentro do contêiner da lista. */
+.pagina-lojas .lojas-lista-vazia {
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--brand-text-2);
+}
+.pagina-lojas .lojas-lista-vazia b {
+    display: block;
+    color: var(--brand-ink);
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+/* Menu de ações (três pontinhos): botão discreto, dropdown
+   alinhado à direita da linha, com as mesmas ações de antes. */
+.pagina-lojas .loja-menu {
+    position: relative;
+    flex: 0 0 auto;
+}
+.pagina-lojas .loja-menu-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--brand-text-3);
+    font-size: 16px;
+    cursor: pointer;
+}
+.pagina-lojas .loja-menu-botao:hover,
+.pagina-lojas .loja-menu.aberto .loja-menu-botao {
+    background: var(--brand-surface-soft);
     color: var(--brand-ink);
 }
-.pagina-lojas .loja-card-url {
-    color: var(--brand-accent-strong);
+.pagina-lojas .loja-menu-botao:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
 }
-.pagina-lojas .loja-card-acoes .btn-white {
-    border: 1px solid var(--brand-border-strong) !important;
+.pagina-lojas .loja-menu-itens {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 200px;
+    padding: 6px;
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    z-index: 50;
 }
-/* Excluir: só o ícone da lixeira, botão quadrado compacto que não
-   estica no celular (o .btn da fileira vira flex: 1 no mobile).
-   Contorno vermelho (perigo) sem pesar como o Bloquear, que é
-   vermelho sólido. No hover vira vermelho sólido. */
-.pagina-lojas .loja-card-acoes .btn-excluir {
-    background-color: var(--brand-surface);
-    color: var(--brand-danger) !important;
-    border: 1px solid var(--brand-danger) !important;
-    flex: 0 0 auto !important;
-    width: 44px;
-    min-width: 44px;
-    padding: 10px 0 !important;
+.pagina-lojas .loja-menu.aberto .loja-menu-itens {
+    display: block;
 }
-.pagina-lojas .loja-card-acoes .btn-excluir:hover {
-    background-color: var(--brand-danger);
-    color: #FFFFFF !important;
-    border-color: var(--brand-danger);
+.pagina-lojas .loja-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--brand-ink);
+    font-size: 15px;
+    font-family: inherit;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
 }
-/* Ações só com ícone (ver cardápio, bloquear/desbloquear): mesmo
-   botão quadrado compacto do Excluir, sem esticar no celular. */
-.pagina-lojas .loja-card-acoes .btn-icone {
-    flex: 0 0 auto !important;
-    width: 44px;
-    min-width: 44px;
-    padding: 10px 0 !important;
+.pagina-lojas .loja-menu-item:hover {
+    background: var(--brand-surface-soft);
+    color: var(--brand-ink);
+    text-decoration: none;
+}
+.pagina-lojas .loja-menu-item i {
+    flex: 0 0 auto;
+    width: 18px;
+    text-align: center;
+    color: var(--brand-text-3);
+}
+.pagina-lojas .loja-menu-item--perigo,
+.pagina-lojas .loja-menu-item--perigo i {
+    color: var(--brand-danger);
+}
+.pagina-lojas .loja-menu-item--perigo:hover {
+    background: var(--brand-danger-bg);
 }
 .pagina-lojas .secao-criar-loja {
     background-color: var(--brand-surface);
@@ -1167,8 +1317,18 @@ div.dataTables_wrapper div.dataTables_length select {
     .card-login::before {
         height: 4px;
     }
-    .pagina-lojas .loja-card {
-        border-radius: var(--radius-card);
+    /* Lojas: linhas mais enxutas no celular; nome e pílula
+       quebram de linha se preciso, URL sempre com reticências. */
+    .pagina-lojas .loja-linha {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+    .pagina-lojas .loja-linha-icone {
+        width: 40px;
+        height: 40px;
+    }
+    .pagina-lojas .lojas-indicador {
+        padding: 10px 12px;
     }
 }
 

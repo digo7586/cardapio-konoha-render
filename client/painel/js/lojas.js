@@ -13,6 +13,10 @@ lojas.etapaAtual = 1;
 lojas._criando = false;
 lojas._acaoEmAndamento = false;
 
+// Menu de ações das linhas de loja: listeners de fechar (clique
+// fora / Esc) registrados uma só vez por inicializarMenuAcoes.
+lojas._menuAcoesInit = false;
+
 lojas.event = {
 
     init: () => {
@@ -49,6 +53,10 @@ lojas.event = {
 
         // Estado inicial do wizard (etapa 1, sem Voltar e sem Criar loja).
         lojas.method.irParaEtapa(1);
+
+        // Menu de ações (três pontinhos) das linhas de loja: fecha
+        // ao clicar fora, ao apertar Esc e ao clicar num item.
+        lojas.method.inicializarMenuAcoes();
 
         // Só o super-admin entra aqui: qualquer outro admin é mandado
         // de volta ao Início (o servidor também barra com 403).
@@ -134,11 +142,9 @@ lojas.method = {
                 if (!response.data || response.data.length === 0) {
                     lojas.method.atualizarIndicadores([]);
                     document.querySelector('#listaLojas').innerHTML = `
-                        <div class="card card-address">
-                            <div class="infos">
-                                <p class="name mb-0"><b>Nenhuma loja além da Konoha por aqui ainda.</b></p>
-                                <span class="text">Crie a primeira loja no formulário abaixo.</span>
-                            </div>
+                        <div class="lojas-lista-vazia">
+                            <b>Nenhuma loja além da Konoha por aqui ainda.</b>
+                            <span>Crie a primeira loja no formulário abaixo.</span>
                         </div>
                     `;
                     return;
@@ -158,29 +164,34 @@ lojas.method = {
                     let urlTexto = window.location.host + '/' + (e.slug || '');
 
                     // A Konoha (empresa 1) é a loja do super-admin e nunca
-                    // pode ser bloqueada nem excluída: sem botões nela.
-                    let botao = '';
-                    let botaoExcluir = '';
+                    // pode ser bloqueada nem excluída: o menu dela só tem
+                    // "Visualizar loja". As outras têm bloquear/desbloquear
+                    // e excluir, com os mesmos handlers e confirmações de
+                    // sempre (não há edição de loja no sistema).
+                    let nomeSeguro = e.nome.replace(/'/g, "");
+                    let menuItens = `
+                        <a class="loja-menu-item" href="${url}" target="_blank" rel="noopener" role="menuitem">
+                            <i class="fas fa-eye"></i> Visualizar loja
+                        </a>`;
                     if (Number(e.idempresa) !== 1) {
-                        botao = ativa
-                            ? `<a class="btn btn-red btn-icone" title="Bloquear" aria-label="Bloquear loja" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                    <i class="fas fa-ban"></i>
-                                </a>`
-                            : `<a class="btn btn-yellow btn-icone" title="Desbloquear" aria-label="Desbloquear loja" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                    <i class="fas fa-check"></i>
-                                </a>`;
-                        botaoExcluir = `<a class="btn btn-excluir" title="Excluir" aria-label="Excluir loja" onclick="lojas.method.excluirLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                <i class="fas fa-trash"></i>
-                            </a>`;
+                        menuItens += ativa
+                            ? `<button type="button" class="loja-menu-item" role="menuitem" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${nomeSeguro}')">
+                                    <i class="fas fa-ban"></i> Bloquear loja
+                                </button>`
+                            : `<button type="button" class="loja-menu-item" role="menuitem" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${nomeSeguro}')">
+                                    <i class="fas fa-check"></i> Desbloquear loja
+                                </button>`;
+                        menuItens += `<button type="button" class="loja-menu-item loja-menu-item--perigo" role="menuitem" onclick="lojas.method.excluirLoja('${e.idempresa}', '${nomeSeguro}')">
+                                <i class="fas fa-trash"></i> Excluir loja
+                            </button>`;
                     }
 
                     let temp = lojas.template.loja.replace(/\${nome}/g, e.nome)
                         .replace(/\${status}/g, status)
                         .replace(/\${url}/g, url)
                         .replace(/\${urlTexto}/g, urlTexto)
-                        .replace(/\${botao}/g, botao)
-                        .replace(/\${botaoExcluir}/g, botaoExcluir)
-                        .replace(/\${classeCard}/g, ativa ? '' : 'loja-card--bloqueada');
+                        .replace(/\${menuItens}/g, menuItens)
+                        .replace(/\${classeCard}/g, ativa ? '' : 'loja-linha--bloqueada');
 
                     document.querySelector("#listaLojas").innerHTML += temp;
 
@@ -193,6 +204,47 @@ lojas.method = {
             }
         )
 
+    },
+
+    // Menu de ações (três pontinhos) de cada linha de loja.
+    // Registrado uma vez: fecha ao clicar fora do menu, ao
+    // apertar Esc e ao clicar num item do menu.
+    inicializarMenuAcoes: () => {
+        if (lojas._menuAcoesInit) return;
+        lojas._menuAcoesInit = true;
+        document.addEventListener('click', (e) => {
+            var dentro = e.target.closest ? e.target.closest('.loja-menu') : null;
+            if (!dentro) {
+                lojas.method.fecharMenusAcoes();
+                return;
+            }
+            if (e.target.closest('.loja-menu-item')) lojas.method.fecharMenusAcoes();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') lojas.method.fecharMenusAcoes();
+        });
+    },
+
+    // Abre o menu da linha e fecha qualquer outro aberto; clicar
+    // de novo no mesmo botão fecha. Só um menu aberto por vez.
+    alternarMenuAcoes: (event) => {
+        event.stopPropagation();
+        var menu = event.currentTarget.closest('.loja-menu');
+        if (!menu) return;
+        var estavaAberto = menu.classList.contains('aberto');
+        lojas.method.fecharMenusAcoes();
+        if (!estavaAberto) {
+            menu.classList.add('aberto');
+            event.currentTarget.setAttribute('aria-expanded', 'true');
+        }
+    },
+
+    fecharMenusAcoes: () => {
+        document.querySelectorAll('.loja-menu.aberto').forEach((menu) => {
+            menu.classList.remove('aberto');
+            var botao = menu.querySelector('.loja-menu-botao');
+            if (botao) botao.setAttribute('aria-expanded', 'false');
+        });
     },
 
     // ---------- Wizard de cadastro (3 etapas) ----------
@@ -596,20 +648,21 @@ lojas.method = {
 lojas.template = {
 
     loja: `
-        <div class="card loja-card mb-3 \${classeCard}">
-            <div class="loja-card-icone">
+        <div class="loja-linha \${classeCard}">
+            <div class="loja-linha-icone">
                 <i class="fas fa-store"></i>
             </div>
-            <div class="loja-card-infos">
-                <p class="loja-card-nome mb-0"><b>\${nome}</b> &nbsp; \${status}</p>
-                <a class="loja-card-url" href="\${url}" target="_blank" rel="noopener">\${urlTexto}</a>
+            <div class="loja-linha-infos">
+                <p class="loja-linha-nome mb-0"><b>\${nome}</b> \${status}</p>
+                <a class="loja-linha-url" href="\${url}" target="_blank" rel="noopener">\${urlTexto}</a>
             </div>
-            <div class="loja-card-acoes">
-                <a class="btn btn-white btn-icone" href="\${url}" target="_blank" rel="noopener" title="Ver cardápio" aria-label="Ver cardápio da loja">
-                    <i class="fas fa-eye"></i>
-                </a>
-                \${botao}
-                \${botaoExcluir}
+            <div class="loja-menu">
+                <button type="button" class="loja-menu-botao" aria-label="Ações da loja" aria-haspopup="true" aria-expanded="false" onclick="lojas.method.alternarMenuAcoes(event)">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div class="loja-menu-itens" role="menu">
+                    \${menuItens}
+                </div>
             </div>
         </div>
     `
