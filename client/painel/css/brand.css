@@ -1056,6 +1056,14 @@ div.dataTables_wrapper div.dataTables_length select {
     color: #FFFFFF !important;
     border-color: var(--brand-danger);
 }
+/* Ações só com ícone (ver cardápio, bloquear/desbloquear): mesmo
+   botão quadrado compacto do Excluir, sem esticar no celular. */
+.pagina-lojas .loja-card-acoes .btn-icone {
+    flex: 0 0 auto !important;
+    width: 44px;
+    min-width: 44px;
+    padding: 10px 0 !important;
+}
 .pagina-lojas .secao-criar-loja {
     background-color: var(--brand-surface);
     border: 1px solid var(--brand-border);

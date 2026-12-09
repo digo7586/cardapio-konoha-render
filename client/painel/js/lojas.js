@@ -163,11 +163,11 @@ lojas.method = {
                     let botaoExcluir = '';
                     if (Number(e.idempresa) !== 1) {
                         botao = ativa
-                            ? `<a class="btn btn-red" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                    <i class="fas fa-ban"></i>&nbsp; Bloquear
+                            ? `<a class="btn btn-red btn-icone" title="Bloquear" aria-label="Bloquear loja" onclick="lojas.method.bloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                                    <i class="fas fa-ban"></i>
                                 </a>`
-                            : `<a class="btn btn-yellow" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
-                                    <i class="fas fa-check"></i>&nbsp; Desbloquear
+                            : `<a class="btn btn-yellow btn-icone" title="Desbloquear" aria-label="Desbloquear loja" onclick="lojas.method.desbloquearLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
+                                    <i class="fas fa-check"></i>
                                 </a>`;
                         botaoExcluir = `<a class="btn btn-excluir" title="Excluir" aria-label="Excluir loja" onclick="lojas.method.excluirLoja('${e.idempresa}', '${e.nome.replace(/'/g, "")}')">
                                 <i class="fas fa-trash"></i>
@@ -605,8 +605,8 @@ lojas.template = {
                 <a class="loja-card-url" href="\${url}" target="_blank" rel="noopener">\${urlTexto}</a>
             </div>
             <div class="loja-card-acoes">
-                <a class="btn btn-white" href="\${url}" target="_blank" rel="noopener">
-                    <i class="fas fa-cog"></i>&nbsp; Gerenciar
+                <a class="btn btn-white btn-icone" href="\${url}" target="_blank" rel="noopener" title="Ver cardápio" aria-label="Ver cardápio da loja">
+                    <i class="fas fa-eye"></i>
                 </a>
                 \${botao}
                 \${botaoExcluir}
