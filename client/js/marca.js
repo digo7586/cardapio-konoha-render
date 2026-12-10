@@ -83,16 +83,22 @@ var marca = (function () {
     // Cor de destaque da loja (2026-12-10): define --cor-loja no
     // <html> e marca data-cor-loja, e o brand.css rederiva os tokens
     // de acento da cor. Só aplica hex #RRGGBB válido e diferente do
-    // amarelo padrão — sem cor, cor inválida ou amarelo, não toca em
-    // nada e o cardápio fica exatamente como hoje. Também exposta
-    // para cardapio.js / sobre.js aplicarem sem esperar o fetch daqui.
+    // amarelo padrão. Sem cor, cor inválida ou amarelo: REMOVE a
+    // personalização (atributo + propriedade), para o cardápio voltar
+    // ao amarelo — sem isso, uma cor anterior (ex.: azul vindo do
+    // cache) ficava grudada na tela quando a loja voltava ao amarelo.
+    // Também exposta para cardapio.js / sobre.js aplicarem sem esperar
+    // o fetch daqui.
     function aplicarCorLoja(cor) {
         try {
-            var c = String(cor || '').trim();
-            if (!HEX_COR.test(c)) return false;
-            if (c.toUpperCase() === COR_PADRAO) return false;
             var raiz = document.documentElement;
             if (!raiz) return false;
+            var c = String(cor || '').trim();
+            if (!HEX_COR.test(c) || c.toUpperCase() === COR_PADRAO) {
+                raiz.style.removeProperty('--cor-loja');
+                raiz.removeAttribute('data-cor-loja');
+                return false;
+            }
             raiz.style.setProperty('--cor-loja', c.toUpperCase());
             raiz.setAttribute('data-cor-loja', '');
             return true;
