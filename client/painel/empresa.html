@@ -152,6 +152,35 @@
                                         <textarea id="txtSobreEmpresa" class="form-control" rows="5"></textarea>
                                     </div>
 
+                                    <p class="title-categoria mb-0 mt-4"><b>Cor do cardápio:</b></p>
+                                    <p class="text-muted mb-2" style="font-size: 13px;">A cor de destaque do cardápio do cliente (botões, preços e selos). O painel continua amarelo.</p>
+
+                                    <div class="form-group mt-2">
+                                        <div id="paletaCor" class="d-flex flex-wrap" style="gap: 10px;"></div>
+                                    </div>
+
+                                    <div class="row mt-3">
+                                        <div class="col-6">
+                                            <p class="title-categoria mb-0"><b>Cor personalizada:</b></p>
+                                            <div class="d-flex align-items-center mt-2" style="gap: 10px;">
+                                                <input id="txtCorPersonalizada" type="color" class="form-control form-control-color" value="#F6A91B" title="Escolher cor" />
+                                                <input id="txtCorHex" type="text" class="form-control" maxlength="7" placeholder="#F6A91B" autocomplete="off" />
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <p class="title-categoria mb-0"><b>Prévia:</b></p>
+                                            <div id="previaCor" class="mt-2 p-3 rounded border">
+                                                <span id="previaCorPill" class="badge rounded-pill me-2" style="background-color: #F6A91B; color: #1C1917;">Pizzas</span>
+                                                <span id="previaCorPreco"><b>R$ 50,00</b></span>
+                                                <span id="previaCorBotao" class="btn btn-sm mt-2 d-block text-center" style="background-color: #F6A91B; color: #1C1917; border: none;">Adicionar ao carrinho</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <a class="btn btn-yellow btn-sm mt-3" onclick="empresa.method.salvarCor()">
+                                        <i data-lucide="check"></i>&nbsp; Salvar cor
+                                    </a>
+
                                     <a class="btn btn-yellow btn-sm mt-5" onclick="empresa.method.salvarDadosSobre()">
                                         <i data-lucide="check"></i>&nbsp; Salvar Alterações
                                     </a>

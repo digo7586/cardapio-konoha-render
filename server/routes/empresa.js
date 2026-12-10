@@ -64,4 +64,10 @@ module.exports = (server) => {
         responder(res, result);
     });
 
+    // salva a cor de destaque do cardápio da loja (aba Empresa, painel)
+    server.post('/empresa/cor', Acesso.verificaTokenAcesso, async (req, res) => {
+        const result = await ct.controllers().salvarCor(req);
+        responder(res, result);
+    });
+
 };

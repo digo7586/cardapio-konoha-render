@@ -91,6 +91,7 @@ CALL sp_multiloja_add_column('formapagamento', 'idempresa', 'INT NOT NULL DEFAUL
 -- Passo 02 — slug e whatsapp em empresa (so adiciona se nao existir).
 CALL sp_multiloja_add_column('empresa', 'slug', 'VARCHAR(100) NULL');
 CALL sp_multiloja_add_column('empresa', 'whatsapp', 'VARCHAR(20) NULL');
+CALL sp_multiloja_add_column('empresa', 'cor', 'VARCHAR(7) NULL');
 
 -- Passo 03 — backfill idempresa = 1 (so toca linhas com 0 ou NULL).
 UPDATE categoria SET idempresa = 1 WHERE idempresa IS NULL OR idempresa = 0;

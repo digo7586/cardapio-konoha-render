@@ -40,7 +40,13 @@
     --brand-text-3: #78716C;
     --brand-border: #E7E5E4;
     --brand-border-strong: #D6D3D1;
-    --brand-accent: #F6A91B;          /* amarelo da nuvem Konoha, levemente puxado p/ o laranja */
+    --brand-accent: #F6A91B;          /* amarelo da nuvem Konoha, levemente puxado p/ o laranja.
+       Cor da loja (multi-loja, 2026-12-10): o JS do cardápio do
+       cliente define --cor-loja com a cor salva da loja (hex
+       #RRGGBB) e marca <html data-cor-loja>; o bloco
+       :root[data-cor-loja] mais abaixo rederiva o acento da cor
+       da loja. Sem ele, o amarelo aqui continua valendo — lojas
+       sem cor ficam pixel a pixel como hoje. */
     --brand-accent-strong: #8A5200;   /* âmbar escuro (texto/ícone sobre claro) */
     --brand-accent-bright: #FBBF24;   /* amarelo claro (sobre fundo escuro) */
     --brand-accent-soft: #FEF3C7;
@@ -101,6 +107,24 @@
     --color-green-open-bg: #E9F7EE;
     --color-red-closed-bg: #FDECEC;
     --box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px -2px rgba(28, 25, 23, 0.06);
+}
+
+/* Cor da loja (multi-loja, 2026-12-10): quando o JS define --cor-loja
+   (cor válida e diferente do amarelo padrão) ele também marca
+   <html data-cor-loja> — só então os derivados do acento são
+   rederivados da cor da loja, com color-mix. Sem o atributo, os
+   valores exatos do amarelo acima continuam valendo, então lojas
+   sem cor ficam pixel a pixel como hoje. Os status semânticos
+   (entrega, sucesso, perigo) NÃO mudam com a cor da loja. */
+:root[data-cor-loja] {
+    --brand-accent: var(--cor-loja);
+    --brand-accent-strong: color-mix(in srgb, var(--cor-loja) 62%, #1C1917);
+    --brand-accent-bright: color-mix(in srgb, var(--cor-loja) 78%, #FFFFFF);
+    --brand-accent-soft: color-mix(in srgb, var(--cor-loja) 16%, #FFFFFF);
+    --brand-accent-softer: color-mix(in srgb, var(--cor-loja) 8%, #FFFFFF);
+    --color-primary: var(--cor-loja);
+    --color-primary-out: color-mix(in srgb, var(--cor-loja) 16%, #FFFFFF);
+    --color-gold: color-mix(in srgb, var(--cor-loja) 62%, #1C1917);
 }
 
 /* ============================================================

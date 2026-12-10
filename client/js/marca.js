@@ -1,8 +1,9 @@
-// Marca por nome (Marco 5, multi-loja).
-// Aplica o nome da loja resolvida ao <title> da página e expõe os dados
-// da loja (nome, WhatsApp) para as outras telas. NÃO mexe em cor, CSS de
-// tema ou paleta: o tema amarelo é o mesmo para todas as lojas — só muda
-// o NOME (e logo/dados) da loja.
+// Marca por nome (Marco 5, multi-loja) + cor da loja (2026-12-10).
+// Aplica o nome da loja resolvida ao <title> da página, expõe os dados
+// da loja (nome, WhatsApp) para as outras telas e aplica a cor de
+// destaque da loja (--cor-loja) ao tema do cardápio do cliente.
+// O tema amarelo continua o padrão: sem cor salva (ou cor inválida),
+// nada muda. O painel NÃO passa por aqui e continua amarelo.
 //
 // Fontes do nome, nesta ordem:
 //   Cliente: 1) cache em localStorage (marcaLoja:<slug>); 2) o nome que
@@ -22,6 +23,10 @@ var marca = (function () {
     // Número da Konoha já com o 55 (formato wa.me) — fallback quando a
     // loja resolvida não tem WhatsApp ou os dados ainda não carregaram.
     var WHATSAPP_PADRAO = '5519996042597';
+    // Amarelo padrão do cardápio: cor igual a esta NÃO é aplicada
+    // (os tokens exatos do amarelo no brand.css continuam valendo).
+    var COR_PADRAO = '#F6A91B';
+    var HEX_COR = /^#[0-9A-Fa-f]{6}$/;
     var CHAVE_CACHE = 'marcaLoja';
 
     var tituloOriginal = (typeof document !== 'undefined' && document.title) || NOME_PADRAO;
@@ -69,10 +74,30 @@ var marca = (function () {
         try {
             if (window.localStorage) {
                 localStorage.setItem(chaveCache(dados.slug), JSON.stringify({
-                    nome: dados.nome, whatsapp: dados.whatsapp || null, slug: dados.slug
+                    nome: dados.nome, whatsapp: dados.whatsapp || null, slug: dados.slug, cor: dados.cor || null
                 }));
             }
         } catch (e) { /* sem localStorage: segue sem cache */ }
+    }
+
+    // Cor de destaque da loja (2026-12-10): define --cor-loja no
+    // <html> e marca data-cor-loja, e o brand.css rederiva os tokens
+    // de acento da cor. Só aplica hex #RRGGBB válido e diferente do
+    // amarelo padrão — sem cor, cor inválida ou amarelo, não toca em
+    // nada e o cardápio fica exatamente como hoje. Também exposta
+    // para cardapio.js / sobre.js aplicarem sem esperar o fetch daqui.
+    function aplicarCorLoja(cor) {
+        try {
+            var c = String(cor || '').trim();
+            if (!HEX_COR.test(c)) return false;
+            if (c.toUpperCase() === COR_PADRAO) return false;
+            var raiz = document.documentElement;
+            if (!raiz) return false;
+            raiz.style.setProperty('--cor-loja', c.toUpperCase());
+            raiz.setAttribute('data-cor-loja', '');
+            return true;
+        } catch (e) { /* sem document: segue sem cor */ }
+        return false;
     }
 
     // Nome que cardapio.js / sobre.js já colocaram em #lblNomeEmpresa.
@@ -113,6 +138,7 @@ var marca = (function () {
                             return resolve({
                                 nome: resp.data[0].nome,
                                 whatsapp: resp.data[0].whatsapp || null,
+                                cor: resp.data[0].cor || null,
                                 slug: slug || 'konoha'
                             });
                         }
@@ -139,6 +165,7 @@ var marca = (function () {
                 dadosLoja = dados;
                 salvarCache(dados);
                 aplicarTitulo(dados.nome);
+                aplicarCorLoja(dados.cor);
             } else if (!dadosLoja) {
                 // Sem resposta da API: usa o nome que já estiver no DOM
                 // (se houver) e deixa o título padrão — a Konoha continua
@@ -213,6 +240,7 @@ var marca = (function () {
         if (cache && cache.nome) {
             dadosLoja = cache;
             aplicarTitulo(cache.nome);
+            aplicarCorLoja(cache.cor);
         }
         var nomeDom = obterNomeDoDom();
         if (nomeDom) {
@@ -249,6 +277,7 @@ var marca = (function () {
         urlWhatsApp: urlWhatsApp,
         formatarNumeroWhatsApp: formatarNumeroWhatsApp,
         aplicarTitulo: aplicarTitulo,
+        aplicarCorLoja: aplicarCorLoja,
         obterNomeLoja: function () { return (dadosLoja && dadosLoja.nome) || null; }
     };
 

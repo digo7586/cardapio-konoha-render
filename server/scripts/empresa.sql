@@ -4,6 +4,7 @@ SELECT
 	nome
     , whatsapp
     , logotipo
+    , cor
 FROM 
 	empresa
 WHERE idempresa = @idempresa
@@ -23,6 +24,7 @@ SELECT
     , estado
     , logotipo
     , sobre
+    , cor
 FROM 
 	empresa
 WHERE idempresa = @idempresa
@@ -58,6 +60,15 @@ UPDATE empresa SET nome = @nome, sobre = @sobre WHERE idempresa = @idempresa;
 UPDATE empresa SET cep = @cep, endereco = @endereco, numero = @numero, bairro = @bairro, complemento = @complemento, cidade = @cidade, estado = @estado WHERE idempresa = @idempresa;
 
 --END#salvarDadosEndereco#
+
+--INIT#salvarCor#
+
+-- Cor de destaque do cardápio da loja (2026-12-10). O WHERE idempresa
+-- é o isolamento: o controller só deixa gravar na própria loja (ou,
+-- para o super-admin, na loja informada em `idempresa`).
+UPDATE empresa SET cor = @cor WHERE idempresa = @idempresa;
+
+--END#salvarCor#
 
 
 --INIT#atualizarSenha#

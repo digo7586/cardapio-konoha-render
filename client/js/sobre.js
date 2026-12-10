@@ -36,6 +36,12 @@ sobre.method = {
 
                 document.querySelector("#lblNomeEmpresa").innerText = response.data[0].nome;
 
+                // Cor da loja (2026-12-10): aplica o acento do cardápio
+                // do cliente assim que os dados chegam. Sem cor, nada muda.
+                if (typeof marca !== 'undefined' && marca.aplicarCorLoja) {
+                    marca.aplicarCorLoja(response.data[0].cor);
+                }
+
                 if (response.data[0].sobre != null) {
                     document.querySelector("#lblSobreEmpresa").innerHTML = response.data[0].sobre.replace(/\\n/g, '<br>');
                 }

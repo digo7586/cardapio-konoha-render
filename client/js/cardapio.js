@@ -48,7 +48,12 @@ cardapio.method = {
   document.querySelector("#lblNomeEmpresa").innerText = "Dados não encontrados";
 }
 
-    
+                // Cor da loja (2026-12-10): aplica o acento do cardápio
+                // do cliente assim que os dados chegam, sem esperar o
+                // fetch do marca.js. Sem cor, nada muda.
+                if (typeof marca !== 'undefined' && marca.aplicarCorLoja) {
+                    marca.aplicarCorLoja(response.data[0].cor);
+                }
 
                 if (response.data[0].logotipo != null) {
                     document.querySelector("#imgLogoEmpresa").style.backgroundImage = `url('/public/images/empresa/${response.data[0].logotipo}')`;

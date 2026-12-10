@@ -151,12 +151,75 @@ const validarEmpresaAberta = async (req) => {
 
     }
 
+    // Salva a cor de destaque do cardápio da loja (2026-12-10).
+    // ISOLAMENTO: cada loja só altera a PRÓPRIA cor. O super-admin
+    // (empresa 1) pode informar `idempresa` no corpo para alterar a
+    // cor de outra loja; qualquer outro admin que informe outra loja
+    // recebe 403 e nada é executado. Sem `idempresa`, grava na loja
+    // do token. Só aceita hex #RRGGBB; qualquer outro valor é rejeitado
+    // antes de tocar no banco. NULL (loja sem cor) continua amarelo.
+    const salvarCor = async (req) => {
+
+        try {
+
+            // obtem a empresa logada
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
+
+            let alvo = req.body && req.body.idempresa != null ? Number(req.body.idempresa) : _empresaId;
+            if (!Number.isInteger(alvo) || alvo <= 0) {
+                return {
+                    status: "error",
+                    message: "Loja inválida."
+                };
+            }
+
+            if (alvo !== _empresaId && !isolamento.ehSuperAdmin(req)) {
+                return isolamento.erroSemPermissao();
+            }
+
+            let cor = String((req.body && req.body.cor) || '').trim();
+            if (!/^#[0-9A-Fa-f]{6}$/.test(cor)) {
+                return {
+                    status: "error",
+                    message: "Cor inválida. Use o formato #RRGGBB."
+                };
+            }
+            cor = cor.toUpperCase();
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('salvarCor', 'empresa');
+            var result = await db.Query(ComandoSQL, { cor: cor, idempresa: alvo });
+
+            if (!isolamento.afetouLinha(result)) {
+                return {
+                    status: "error",
+                    message: "Loja não encontrada."
+                };
+            }
+
+            return {
+                status: "success",
+                message: "Cor do cardápio atualizada!"
+            }
+
+        } catch (ex) {
+            console.log(ex);
+            return {
+                status: "error",
+                message: "Falha ao atualizar a cor. Tente novamente.",
+                ex: ex
+            }
+        }
+
+    }
+
     return Object.create({
         obterDados
         , validarEmpresaAberta
         , obterDadosCompletos
         , salvarDadosSobre
         , salvarDadosEndereco
+        , salvarCor
     })
 
 }

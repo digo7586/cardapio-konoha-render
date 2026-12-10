@@ -128,6 +128,9 @@ empresa.method = {
                 document.getElementById("txtNomeEmpresa").value = empresa.nome;
                 document.getElementById("txtSobreEmpresa").innerHTML = empresa.sobre.replace(/\n/g, '\r\n');
 
+                // Cor do cardápio (2026-12-10): NULL = amarelo padrão.
+                empresa.method.carregarCor(empresa.cor);
+
                 // carrega a TAB endereço
 
                 document.getElementById("txtCEP").value = empresa.cep;
@@ -138,6 +141,159 @@ empresa.method = {
                 document.getElementById("txtComplemento").value = empresa.complemento;
                 document.getElementById("ddlUf").value = empresa.estado;
 
+            },
+            (error) => {
+                app.method.loading(false);
+                console.log('error', error)
+            }
+        )
+
+    },
+
+    // ---------- Cor do cardápio (2026-12-10) ----------
+
+    // Paleta de amostras (o amarelo é a cor atual do cardápio).
+    // O painel continua amarelo; a cor só muda o cardápio do cliente.
+    CORES_PALETA: [
+        { nome: 'Amarelo', cor: '#F6A91B' },
+        { nome: 'Azul', cor: '#0E5CFE' },
+        { nome: 'Rosa', cor: '#EC4899' },
+        { nome: 'Laranja', cor: '#F97316' },
+        { nome: 'Verde', cor: '#22C55E' },
+        { nome: 'Roxo', cor: '#8B5CF6' },
+        { nome: 'Ciano', cor: '#06B6D4' },
+        { nome: 'Magenta', cor: '#D946EF' },
+        { nome: 'Dourado', cor: '#C9A227' },
+        { nome: 'Vermelho', cor: '#DC2626' },
+        { nome: 'Índigo', cor: '#4F46E5' },
+        { nome: 'Preto', cor: '#111111' }
+    ],
+
+    COR_PADRAO: '#F6A91B',
+    COR_SELECIONADA: '#F6A91B',
+    _corEventosLigados: false,
+
+    // Texto legível sobre a cor (claro ou escuro, pela luminância).
+    textoSobreCor: (cor) => {
+        let hex = String(cor || '').replace('#', '');
+        if (!/^[0-9A-Fa-f]{6}$/.test(hex)) return '#1C1917';
+        let r = parseInt(hex.substr(0, 2), 16) / 255;
+        let g = parseInt(hex.substr(2, 2), 16) / 255;
+        let b = parseInt(hex.substr(4, 2), 16) / 255;
+        let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return lum > 0.6 ? '#1C1917' : '#FFFFFF';
+    },
+
+    // Monta a paleta de amostras (chamado a cada carregarCor).
+    renderizarPaleta: () => {
+        let container = document.getElementById("paletaCor");
+        if (!container) return;
+        container.innerHTML = '';
+        empresa.method.CORES_PALETA.forEach((item) => {
+            let btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'swatch-cor';
+            btn.title = item.nome + ' (' + item.cor + ')';
+            btn.dataset.cor = item.cor;
+            btn.style.width = '36px';
+            btn.style.height = '36px';
+            btn.style.borderRadius = '10px';
+            btn.style.border = 'none';
+            btn.style.cursor = 'pointer';
+            btn.style.backgroundColor = item.cor;
+            btn.style.padding = '0';
+            btn.addEventListener('click', () => empresa.method.selecionarCor(item.cor));
+            container.appendChild(btn);
+        });
+        empresa.method.marcarSwatchSelecionado();
+    },
+
+    marcarSwatchSelecionado: () => {
+        document.querySelectorAll('#paletaCor .swatch-cor').forEach((btn) => {
+            let ativo = btn.dataset.cor.toUpperCase() === String(empresa.method.COR_SELECIONADA).toUpperCase();
+            btn.style.outline = ativo ? '2px solid #1C1917' : 'none';
+            btn.style.outlineOffset = ativo ? '2px' : '0';
+        });
+    },
+
+    // Prévia ao vivo: pill, preço e botão com a cor escolhida.
+    atualizarPreviaCor: () => {
+        let cor = empresa.method.COR_SELECIONADA;
+        let texto = empresa.method.textoSobreCor(cor);
+        let pill = document.getElementById("previaCorPill");
+        if (pill) { pill.style.backgroundColor = cor; pill.style.color = texto; }
+        let preco = document.getElementById("previaCorPreco");
+        if (preco) { preco.style.color = cor; }
+        let botao = document.getElementById("previaCorBotao");
+        if (botao) { botao.style.backgroundColor = cor; botao.style.color = texto; }
+    },
+
+    // Escolhe a cor (paleta, input de cor ou campo hex) e atualiza
+    // os controles + a prévia. Não salva — só o botão "Salvar cor".
+    selecionarCor: (cor) => {
+        let c = String(cor || '').trim();
+        if (!/^#[0-9A-Fa-f]{6}$/.test(c)) return;
+        c = c.toUpperCase();
+        empresa.method.COR_SELECIONADA = c;
+        let inputCor = document.getElementById("txtCorPersonalizada");
+        if (inputCor) inputCor.value = c;
+        let inputHex = document.getElementById("txtCorHex");
+        if (inputHex) inputHex.value = c;
+        empresa.method.marcarSwatchSelecionado();
+        empresa.method.atualizarPreviaCor();
+    },
+
+    // Carrega a cor salva da loja (NULL = amarelo padrão) e liga os
+    // eventos dos controles uma única vez.
+    carregarCor: (corSalva) => {
+        let c = String(corSalva || '').trim();
+        if (!/^#[0-9A-Fa-f]{6}$/.test(c)) c = empresa.method.COR_PADRAO;
+        empresa.method.renderizarPaleta();
+        empresa.method.selecionarCor(c.toUpperCase());
+        if (!empresa.method._corEventosLigados) {
+            empresa.method._corEventosLigados = true;
+            let inputCor = document.getElementById("txtCorPersonalizada");
+            if (inputCor) inputCor.addEventListener('input', () => empresa.method.selecionarCor(inputCor.value));
+            let inputHex = document.getElementById("txtCorHex");
+            if (inputHex) inputHex.addEventListener('change', () => {
+                let v = inputHex.value.trim();
+                if (!v.startsWith('#')) v = '#' + v;
+                if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+                    empresa.method.selecionarCor(v);
+                } else {
+                    app.method.mensagem('Cor inválida. Use o formato #RRGGBB.');
+                    inputHex.value = empresa.method.COR_SELECIONADA;
+                }
+            });
+        }
+    },
+
+    // Valida e salva a cor do cardápio da loja logada.
+    salvarCor: () => {
+        let cor = String(empresa.method.COR_SELECIONADA || '').trim().toUpperCase();
+        if (!/^#[0-9A-Fa-f]{6}$/.test(cor)) {
+            app.method.mensagem('Cor inválida. Use o formato #RRGGBB.');
+            return;
+        }
+
+        let dados = { cor: cor };
+
+        app.method.loading(true);
+
+        app.method.post('/empresa/cor', JSON.stringify(dados),
+            (response) => {
+                console.log(response)
+
+                app.method.loading(false);
+
+                if (response.status === 'error') {
+                    app.method.mensagem(response.message);
+                    return;
+                }
+
+                app.method.mensagem(response.message, 'green');
+
+                empresa.method.obterDados();
             },
             (error) => {
                 app.method.loading(false);
