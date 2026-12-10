@@ -104,16 +104,16 @@ empresa.method = {
                     return;
                 }
 
-                let empresa = response.data[0];
+                let dadosEmpresa = response.data[0];
 
-                DADOS_EMPRESA = empresa;
+                DADOS_EMPRESA = dadosEmpresa;
 
-                console.log('empresa', empresa)
+                console.log('empresa', dadosEmpresa)
 
                 // carrega a TAB sobre
 
-                if (empresa.logotipo != null) {
-                    document.getElementById("img-empresa").style.backgroundImage = `url('../public/images/empresa/${empresa.logotipo}')`;
+                if (dadosEmpresa.logotipo != null) {
+                    document.getElementById("img-empresa").style.backgroundImage = `url('../public/images/empresa/${dadosEmpresa.logotipo}')`;
                     document.getElementById("img-empresa").style.backgroundSize = "70%";
                     document.getElementById("btn-remover-logo").classList.remove('hidden');
                     document.getElementById("btn-editar-logo").classList.add('hidden');
@@ -125,21 +125,21 @@ empresa.method = {
                     document.getElementById("btn-editar-logo").classList.remove('hidden');
                 }
 
-                document.getElementById("txtNomeEmpresa").value = empresa.nome;
-                document.getElementById("txtSobreEmpresa").innerHTML = empresa.sobre.replace(/\n/g, '\r\n');
+                document.getElementById("txtNomeEmpresa").value = dadosEmpresa.nome;
+                document.getElementById("txtSobreEmpresa").innerHTML = dadosEmpresa.sobre.replace(/\n/g, '\r\n');
 
                 // Cor do cardápio (2026-12-10): NULL = amarelo padrão.
-                empresa.method.carregarCor(empresa.cor);
+                empresa.method.carregarCor(dadosEmpresa.cor);
 
                 // carrega a TAB endereço
 
-                document.getElementById("txtCEP").value = empresa.cep;
-                document.getElementById("txtEndereco").value = empresa.endereco;
-                document.getElementById("txtBairro").value = empresa.bairro;
-                document.getElementById("txtNumero").value = empresa.numero;
-                document.getElementById("txtCidade").value = empresa.cidade;
-                document.getElementById("txtComplemento").value = empresa.complemento;
-                document.getElementById("ddlUf").value = empresa.estado;
+                document.getElementById("txtCEP").value = dadosEmpresa.cep;
+                document.getElementById("txtEndereco").value = dadosEmpresa.endereco;
+                document.getElementById("txtBairro").value = dadosEmpresa.bairro;
+                document.getElementById("txtNumero").value = dadosEmpresa.numero;
+                document.getElementById("txtCidade").value = dadosEmpresa.cidade;
+                document.getElementById("txtComplemento").value = dadosEmpresa.complemento;
+                document.getElementById("ddlUf").value = dadosEmpresa.estado;
 
             },
             (error) => {
