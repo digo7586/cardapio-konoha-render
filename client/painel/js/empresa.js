@@ -131,6 +131,9 @@ empresa.method = {
                 // Cor do cardápio (2026-12-10): NULL = amarelo padrão.
                 empresa.method.carregarCor(dadosEmpresa.cor);
 
+                // Banner/capa do cardápio (2026-12-11): NULL = foto padrão.
+                empresa.method.carregarBanner(dadosEmpresa.banner);
+
                 // carrega a TAB endereço
 
                 document.getElementById("txtCEP").value = dadosEmpresa.cep;
@@ -426,6 +429,91 @@ empresa.method = {
                 console.log('xhr', xhr)
                 console.log('ajaxOptions', ajaxOptions)
                 console.log('error', error)
+            }
+        )
+
+    },
+
+
+    // Banner/capa do cardápio (2026-12-11): prévia + enviar/trocar/remover.
+    carregarBanner: (banner) => {
+
+        var previa = document.getElementById("previaBanner");
+        var texto = document.getElementById("previaBannerTexto");
+        var btnRemover = document.getElementById("btn-remover-banner");
+        var lblBtn = document.getElementById("lblBtnBanner");
+        if (!previa) return;
+
+        if (banner) {
+            previa.style.backgroundImage = `url('../public/images/empresa/${banner}')`;
+            if (texto) texto.style.display = 'none';
+            if (btnRemover) btnRemover.classList.remove('hidden');
+            if (lblBtn) lblBtn.innerText = 'Trocar banner';
+        } else {
+            previa.style.backgroundImage = 'none';
+            if (texto) texto.style.display = '';
+            if (btnRemover) btnRemover.classList.add('hidden');
+            if (lblBtn) lblBtn.innerText = 'Enviar banner';
+        }
+
+    },
+
+    uploadBanner: (arquivos = []) => {
+
+        if (!arquivos || !arquivos[0]) return;
+
+        var formData = new FormData();
+        formData.append('image', arquivos[0]);
+
+        app.method.loading(true);
+
+        app.method.upload('/image/banner/upload', formData,
+            (response) => {
+                app.method.loading(false);
+                document.getElementById("fileBanner").value = '';
+
+                if (response.status === 'error') {
+                    app.method.mensagem(response.message);
+                    return;
+                }
+
+                app.method.mensagem(response.message, 'green');
+                empresa.method.obterDados();
+            },
+            (xhr, ajaxOptions, error) => {
+                app.method.loading(false);
+                document.getElementById("fileBanner").value = '';
+                console.log('xhr', xhr)
+                app.method.mensagem('Falha ao enviar o banner. Tente novamente.');
+            }
+        )
+
+    },
+
+    removeBanner: () => {
+
+        var data = {
+            imagem: DADOS_EMPRESA.banner
+        }
+
+        app.method.loading(true);
+
+        app.method.post('/image/banner/remove', JSON.stringify(data),
+            (response) => {
+                app.method.loading(false);
+
+                if (response.status === 'error') {
+                    app.method.mensagem(response.message);
+                    return;
+                }
+
+                app.method.mensagem(response.message, 'green');
+                empresa.method.obterDados();
+            },
+            (xhr, ajaxOptions, error) => {
+                app.method.loading(false);
+                console.log('xhr', xhr)
+                app.method.mensagem('Falha ao remover o banner. Tente novamente.');
             }
         )
 

@@ -957,13 +957,13 @@ header.hero-loja {
     position: relative;
 }
 
-/* Capa: foto larga com cantos do cartão. Sem logotipo, a foto
-   padrão é a pizza de client/img/calabresa.jpg (sem marca de
-   terceiros; o textinho "*imagem meramente ilustrativa" dela
-   fica fora do enquadramento largo da capa). Com logotipo,
-   cardapio.js troca o fundo pela imagem do logotipo e marca
-   .hero-capa-logo: a mesma imagem desfocada vira o fundo
-   ambiente da marca. */
+/* Capa: foto larga com cantos do cartão. Banner da loja (enviado
+   no painel, aba Empresa) quando houver — cardapio.js troca o
+   fundo; sem banner, a foto padrão é a pizza de
+   client/img/calabresa.jpg (sem marca de terceiros; o textinho
+   "*imagem meramente ilustrativa" dela fica fora do
+   enquadramento largo da capa). Sem blur do logotipo (pedido do
+   dono, 2026-12-11). */
 .hero-capa {
     position: relative;
     height: 200px;
@@ -985,15 +985,6 @@ header.hero-loja {
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, rgba(28, 25, 23, 0) 45%, rgba(28, 25, 23, 0.38) 100%);
-}
-.hero-capa-logo .hero-capa-fundo {
-    /* inset negativo esconde as bordas claras do desfoque */
-    inset: -24px;
-    background-position: center;
-    filter: blur(22px) saturate(1.15);
-}
-.hero-capa-logo::after {
-    background: linear-gradient(180deg, rgba(28, 25, 23, 0.16) 0%, rgba(28, 25, 23, 0.42) 100%);
 }
 
 /* Logo redondo sobrepondo a borda inferior da capa, com anel

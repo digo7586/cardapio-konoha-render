@@ -4,6 +4,7 @@ SELECT
 	nome
     , whatsapp
     , logotipo
+    , banner
     , cor
 FROM 
 	empresa
@@ -23,6 +24,7 @@ SELECT
     , cidade
     , estado
     , logotipo
+    , banner
     , sobre
     , cor
 FROM 
@@ -294,3 +296,39 @@ SELECT idempresa, nome, slug, ativo FROM empresa WHERE slug = @slug
 SELECT idempresa FROM empresa WHERE logotipo = @logotipo AND idempresa <> @idempresa LIMIT 1
 
 --END#obterReferenciaLogotipo#
+
+-- ============================================================================
+-- BANNER DA LOJA (2026-12-11): imagem de capa do cardápio do cliente,
+-- enviada por cada loja no próprio painel (aba Empresa). NULL = sem
+-- banner, capa usa a foto padrão de comida. Coluna criada pela
+-- migração automática na subida do servidor
+-- (server/common/migracaoBanner.js) ou manualmente com
+-- server/scripts/migracao-banner-loja.sql.
+-- ============================================================================
+
+--INIT#adicionarBanner#
+
+UPDATE empresa SET banner = @banner WHERE idempresa = @idempresa;
+
+--END#adicionarBanner#
+
+--INIT#removerBanner#
+
+UPDATE empresa SET banner = NULL WHERE idempresa = @idempresa;
+
+--END#removerBanner#
+
+--INIT#obterBanner#
+
+SELECT banner FROM empresa WHERE idempresa = @idempresa
+
+--END#obterBanner#
+
+--INIT#obterReferenciaBanner#
+
+-- Outra loja usa o mesmo nome de arquivo como banner OU logotipo?
+-- Antes de apagar o arquivo do disco, o controller confere aqui:
+-- arquivo compartilhado nunca é apagado.
+SELECT idempresa FROM empresa WHERE (banner = @banner OR logotipo = @banner) AND idempresa <> @idempresa LIMIT 1
+
+--END#obterReferenciaBanner#

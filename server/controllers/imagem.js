@@ -56,6 +56,13 @@ async function imagemProdutoAindaReferenciada(imagem, idproduto, idempresa) {
     return refs.length > 0;
 }
 
+async function bannerAindaReferenciado(imagem, idempresa) {
+    var ComandoSQL = await readCommandSql.retornaStringSql('obterReferenciaBanner', 'empresa');
+    var refs = await db.Query(ComandoSQL, { banner: imagem, idempresa: idempresa });
+    if (refs instanceof Error || !Array.isArray(refs)) return true;
+    return refs.length > 0;
+}
+
 async function logotipoAindaReferenciado(imagem, idempresa) {
     var ComandoSQL = await readCommandSql.retornaStringSql('obterReferenciaLogotipo', 'empresa');
     var refs = await db.Query(ComandoSQL, { logotipo: imagem, idempresa: idempresa });
@@ -285,6 +292,117 @@ const controllers = () => {
 
     }
 
+
+    // Faz o upload do Banner (capa do cardápio) da loja logada.
+    // Mesmo mecanismo/validações do logotipo; nome de arquivo único
+    // por loja e por envio ("<idempresa>-banner-<timestamp>.<ext>"),
+    // para nunca colidir com banner/logo de outra loja nem com fotos
+    // copiadas entre lojas. Trocar o banner apaga o arquivo antigo
+    // só se nenhuma outra loja o referencia (banner ou logotipo).
+    const uploadBanner = async (req) => {
+
+        try {
+
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
+
+            const imagem = req.files && req.files.image;
+
+            if (!imagem || !imagem.name) {
+                return { status: 'error', message: 'Nenhuma imagem enviada.' }
+            }
+
+            const extension = extensaoImagemValida(imagem.name);
+            if (!extension) {
+                return { status: 'error', message: 'Formato de imagem inválido. Envie JPG, PNG ou WEBP.' }
+            }
+
+            if (typeof imagem.size === 'number' && imagem.size > TAMANHO_MAXIMO_IMAGEM) {
+                return { status: 'error', message: 'Imagem muito grande. O tamanho máximo é 5 MB.' }
+            }
+
+            // Banner atual (para limpar o arquivo antigo depois).
+            var ComandoSQLAtual = await readCommandSql.retornaStringSql('obterBanner', 'empresa');
+            var dadosAtuais = await db.Query(ComandoSQLAtual, { idempresa: _empresaId });
+            var bannerAnterior = dadosAtuais && dadosAtuais[0] ? dadosAtuais[0].banner : null;
+
+            const nomeArquivo = `${_empresaId}-banner-${new Date().valueOf()}.${extension}`;
+            const new_path = caminhoSeguro(PASTA_IMAGENS_EMPRESA, nomeArquivo);
+            if (!new_path) {
+                return { status: 'error', message: 'Nome de imagem inválido.' }
+            }
+
+            await mvAsync(imagem.path, new_path, { mkdirp: true });
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('adicionarBanner', 'empresa');
+            var resultado = await db.Query(ComandoSQL, { idempresa: _empresaId, banner: nomeArquivo });
+            if (isolamento.escritaFalhou(resultado)) {
+                return { status: 'error', message: 'Falha ao salvar imagem.' }
+            }
+
+            if (bannerAnterior && bannerAnterior !== nomeArquivo) {
+                var caminhoAnterior = caminhoSeguro(PASTA_IMAGENS_EMPRESA, bannerAnterior);
+                if (caminhoAnterior && !(await bannerAindaReferenciado(bannerAnterior, _empresaId))) {
+                    try { fs.unlinkSync(caminhoAnterior); } catch (e) { /* arquivo já não existe */ }
+                }
+            }
+
+            return {
+                status: 'success',
+                message: 'Banner atualizado com sucesso!',
+                banner: nomeArquivo
+            }
+
+        } catch (ex) {
+            console.log(ex)
+            return { status: 'error', message: 'Falha ao salvar imagem.' }
+        }
+
+    }
+
+    // Remove o Banner da loja logada (volta à foto padrão de comida).
+    // Só apaga o arquivo que está gravado como banner DA LOJA — mesmo
+    // isolamento do removeLogo.
+    const removeBanner = async (req) => {
+
+        try {
+
+            let _empresaId = isolamento.obterEmpresaId(req);
+            if (!_empresaId) return isolamento.erroSemLoja();
+
+            const imagem = req.body && req.body.imagem
+
+            var ComandoSQLAtual = await readCommandSql.retornaStringSql('obterBanner', 'empresa');
+            var dadosAtuais = await db.Query(ComandoSQLAtual, { idempresa: _empresaId });
+            var bannerAtual = dadosAtuais && dadosAtuais[0] ? dadosAtuais[0].banner : null;
+            if (!imagem || !bannerAtual || imagem !== bannerAtual) {
+                return isolamento.erroSemPermissao();
+            }
+
+            var filePath = caminhoSeguro(PASTA_IMAGENS_EMPRESA, imagem);
+            if (!filePath) {
+                return { status: 'error', message: 'Nome de imagem inválido.' }
+            }
+            var manterArquivo = await bannerAindaReferenciado(imagem, _empresaId);
+            if (!manterArquivo) {
+                try { fs.unlinkSync(filePath); } catch (e) { /* arquivo já não existe */ }
+            }
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('removerBanner', 'empresa');
+            await db.Query(ComandoSQL, { idempresa: _empresaId });
+
+            return {
+                status: 'success',
+                message: 'Banner removido com sucesso!',
+            }
+
+        } catch (ex) {
+            console.log('ex', ex)
+            return { status: 'error', message: 'Falha ao remover imagem.' }
+        }
+
+    }
+
     // Faz o upload da Imagem do produto na pasta
     const uploadImagemProduto = async (req) => {
 
@@ -429,6 +547,8 @@ const controllers = () => {
         copy,
         uploadLogo,
         removeLogo,
+        uploadBanner,
+        removeBanner,
         uploadImagemProduto,
         removeImagemProduto
     })

@@ -55,28 +55,25 @@ cardapio.method = {
                     marca.aplicarCorLoja(response.data[0].cor);
                 }
 
-                // Hero da loja (2026-12-11): logo redondo + foto de capa.
-                // Com logotipo: o círculo mostra o logotipo e a capa usa
-                // a mesma imagem desfocada (classe hero-capa-logo no CSS)
-                // como fundo ambiente da marca. Sem logotipo: o círculo
-                // mostra a inicial do nome na cor da loja e a capa fica
-                // com a foto padrão definida no brand.css — o elemento
-                // NÃO é mais removido do DOM.
+                // Hero da loja: logo redondo + foto de capa.
+                // Capa (2026-12-11, pedido do dono — sem blur): banner
+                // da loja se houver; senão a foto padrão de comida do
+                // brand.css (calabresa.jpg). O logotipo NUNCA vira capa
+                // desfocada. Sem logotipo, o círculo mostra a inicial
+                // do nome na cor da loja.
                 var logoEl = document.querySelector("#imgLogoEmpresa");
-                var capaEl = document.querySelector("#capaLoja");
                 var capaFundoEl = document.querySelector("#capaLojaFundo");
+
+                if (response.data[0].banner && capaFundoEl) {
+                    capaFundoEl.style.backgroundImage = `url('/public/images/empresa/${response.data[0].banner}')`;
+                    capaFundoEl.style.backgroundPosition = 'center';
+                }
 
                 if (response.data[0].logotipo != null) {
                     var urlLogotipo = `/public/images/empresa/${response.data[0].logotipo}`;
                     if (logoEl) {
                         logoEl.style.backgroundImage = `url('${urlLogotipo}')`;
                         logoEl.classList.add('hero-logo-com-imagem');
-                    }
-                    if (capaFundoEl) {
-                        capaFundoEl.style.backgroundImage = `url('${urlLogotipo}')`;
-                    }
-                    if (capaEl) {
-                        capaEl.classList.add('hero-capa-logo');
                     }
                 }
                 else if (logoEl) {

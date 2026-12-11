@@ -21,6 +21,10 @@ server.use(restify.plugins.urlEncodedBodyParser())
 // Adiciona todas as Rotas dentro da inicialização do server (para escutar todas as rotas)
 const pathFiles = path.resolve(path.resolve('./').concat('/server/routes'));
 
+// Banner da loja (2026-12-11): garante a coluna empresa.banner na
+// subida (idempotente, sem derrubar o servidor se o banco dormir).
+require('./common/migracaoBanner.js').garantirColunaBanner();
+
 recursiveReaddir(pathFiles, ['!*.js'], (err, files) => {
     if (err) { console.log(err); process.exit(1) }
     files.forEach(element => { require(element)(server) })

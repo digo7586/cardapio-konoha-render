@@ -152,6 +152,24 @@
                                         <textarea id="txtSobreEmpresa" class="form-control" rows="5"></textarea>
                                     </div>
 
+                                    <p class="title-categoria mb-0 mt-4"><b>Banner do cardápio (capa):</b></p>
+                                    <p class="text-muted mb-2" style="font-size: 13px;">Foto larga do topo do cardápio do cliente. Sem banner, aparece a foto padrão. Recomendado: imagem larga (ex.: 1200 × 600), JPG, PNG ou WEBP, até 5 MB.</p>
+
+                                    <div class="form-group mt-2">
+                                        <div id="previaBanner" class="rounded border" style="height: 160px; background-size: cover; background-position: center; background-color: #FAF8F5; display: flex; align-items: center; justify-content: center;">
+                                            <span id="previaBannerTexto" class="text-muted" style="font-size: 13px;">Sem banner — foto padrão no cardápio</span>
+                                        </div>
+                                        <div class="mt-2 d-flex" style="gap: 10px;">
+                                            <label class="btn btn-yellow btn-sm" for="fileBanner">
+                                                <i data-lucide="image"></i>&nbsp; <span id="lblBtnBanner">Enviar banner</span>
+                                            </label>
+                                            <input type="file" id="fileBanner" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="empresa.method.uploadBanner(this.files)">
+                                            <a id="btn-remover-banner" class="btn btn-sm hidden" style="border: 1px solid #ddd;" onclick="empresa.method.removeBanner()">
+                                                <i data-lucide="trash-2"></i>&nbsp; Remover banner
+                                            </a>
+                                        </div>
+                                    </div>
+
                                     <p class="title-categoria mb-0 mt-4"><b>Cor do cardápio:</b></p>
                                     <p class="text-muted mb-2" style="font-size: 13px;">A cor de destaque do cardápio do cliente (botões, preços e selos). O painel continua amarelo.</p>
 

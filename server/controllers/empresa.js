@@ -5,6 +5,20 @@ const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
 const horarioAberto = require('../common/horarioAberto.js');
 const isolamento = require('../common/isolamentoLoja.js');
+const migracaoBanner = require('../common/migracaoBanner.js');
+
+
+// obterDados/obterDadosCompletos trazem `banner`: se a coluna ainda
+// não existe (primeira subida do código novo), garante a migração e
+// tenta uma vez de novo em vez de devolver erro ao cardápio.
+const queryComBanner = async (sql, params) => {
+    var result = await db.Query(sql, params);
+    if (result instanceof Error && result.code === 'ER_BAD_FIELD_ERROR') {
+        await migracaoBanner.garantirColunaBanner();
+        result = await db.Query(sql, params);
+    }
+    return result;
+};
 
 const controllers = () => {
 
@@ -17,7 +31,7 @@ const controllers = () => {
             if (!empresaId) return isolamento.erroSemLoja();
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterDados', 'empresa');
-            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
+            var result = await queryComBanner(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',
@@ -70,7 +84,7 @@ const validarEmpresaAberta = async (req) => {
             if (!empresaId) return isolamento.erroSemLoja();
 
             var ComandoSQL = await readCommandSql.retornaStringSql('obterDadosCompletos', 'empresa');
-            var result = await db.Query(ComandoSQL, { idempresa: empresaId });
+            var result = await queryComBanner(ComandoSQL, { idempresa: empresaId });
 
             return {
                 status: 'success',

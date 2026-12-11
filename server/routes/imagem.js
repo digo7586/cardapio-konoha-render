@@ -17,6 +17,18 @@ module.exports = (server) => {
         responder(res, result);
     });
 
+    // Faz o upload do Banner (capa) da loja logada
+    server.post('/image/banner/upload', Acesso.autenticacaoPainel(), async (req, res) => {
+        const result = await ct.controllers().uploadBanner(req);
+        responder(res, result);
+    });
+
+    // Remove o Banner da loja logada
+    server.post('/image/banner/remove', Acesso.autenticacaoPainel(), async (req, res) => {
+        const result = await ct.controllers().removeBanner(req);
+        responder(res, result);
+    });
+
     // Faz o upload da Imagem do produto na pasta
     server.post('/image/produto/upload/:idproduto', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().uploadImagemProduto(req);
