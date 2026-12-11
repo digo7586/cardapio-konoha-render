@@ -6,11 +6,11 @@
 // nada muda. O painel NÃO passa por aqui e continua amarelo.
 //
 // Fontes do nome, nesta ordem:
-//   Cliente: 1) cache em localStorage (marcaLoja:<slug>); 2) o nome que
-//   cardapio.js / sobre.js já colocam em #lblNomeEmpresa (sem chamada
-//   extra — marca.js só observa); 3) GET /empresa (público; a rota já
-//   resolve a loja pelo slug) — só quando a página não tem o nome no DOM
-//   (item, carrinho, pedido) ou quando nada apareceu em 2,5 s.
+//   Cliente: 1) cache em localStorage (marcaLoja:<slug>) só para o
+//   título imediato; 2) o nome que cardapio.js / sobre.js já colocam
+//   em #lblNomeEmpresa; 3) GET /empresa (público; a rota já resolve a
+//   loja pelo slug) SEMPRE, uma vez por página — nome, WhatsApp e cor
+//   finais são os do banco, nunca os do cache.
 //   Painel: localStorage["Nome"], gravado no login (painel/js/login.js)
 //   e ao salvar os dados da empresa. Sem ele, o título padrão fica.
 // O <title> do HTML continua como fallback ("Pizzaria Konoha" /
@@ -39,21 +39,45 @@ var marca = (function () {
         return window.location.pathname.indexOf('/painel/') !== -1;
     }
 
-    // Slug da loja na URL: ?loja=<slug> (transição/links diretos) ou o
-    // primeiro segmento do caminho (/<slug>/...). Sem slug: Konoha.
+    // Segmentos que nunca são slug de loja (mesma lista do app.js).
+    var SEGMENTOS_RESERVADOS = {
+        painel: 1, public: 1, css: 1, js: 1, img: 1, fonts: 1,
+        api: 1, categoria: 1, produto: 1, empresa: 1, pedido: 1,
+        entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
+        login: 1, recuperacao: 1, faturamento: 1, horario: 1,
+        taxaentrega: 1, imagem: 1
+    };
+    var SLUG_VALIDO = /^[a-z0-9][a-z0-9-]*$/;
+
+    // Slug da loja — MESMA lógica do app.js (obterLojaSlug), para a
+    // marca/cor nunca divergirem das chamadas da API:
+    //   1. ?loja=<slug> (transição/links diretos);
+    //   2. primeiro segmento do caminho (/<slug>/...), salvo na sessão;
+    //   3. slug salvo na sessão — página na raiz alcançada de dentro
+    //      de uma loja (carrinho/pedido/item) continua naquela loja;
+    //   4. raiz (/) e /index.html são a Konoha: limpam o slug salvo.
     function obterSlugDaUrl() {
         try {
             var params = new URLSearchParams(window.location.search);
             var porQuery = params.get('loja');
             if (porQuery) return String(porQuery).trim().toLowerCase();
         } catch (e) { /* sem URLSearchParams: segue para o caminho */ }
-        var partes = window.location.pathname.split('/').filter(function (p) { return p.length > 0; });
-        if (partes.length === 0) return null;
-        var primeiro = partes[0].toLowerCase();
-        if (primeiro === 'painel') return null;
-        // Página do cliente na raiz (index.html, pedido.html...) = Konoha.
-        if (/\.html?$/.test(primeiro)) return null;
-        return primeiro;
+        var caminho = window.location.pathname;
+        var partes = caminho.split('/').filter(function (p) { return p.length > 0; });
+        var primeiro = (partes[0] || '').toLowerCase();
+        if (caminho === '/' || (partes.length === 1 && primeiro === 'index.html')) {
+            try { sessionStorage.removeItem('lojaSlug'); } catch (e) {}
+            return null;
+        }
+        if (SLUG_VALIDO.test(primeiro) && !SEGMENTOS_RESERVADOS[primeiro]) {
+            try { sessionStorage.setItem('lojaSlug', primeiro); } catch (e) {}
+            return primeiro;
+        }
+        try {
+            var salvo = sessionStorage.getItem('lojaSlug');
+            if (salvo && SLUG_VALIDO.test(salvo)) return salvo;
+        } catch (e) {}
+        return null;
     }
 
     function chaveCache(slug) {
@@ -157,13 +181,16 @@ var marca = (function () {
         });
     }
 
-    // Devolve os dados da loja (nome + WhatsApp), buscando na API só se
-    // ainda não houver dados com WhatsApp nesta página.
+    // Devolve os dados da loja (nome + WhatsApp + cor), SEMPRE
+    // revalidando na API uma vez por página: o cache local só serve de
+    // reserva se a API falhar. Antes, com cache presente, a API nunca
+    // era consultada nas páginas sem #lblNomeEmpresa (item, carrinho,
+    // pedido) — uma cor antiga em cache (ex.: vermelho de um teste)
+    // ficava grudada nessas telas para sempre, mesmo com a loja em
+    // outra cor no banco.
     function garantirDadosLoja() {
-        if (dadosLoja && (dadosLoja.whatsapp || apiConsultada)) {
-            return Promise.resolve(dadosLoja);
-        }
         if (promessaDados) return promessaDados;
+        if (apiConsultada) return Promise.resolve(dadosLoja);
         var slug = obterSlugDaUrl();
         apiConsultada = true;
         promessaDados = buscarDadosLoja(slug).then(function (dados) {
@@ -172,8 +199,12 @@ var marca = (function () {
                 salvarCache(dados);
                 aplicarTitulo(dados.nome);
                 aplicarCorLoja(dados.cor);
-            } else if (!dadosLoja) {
-                // Sem resposta da API: usa o nome que já estiver no DOM
+            } else if (dadosLoja) {
+                // Sem resposta da API: mantém o cache como reserva,
+                // incluindo a cor dele (só agora ela é aplicada).
+                aplicarCorLoja(dadosLoja.cor);
+            } else {
+                // Sem cache e sem API: usa o nome que já estiver no DOM
                 // (se houver) e deixa o título padrão — a Konoha continua
                 // "Pizzaria Konoha".
                 var nomeDom = obterNomeDoDom();
@@ -246,7 +277,10 @@ var marca = (function () {
         if (cache && cache.nome) {
             dadosLoja = cache;
             aplicarTitulo(cache.nome);
-            aplicarCorLoja(cache.cor);
+            // A cor do cache NÃO é aplicada sem confirmação: ela pode
+            // estar velha (loja trocou de cor / cor de teste). Quem
+            // aplica é a resposta da API em garantirDadosLoja(); se a
+            // API falhar, a cor do cache entra como reserva.
         }
         var nomeDom = obterNomeDoDom();
         if (nomeDom) {
@@ -255,17 +289,10 @@ var marca = (function () {
         }
         observarNomeDom();
 
-        // Se a página não tem #lblNomeEmpresa (item, carrinho, pedido),
-        // busca o nome na API para o título. Se tem (index, sobre),
-        // espera quem já carrega (cardapio.js/sobre.js) e só busca se
-        // nada aparecer em 2,5 s (ex.: API fora do ar).
-        if (!dadosLoja) {
-            if (!document.querySelector('#lblNomeEmpresa')) {
-                garantirDadosLoja();
-            } else {
-                setTimeout(function () { if (!dadosLoja) garantirDadosLoja(); }, 2500);
-            }
-        }
+        // Sempre revalida nome/WhatsApp/cor na API (uma chamada leve
+        // por página): é o que impede cor/nome velhos do cache de
+        // prevalecerem sobre o banco em qualquer tela do cliente.
+        garantirDadosLoja();
     }
 
     if (typeof document !== 'undefined') {

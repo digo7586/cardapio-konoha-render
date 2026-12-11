@@ -297,8 +297,7 @@ cardapio.method = {
     // chamadas de /produto/:id e /opcional/... levarem o ?loja= da loja
     // certa; na raiz, continua /item.html como hoje.)
     abrirProduto: (id) => {
-        var slug = app.method.obterLojaSlug();
-        window.location.href = slug ? '/' + slug + '/item.html?p=' + id : `/item.html?p=${id}`;
+        window.location.href = app.method.urlPaginaLoja('item.html') + '?p=' + id;
     },
 
     // valida o scroll para ativar a categoria
@@ -338,7 +337,8 @@ cardapio.method = {
 
             let cart = JSON.parse(carrinho);
 
-            if (cart.itens.length > 0) {
+            // carrinho de outra loja não conta no selo desta loja
+            if (app.method.carrinhoEhDaLojaAtual(cart) && cart.itens.length > 0) {
                 document.querySelector("#icone-carrinho-vazio").classList.add('hidden');
                 document.querySelector("#total-carrinho").classList.remove('hidden');
                 document.querySelector("#total-carrinho").innerText = cart.itens.length;    

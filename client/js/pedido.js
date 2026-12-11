@@ -881,7 +881,8 @@ pedido.method = {
 
             let cart = JSON.parse(carrinho);
 
-            if (cart.itens.length > 0) {
+            // carrinho de outra loja não conta no selo desta loja
+            if (app.method.carrinhoEhDaLojaAtual(cart) && cart.itens.length > 0) {
                 document.querySelector("#icone-carrinho-vazio").classList.add('hidden');
                 document.querySelector("#total-carrinho").classList.remove('hidden');
                 document.querySelector("#total-carrinho").innerText = cart.itens.length;

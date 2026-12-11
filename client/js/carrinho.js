@@ -21,6 +21,9 @@ carrinho.event = {
 
     init: () => {
 
+        // links (voltar etc.) dentro da loja atual
+        app.method.ajustarLinksLoja();
+
         // inicia a mascara no CEP
         $('.cep').mask('00000-000');
 
@@ -54,6 +57,9 @@ carrinho.method = {
     obterCarrinho: () => {
 
         CARRINHO_ATUAL = [];
+
+        // carrinho de outra loja: limpa e avisa (não quebra no checkout)
+        app.method.limparCarrinhoSeOutraLoja();
 
         let carrinhoLocal = app.method.obterValorSessao('cart');
 
@@ -485,6 +491,7 @@ carrinho.method = {
         // Sem taxa (modo por `codigo`, não pelo id da linha)
         if (TAXAS_ENTREGA[0].codigo == 3) {
             TAXA_ATUAL = 0;
+            TAXA_ATUAL_ID = TAXAS_ENTREGA[0].idtaxaentrega;
 
             // seta o tempo minimo e máximo default
             document.querySelector("#lblTipoEntregaTempo").innerText = `Entrega${TEMPO_DEFAULT}`;
@@ -884,6 +891,14 @@ carrinho.method = {
                 return;
             }
 
+            // Entrega sem a configuração de taxa carregada (ex.: a chamada
+            // de taxas falhou): avisa em vez de quebrar em silêncio ao
+            // montar o pedido. Retirada não depende de taxa.
+            if (checkEntrega && TAXAS_ENTREGA.length == 0) {
+                app.method.mensagem('Não foi possível carregar a taxa de entrega. Tente novamente em instantes.');
+                return;
+            }
+
             // Modo distância (por `codigo`): sem taxa válida (endereço fora da área de
             // entrega), o pedido não pode ser enviado.
             if (checkEntrega && TAXAS_ENTREGA.length > 0 && TAXAS_ENTREGA[0].codigo == 2 && TAXA_ATUAL_ID == null) {
@@ -900,7 +915,7 @@ carrinho.method = {
                 retirada: checkRetirada,
                 cart: CARRINHO_ATUAL,
                 endereco: enderecoSelecionado,
-                idtaxaentregatipo: TAXAS_ENTREGA[0].idtaxaentregatipo,
+                idtaxaentregatipo: TAXAS_ENTREGA.length > 0 ? TAXAS_ENTREGA[0].idtaxaentregatipo : null,
                 idtaxaentrega: TAXA_ATUAL_ID,
                 taxaentrega: TAXA_ATUAL,
                 idformapagamento: FORMA_SELECIONADA.idformapagamento,
@@ -920,6 +935,7 @@ carrinho.method = {
 
                     if (response.status == "error") {
                         console.log(response.message)
+                        app.method.mensagem(response.message || 'Não foi possível finalizar o pedido. Revise o carrinho e tente novamente.');
                         return;
                     }
 
@@ -941,13 +957,19 @@ carrinho.method = {
                     setTimeout(() => {
                         // limpa o carrinho
                         localStorage.removeItem("cart");
-                        window.location.href = '/pedido.html';
+                        window.location.href = app.method.urlPaginaLoja('pedido.html');
                     }, 1000);
 
                 },
                 (error) => {
                     app.method.loading(false);
                     console.log('error', error)
+                    var msgErro = 'Não foi possível finalizar o pedido. Verifique sua conexão e tente novamente.';
+                    try {
+                        var parsed = JSON.parse(error);
+                        if (parsed && parsed.message) msgErro = parsed.message;
+                    } catch (e) {}
+                    app.method.mensagem(msgErro);
                 }, true
             )
 

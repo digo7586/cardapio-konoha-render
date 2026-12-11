@@ -28,7 +28,7 @@ item.event = {
 
         }
         else {
-            window.location.href = '/index.html'
+            window.location.href = app.method.urlPaginaLoja('index.html');
         }
 
     }
@@ -457,16 +457,22 @@ atualizarSacola: () => {
             return;
         }
 
+        // carrinho de outra loja não se mistura: limpa e avisa antes
+        app.method.limparCarrinhoSeOutraLoja();
+
         // primeiro, pega o carrinho que já existe no local
         let carrinho = app.method.obterValorSessao('cart');
 
-        // inicia um carrinho
+        // inicia um carrinho (registrando a loja dona dele)
         let cart = {
+            loja: app.method.obterChaveLojaAtual(),
             itens: []
         };
 
         if (carrinho != undefined) {
             cart = JSON.parse(carrinho);
+            if (!cart.loja) cart.loja = app.method.obterChaveLojaAtual();
+            if (!Array.isArray(cart.itens)) cart.itens = [];
         }
 
         let guid = app.method.criarGuid();
@@ -490,7 +496,7 @@ atualizarSacola: () => {
 
         setTimeout(() => {
             // redireciona o usuário para a tela inicial do cardápio
-            window.location.href = '/index.html';
+            window.location.href = app.method.urlPaginaLoja('index.html');
         }, 1500);
 
        

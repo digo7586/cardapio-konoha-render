@@ -20,6 +20,7 @@ app.event = {
     /* validar se empresa esta aberta */
     init: (home = false) => {
 
+        app.method.ajustarLinksLoja();
         app.method.validarEmpresaAberta(home);
 
     }
@@ -256,6 +257,69 @@ app.method = {
             return url + (url.indexOf('?') !== -1 ? '&' : '?') + 'loja=' + encodeURIComponent(slug);
         } catch (e) {
             return url;
+        }
+    },
+
+    // URL de uma página do cliente DENTRO da loja atual. Sob /<slug>/ (ou
+    // numa página da raiz alcançada de dentro da loja, com o slug salvo
+    // na sessão), a navegação continua na mesma loja; na raiz da Konoha,
+    // mantém os caminhos absolutos de sempre (/index.html etc.).
+    // Sem isto, redirects como '/index.html' jogavam o cliente de
+    // qualquer loja para a Konoha e limpavam o contexto da loja.
+    urlPaginaLoja: (pagina) => {
+        var slug = app.method.obterLojaSlug();
+        return slug ? '/' + slug + '/' + pagina : '/' + pagina;
+    },
+
+    // Reescreve os links relativos das páginas do cliente (menu
+    // inferior, botão voltar etc.) para dentro da loja atual. Sob
+    // /<slug>/ eles já resolvem certo e a reescrita é equivalente;
+    // numa página da raiz alcançada de dentro de uma loja (slug salvo
+    // na sessão), impede que o link caia na Konoha. Na raiz da Konoha
+    // e no painel, nada muda.
+    ajustarLinksLoja: () => {
+        try {
+            if (window.location.pathname.indexOf('/painel/') === 0) return;
+            var slug = app.method.obterLojaSlug();
+            if (!slug) return;
+            document.querySelectorAll('a[href]').forEach(function (a) {
+                var href = a.getAttribute('href') || '';
+                var m = href.match(/^(?:\.\/)?(index|carrinho|pedido|item|sobre)\.html([?#].*)?$/);
+                if (m) a.setAttribute('href', '/' + slug + '/' + m[1] + '.html' + (m[2] || ''));
+            });
+        } catch (e) {}
+    },
+
+    // Chave da loja atual para o carrinho: o slug, ou 'konoha' na raiz.
+    obterChaveLojaAtual: () => {
+        return app.method.obterLojaSlug() || 'konoha';
+    },
+
+    // O carrinho pertence à loja atual? Carrinhos antigos (sem o campo
+    // `loja`, gravados antes desta correção) são tratados como da loja
+    // atual — não há como saber a origem deles.
+    carrinhoEhDaLojaAtual: (cart) => {
+        if (!cart || !cart.loja) return true;
+        return cart.loja === app.method.obterChaveLojaAtual();
+    },
+
+    // Carrinho com itens de OUTRA loja: limpa e avisa, em vez de deixar
+    // o checkout quebrar no servidor (produto de outra loja é recusado).
+    // Retorna true se limpou.
+    limparCarrinhoSeOutraLoja: (avisar = true) => {
+        try {
+            var bruto = app.method.obterValorSessao('cart');
+            if (bruto == undefined) return false;
+            var cart = JSON.parse(bruto);
+            if (!cart || !Array.isArray(cart.itens) || cart.itens.length === 0) return false;
+            if (app.method.carrinhoEhDaLojaAtual(cart)) return false;
+            localStorage.removeItem('cart');
+            if (avisar) {
+                app.method.mensagem('Seu carrinho era de outra loja e foi limpo. Adicione os itens desta loja para continuar.');
+            }
+            return true;
+        } catch (e) {
+            return false;
         }
     },
 
