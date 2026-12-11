@@ -4,6 +4,8 @@ SELECT
 	*
 FROM 
 	tipoentrega
+WHERE
+	idempresa = 1
 
 --END#obterTiposEntrega#
 
@@ -16,6 +18,7 @@ SET
     ativo = @ativo
 WHERE
     idtipoentrega = @idtipoentrega
+	AND idempresa = 1
 	
 
 --END#ativarTipoEntrega#
@@ -30,6 +33,7 @@ SET
     , tempomaximo = @maximo
 WHERE
     idtipoentrega = @tipo
+	AND idempresa = 1
 	
 
 --END#salvarTempoTipoEntrega#

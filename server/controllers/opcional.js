@@ -88,7 +88,7 @@ const controllers = () => {
 
                         // adiciona o opcional no produto
                         var ComandoSQLAddOpcionalProduto = await readCommandSql.retornaStringSql('adicionarOpcionalProduto', 'opcional');
-                        await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId });
+                        await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId, idempresa: empresaId });
 
 
                         return {
@@ -141,7 +141,7 @@ const controllers = () => {
 
                     // adiciona o opcional no produto
                     var ComandoSQLAddOpcionalProduto = await readCommandSql.retornaStringSql('adicionarOpcionalProduto', 'opcional');
-                    await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId });
+                    await db.Query(ComandoSQLAddOpcionalProduto, { idproduto: req.body.idproduto, idopcional: novoOpcionalId, idempresa: empresaId });
 
 
                     // adiciona os opcionais itens
@@ -198,11 +198,18 @@ const controllers = () => {
             // a loja do token sempre vence o que vier do cliente
             req.body.idempresa = empresaId;
 
+            // Posse por SELECT na loja antes de remover.
+            var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterValorPorId', 'opcional');
+            var itemDono = await db.Query(ComandoSQLPosse, { idopcionalitem: req.body.idopcionalitem, idempresa: empresaId });
+            if (!isolamento.existeRegistro(itemDono)) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQL = await readCommandSql.retornaStringSql('removerOpcionalItem', 'opcional');
             var result = await db.Query(ComandoSQL, req.body);
 
-            if (!isolamento.afetouLinha(result)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(result)) {
+                return { status: 'error', message: 'Falha ao remover opcional.' };
             }
 
             return {

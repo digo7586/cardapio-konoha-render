@@ -24,6 +24,6 @@ SELECT id, idempresa FROM recuperacao_senha WHERE token_hash = @token_hash AND u
 
 --INIT#marcarTokenUsado#
 
-UPDATE recuperacao_senha SET usado = 1 WHERE id = @id
+UPDATE recuperacao_senha SET usado = 1 WHERE id = @id AND idempresa = @idempresa
 
 --END#marcarTokenUsado#

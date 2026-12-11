@@ -36,10 +36,27 @@ server.use(
     }
 );
 
-// Cria a rota pública dentro do server para as imagens do cardapio
-server.get('/public/images/*', restify.plugins.serveStatic({
-    directory: __dirname,
-}))
+// Cria a rota pública dentro do server para as imagens do cardapio.
+// O serveStatic aponta para a pasta FINAL das imagens (nunca para uma
+// pasta pai): antes era directory = __dirname (server/), e um
+// /public/images/../../scripts/empresa.sql normalizava para dentro de
+// server/ e era servido (traversal). Agora a URL é reescrita para o
+// resto dentro de server/public/images/ e resto com '..', '\\' ou
+// %2e%2e é recusado antes (common/caminhoEstatico.js).
+var caminhoEstatico = require('./common/caminhoEstatico.js');
+var servirImagens = restify.plugins.serveStatic({
+    directory: path.join(__dirname, 'public', 'images')
+});
+server.get('/public/images/*', (req, res, next) => {
+    var resto = req.params['*'] || '';
+    if (!caminhoEstatico.restoSeguro(resto)) {
+        res.send(404, { status: 'error', message: 'Imagem não encontrada.' });
+        return next(false);
+    }
+    var query = req.getQuery();
+    req.url = '/' + resto + (query ? '?' + query : '');
+    return servirImagens(req, res, next);
+})
 
 // ---------------------------------------------------------------------------
 // Roteamento por loja — MARCO 3
@@ -76,7 +93,8 @@ var SEGMENTOS_RESERVADOS_LOJA = {
     api: 1, categoria: 1, produto: 1, empresa: 1, pedido: 1,
     entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
     login: 1, recuperacao: 1, faturamento: 1, horario: 1,
-    taxaentrega: 1, imagem: 1
+    taxaentrega: 1, taxaentregatipo: 1, imagem: 1, image: 1,
+    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1
 };
 
 // Slugs válidos: minúsculos, começam com letra ou número, resto com hífen.
@@ -186,8 +204,9 @@ server.get('/:lojaSlug/*', (req, res, next) => {
     if (!slug) return servirEstatico(req, res, next);
 
     var resto = req.params['*'] || '';
-    // Nunca servir fora de ./client (ex.: /<slug>/../server.js).
-    if (resto.indexOf('..') !== -1 || resto.charAt(0) === '/') {
+    // Nunca servir fora de ./client (ex.: /<slug>/../server.js,
+    // /<slug>/%2e%2e/server.js, /<slug>/..\\server.js).
+    if (!caminhoEstatico.restoSeguro(resto)) {
         paginaLojaNaoEncontrada(res, slug);
         return next(false);
     }

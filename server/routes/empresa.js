@@ -53,19 +53,19 @@ module.exports = (server) => {
     });
 
     // salva as informações da empresa na página "Sobre"
-    server.post('/empresa/sobre', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/empresa/sobre', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarDadosSobre(req);
         responder(res, result);
     });
 
     // salva as informações da empresa na página "Endereço"
-    server.post('/empresa/endereco', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/empresa/endereco', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarDadosEndereco(req);
         responder(res, result);
     });
 
     // salva a cor de destaque do cardápio da loja (aba Empresa, painel)
-    server.post('/empresa/cor', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/empresa/cor', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarCor(req);
         responder(res, result);
     });

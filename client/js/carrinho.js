@@ -14,6 +14,11 @@ var TEMPO_DEFAULT = '';
 var FORMAS_PAGAMENTO = [];
 var FORMA_SELECIONADA = null;
 var TROCO = 0;
+// Trava anti-duplo-envio: dois toques/cliques em "Fazer pedido"
+// criavam DOIS pedidos (o código exibido podia ser de um e o
+// painel mostrar o outro). Enquanto um POST está em andamento,
+// novos envios são ignorados.
+var PEDIDO_EM_ENVIO = false;
 
 var MODAL_ENDERECO = new bootstrap.Modal(document.getElementById('modalEndereco'));
 
@@ -852,6 +857,8 @@ carrinho.method = {
     // botão de realizar o pedido
     fazerPedido: () => {
 
+        if (PEDIDO_EM_ENVIO) return;
+
         // faz as validações
         if (CARRINHO_ATUAL.length > 0) {
 
@@ -907,7 +914,7 @@ carrinho.method = {
             }
 
             // tudo ok, faz o pedido
-
+            PEDIDO_EM_ENVIO = true;
             app.method.loading(true);
 
             var dados = {
@@ -934,6 +941,7 @@ carrinho.method = {
                     console.log('response', response)
 
                     if (response.status == "error") {
+                        PEDIDO_EM_ENVIO = false;
                         console.log(response.message)
                         app.method.mensagem(response.message || 'Não foi possível finalizar o pedido. Revise o carrinho e tente novamente.');
                         return;
@@ -941,17 +949,24 @@ carrinho.method = {
 
                     app.method.mensagem('Pedido realizado!', 'green');
 
-                    // salva o novo pedido
+                    // salva o novo pedido — com a loja e o código de
+                    // retirada EXATAMENTE como o servidor devolveu no
+                    // POST /pedido (é o mesmo código gravado no banco
+                    // e exibido no painel; nunca gerar código no front).
                     dados.order = response.order;
+                    dados.idpedido = response.order;
+                    dados.loja = app.method.obterChaveLojaAtual();
+                    dados.codigo_retirada = response.codigo_retirada || null;
 
                     app.method.gravarValorSessao(JSON.stringify(dados), 'order');
 
                     // Histórico "Meus pedidos" (2026-12-08): guarda o
                     // id deste pedido no aparelho para a página de
-                    // acompanhamento listar os pedidos. A
-                    // resposta do servidor não traz a data, então a
-                    // data/hora local do aparelho é usada.
-                    app.method.registrarPedidoHistorico(response.order, dados.telefonecliente);
+                    // acompanhamento listar os pedidos, junto com a
+                    // loja e o código do servidor. A resposta não
+                    // traz a data, então a data/hora local do
+                    // aparelho é usada.
+                    app.method.registrarPedidoHistorico(response.order, dados.telefonecliente, dados.loja, dados.codigo_retirada);
 
                     // envia pra tela de pedidos
                     setTimeout(() => {
@@ -962,6 +977,7 @@ carrinho.method = {
 
                 },
                 (error) => {
+                    PEDIDO_EM_ENVIO = false;
                     app.method.loading(false);
                     console.log('error', error)
                     var msgErro = 'Não foi possível finalizar o pedido. Verifique sua conexão e tente novamente.';

@@ -69,11 +69,22 @@ const controllers = () => {
             let idformapagamento = req.body.forma;
             let ativo = req.body.ativar;
 
+            // Posse por existência na lista da loja (ativar o que já
+            // está ativo não é 403).
+            var ComandoSQLFormas = await readCommandSql.retornaStringSql('obterTodasFormasPagamento', 'formapagamento');
+            var formasDaLoja = await db.Query(ComandoSQLFormas, { idempresa: empresaId });
+            var formaDaLoja = Array.isArray(formasDaLoja) && formasDaLoja.some(function (f) {
+                return Number(f.idformapagamento) === Number(idformapagamento);
+            });
+            if (!formaDaLoja) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQL = await readCommandSql.retornaStringSql('ativarFormaPagamento', 'formapagamento');
             var result = await db.Query(ComandoSQL, { idformapagamento: idformapagamento, ativo: ativo, idempresa: empresaId });
 
-            if (!isolamento.afetouLinha(result)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(result)) {
+                return { status: 'error', message: 'Falha ao atualizar forma de pagamento.' };
             }
 
             return {

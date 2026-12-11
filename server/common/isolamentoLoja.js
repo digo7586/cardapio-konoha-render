@@ -42,4 +42,18 @@ function obterInsertId(resultado) {
     return typeof resultado.insertId === 'number' ? resultado.insertId : undefined;
 }
 
-module.exports = { EMPRESA_SUPER_ADMIN, obterEmpresaId, ehSuperAdmin, erroSemLoja, erroSemPermissao, afetouLinha, obterInsertId };
+// A escrita falhou de verdade (erro de banco)? db.Query devolve o
+// Error em vez de lançar. Diferente de affectedRows = 0, que também
+// acontece ao salvar sem mudar nada (auditoria 2026-12-11, item 7):
+// posse se prova por SELECT de existência na loja, nunca por
+// affectedRows — senão editar sem alterar valor vira 403 falso.
+function escritaFalhou(resultado) {
+    return resultado instanceof Error;
+}
+
+// O SELECT de existência/posse achou o registro na loja?
+function existeRegistro(resultado) {
+    return Array.isArray(resultado) && resultado.length > 0;
+}
+
+module.exports = { EMPRESA_SUPER_ADMIN, obterEmpresaId, ehSuperAdmin, erroSemLoja, erroSemPermissao, afetouLinha, obterInsertId, escritaFalhou, existeRegistro };

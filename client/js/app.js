@@ -10,7 +10,8 @@ var SEGMENTOS_RESERVADOS_LOJA = {
     api: 1, categoria: 1, produto: 1, empresa: 1, pedido: 1,
     entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
     login: 1, recuperacao: 1, faturamento: 1, horario: 1,
-    taxaentrega: 1, imagem: 1
+    taxaentrega: 1, taxaentregatipo: 1, imagem: 1, image: 1,
+    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1
 };
 
 var SLUG_LOJA_VALIDO = /^[a-z0-9][a-z0-9-]*$/;
@@ -352,10 +353,15 @@ app.method = {
     // Histórico "Meus pedidos" (2026-12-08): lista no localStorage
     // com os pedidos feitos neste aparelho — { idpedido, data (ISO
     // da hora local do aparelho no momento do pedido), telefone
-    // (só dígitos) } — no máx. 10, mais recentes primeiro. Salvo
+    // (só dígitos), loja (slug/chave da loja do pedido) e
+    // codigo_retirada (o código devolvido pelo POST /pedido, só
+    // retirada) } — no máx. 10, mais recentes primeiro. Salvo
     // sempre, sem descartar por data (desde 2026-12-08): a
     // página de acompanhamento lista os pedidos antigos junto
-    // com os de hoje.
+    // com os de hoje. A loja gravada desde 2026-12-11 impede que
+    // pedido de uma loja apareça na lista de outra no mesmo
+    // aparelho; entradas antigas sem `loja` continuam aceitas e
+    // só aparecem se o servidor confirmar o pedido NESTA loja.
     lerHistoricoPedidos: () => {
         try {
             let lista = JSON.parse(app.method.obterValorSessao('meus_pedidos') || '[]');
@@ -369,14 +375,24 @@ app.method = {
         app.method.gravarValorSessao(JSON.stringify((lista || []).slice(0, 10)), 'meus_pedidos');
     },
 
+    // O registro (histórico/pedido salvo) pertence à loja atual?
+    // Sem `loja` gravada (formato antigo) não dá para saber: aceita
+    // como legado e deixa o servidor confirmar pela loja da URL.
+    registroEhDaLojaAtual: (registro) => {
+        if (!registro || !registro.loja) return true;
+        return String(registro.loja).toLowerCase() === app.method.obterChaveLojaAtual();
+    },
+
     // acrescenta um pedido ao histórico, sem duplicar o id.
-    registrarPedidoHistorico: (idpedido, telefone) => {
+    registrarPedidoHistorico: (idpedido, telefone, loja, codigoRetirada) => {
         try {
             let historico = app.method.lerHistoricoPedidos();
             historico.unshift({
                 idpedido: idpedido,
                 data: new Date().toISOString(),
-                telefone: (telefone || '').replace(/\D/g, '')
+                telefone: (telefone || '').replace(/\D/g, ''),
+                loja: loja || app.method.obterChaveLojaAtual(),
+                codigo_retirada: codigoRetirada || null
             });
             let vistos = {};
             historico = historico.filter((e) => {

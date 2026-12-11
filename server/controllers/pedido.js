@@ -453,6 +453,16 @@ const controllers = () => {
                 };
             }
 
+            // Troco só faz sentido em dinheiro. A forma "dinheiro" é
+            // identificada pelo NOME da forma ativa DESTA loja (as
+            // formas são copiadas da Konoha na criação da loja, com
+            // ids novos — o id 2 fixo era só o Dinheiro da Konoha e
+            // em loja nova o troco não gravava, ou gravava na forma
+            // errada). Sem forma de dinheiro identificável, não grava.
+            var nomeForma = String(formaValida.nome || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            var ehDinheiro = nomeForma.indexOf('dinheiro') !== -1 || nomeForma.indexOf('especie') !== -1;
+
             console.log('total', total);
 
             // Código de retirada (só para retirada): 4 números gerados
@@ -475,7 +485,7 @@ const controllers = () => {
                 idtipoentrega: idtipoentrega,
                 idtaxaentrega: idTaxaEntregaFinal,
                 idformapagamento: pedido.idformapagamento,
-                troco: pedido.idformapagamento == 2 ? pedido.troco : null,
+                troco: ehDinheiro ? pedido.troco : null,
                 total: Number(total).toFixed(2),
                 cep: pedido.entrega ? pedido.endereco.cep : null,
                 endereco: pedido.entrega ? pedido.endereco.endereco : null,
@@ -632,14 +642,26 @@ const controllers = () => {
             // não revelar se o pedido existe (sem oráculo).
             var empresaDoPedido = Number(pedido[0].idempresa);
             var token = Acesso.tokenValido(req);
-            if (token) {
+            // Vitrine com slug explícito (?loja=<slug>, enviado pelo
+            // cliente): a loja da URL manda, mesmo se o navegador tiver
+            // token de admin de OUTRA loja no localStorage. Sem isto,
+            // pedidos da Konoha enriqueciam/apareciam na lista da Lara
+            // (e vice-versa) quando o aparelho já tinha login do painel.
+            var slugExplicito = req.query && req.query.loja ? String(req.query.loja).trim() : '';
+            if (slugExplicito && empresaDoPedido !== empresaId) {
+                return {
+                    status: 'error',
+                    message: 'Pedido não encontrado.'
+                };
+            }
+            if (token && Number(token.IdEmpresa) === empresaDoPedido) {
+                // Painel (ou admin na própria vitrine): sem telefone.
+            } else if (token && !slugExplicito) {
                 // Painel: o admin só vê pedido da própria loja.
-                if (Number(token.IdEmpresa) !== empresaDoPedido) {
-                    return {
-                        status: 'error',
-                        message: 'Pedido não encontrado.'
-                    };
-                }
+                return {
+                    status: 'error',
+                    message: 'Pedido não encontrado.'
+                };
             } else {
                 // Cliente: telefone conferido E pedido da loja da requisição.
                 if (empresaDoPedido !== empresaId) {
@@ -674,7 +696,7 @@ const controllers = () => {
 
                 // busca os itens do carrinho
                 var ComandoSQLItens = await readCommandSql.retornaStringSql('obterItensPedido', 'pedido');
-                var itens = await db.Query(ComandoSQLItens, { idpedido: idpedido, idempresa: token ? Number(token.IdEmpresa) : empresaId });
+                var itens = await db.Query(ComandoSQLItens, { idpedido: idpedido, idempresa: empresaDoPedido });
 
                 return {
                     status: 'success',
@@ -809,8 +831,8 @@ const controllers = () => {
                 resultado = await db.Query(ComandoSQL, { idpedidostatus: req.body.tab, idpedido: req.body.idpedido, idempresa: empresaId });
             }
 
-            if (!isolamento.afetouLinha(resultado)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(resultado)) {
+                return { status: 'error', message: 'Falha ao atualizar pedido. Por favor, tente novamente.' };
             }
 
             return {

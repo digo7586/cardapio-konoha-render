@@ -13,14 +13,14 @@ module.exports = (server) => {
     });
 
     // salva o opcional do produto
-    server.post('/opcional/produto', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/opcional/produto', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarOpcionaisProduto(req);
         responder(res, result);
     });
 
 
     // remove o opcional item
-    server.post('/opcional/item/remover', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/opcional/item/remover', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().removerOpcionalItem(req);
         responder(res, result);
     });

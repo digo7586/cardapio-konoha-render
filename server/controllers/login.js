@@ -60,6 +60,16 @@ const controllers = () => {
                 };
             }
 
+            // Loja bloqueada (ativo = 0) não entra no painel — nem com
+            // a senha certa. Checado DEPOIS da senha para não revelar
+            // o bloqueio a quem não tem a senha.
+            if (Number(usuarioBanco[0].ativo) === 0) {
+                return {
+                    status: 'error',
+                    message: "Sua loja está bloqueada. Fale com o administrador do sistema."
+                };
+            }
+
             // se estiver tudo ok, gera o token e retorna o json
             var tokenAcesso = Acesso.gerarTokenAcesso(usuarioBanco[0]);
 

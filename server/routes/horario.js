@@ -11,13 +11,13 @@ const { resolverLojaPublica } = require('../common/resolverLoja.js');
 module.exports = (server) => {
 
     // GET - Obter horários da empresa (requer autenticação)
-    server.get('/empresa/horario', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.get('/empresa/horario', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().obterHorarios(req);
         responder(res, result);
     });
 
     // POST - Salvar horários da empresa (requer autenticação)
-    server.post('/empresa/horario', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/empresa/horario', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarHorarios(req);
         responder(res, result);
     });

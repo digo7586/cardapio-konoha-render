@@ -40,6 +40,29 @@ function extensaoImagemValida(nomeArquivo) {
     return EXTENSOES_IMAGEM.indexOf(extensao) !== -1 ? extensao : null;
 }
 
+// Arquivo de imagem compartilhado entre lojas (auditoria 2026-12-11,
+// item 2): lojas com menu copiado usam os MESMOS nomes de arquivo.
+// Antes de apagar do disco, conferir se outro registro ainda aponta
+// para o nome — se apontar, o arquivo fica (só o vínculo no banco da
+// loja que removeu é desfeito). Em dúvida (erro de banco), NÃO apaga.
+async function imagemProdutoAindaReferenciada(imagem, idproduto, idempresa) {
+    var ComandoSQL = await readCommandSql.retornaStringSql('obterReferenciaImagem', 'produto');
+    var refs = await db.Query(ComandoSQL, {
+        imagem: imagem,
+        idproduto: idproduto || 0,
+        idempresa: idempresa || 0
+    });
+    if (refs instanceof Error || !Array.isArray(refs)) return true;
+    return refs.length > 0;
+}
+
+async function logotipoAindaReferenciado(imagem, idempresa) {
+    var ComandoSQL = await readCommandSql.retornaStringSql('obterReferenciaLogotipo', 'empresa');
+    var refs = await db.Query(ComandoSQL, { logotipo: imagem, idempresa: idempresa });
+    if (refs instanceof Error || !Array.isArray(refs)) return true;
+    return refs.length > 0;
+}
+
 function mvAsync(origem, destino, opcoes) {
     return new Promise((resolve, reject) => {
         mv(origem, destino, opcoes, (err) => {
@@ -63,6 +86,16 @@ const controllers = () => {
                 return {
                     status: 'error',
                     message: 'Nome de imagem inválido.',
+                }
+            }
+
+            // Outra loja (ou outro produto ativo) usa o mesmo nome de
+            // arquivo? Então o arquivo NÃO é apagado.
+            if (await imagemProdutoAindaReferenciada(imagem, 0, 0)) {
+                return {
+                    status: 'success',
+                    message: 'Imagem mantida: outro produto ainda usa este arquivo.',
+                    imagemMantida: true
                 }
             }
             fs.unlinkSync(filePath);
@@ -227,7 +260,12 @@ const controllers = () => {
                     message: 'Nome de imagem inválido.',
                 }
             }
-            fs.unlinkSync(filePath);
+            // Outra loja com o mesmo nome de logotipo: mantém o
+            // arquivo, desfaz só o vínculo desta loja (UPDATE abaixo).
+            var manterArquivo = await logotipoAindaReferenciado(imagem, _empresaId);
+            if (!manterArquivo) {
+                fs.unlinkSync(filePath);
+            }
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerImagem', 'empresa');
             await db.Query(ComandoSQL, { idempresa: _empresaId });
@@ -309,8 +347,8 @@ const controllers = () => {
 
             var ComandoSQL = await readCommandSql.retornaStringSql('adicionarImagemProduto', 'produto');
             var resultadoImagem = await db.Query(ComandoSQL, { idproduto: idproduto, imagem: nomeArquivo, idempresa: empresaId });
-            if (!isolamento.afetouLinha(resultadoImagem)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(resultadoImagem)) {
+                return { status: 'error', message: 'Falha ao salvar imagem.' };
             }
 
             return {
@@ -360,7 +398,12 @@ const controllers = () => {
                     message: 'Nome de imagem inválido.',
                 }
             }
-            fs.unlinkSync(filePath);
+            // Mesmo nome usado por outro produto/loja: mantém o
+            // arquivo e desfaz só o vínculo deste produto.
+            var manterArquivo = await imagemProdutoAindaReferenciada(dados_produto[0].imagem, idproduto, empresaId);
+            if (!manterArquivo) {
+                fs.unlinkSync(filePath);
+            }
 
             var ComandoSQL = await readCommandSql.retornaStringSql('removerImagemProduto', 'produto');
             await db.Query(ComandoSQL, { idproduto: idproduto, idempresa: empresaId });

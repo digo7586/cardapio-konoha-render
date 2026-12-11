@@ -112,3 +112,14 @@ WHERE
     AND idempresa = @idempresa
 
 --END#removerTaxaDistancia#
+
+--INIT#obterTaxaPorId#
+
+-- Existência/posse de uma taxa da loja (prova de posse por SELECT,
+-- não por affectedRows — salvar sem mudar nada não é 403).
+SELECT *
+FROM taxaentrega
+WHERE idtaxaentrega = @idtaxaentrega
+    AND idempresa = @idempresa
+
+--END#obterTaxaPorId#

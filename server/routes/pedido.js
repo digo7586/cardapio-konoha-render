@@ -2,18 +2,19 @@ const ct = require('../controllers/pedido')
 const UsuarioTokenAcesso = require('../common/protecaoAcesso');
 const { responder } = require('../common/responder.js');
 const { resolverLojaPublica } = require('../common/resolverLoja.js');
+const rateLimit = require('../common/rateLimit.js');
 const Acesso = new UsuarioTokenAcesso();
 
 module.exports = (server) => {
 
     // calcula a taxa do delivery
-    server.post('/pedido/taxa', resolverLojaPublica, async (req, res) => {
+    server.post('/pedido/taxa', rateLimit.limiteTaxa, resolverLojaPublica, async (req, res) => {
         const result = await ct.controllers().calcularTaxaDelivery(req);
         responder(res, result);
     });
 
     // cria um novo pedido
-    server.post('/pedido', resolverLojaPublica, async (req, res) => {
+    server.post('/pedido', rateLimit.limitePedido, resolverLojaPublica, async (req, res) => {
         const result = await ct.controllers().salvarPedido(req);
         responder(res, result);
     });
@@ -33,18 +34,18 @@ module.exports = (server) => {
         responder(res, result);
     });
 
-    server.get('/pedido/painel/:idpedidostatus', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.get('/pedido/painel/:idpedidostatus', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().obterPedidoPorStatus(req);
         responder(res, result);
     });
 
-    server.post('/pedido/mover', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/pedido/mover', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().atualizarStatusPedido(req);
         responder(res, result);
     });
 
     // Relatório de histórico dos pedidos
-    server.post('/pedido/historico', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/pedido/historico', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().historicoPedidos(req);
         responder(res, result);
     });

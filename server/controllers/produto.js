@@ -107,15 +107,21 @@ const controllers = () => {
 
             if (idproduto > 0) {
 
-                // atualizar produto
+                // atualizar produto: posse provada por SELECT na loja
+                // (salvar sem mudar nada não é 403).
+                var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterPorId', 'produto');
+                var produtoDono = await db.Query(ComandoSQLPosse, { idproduto: idproduto, idempresa: empresaId });
+                if (!isolamento.existeRegistro(produtoDono)) {
+                    return isolamento.erroSemPermissao();
+                }
 
                 var ComandoSQL = await readCommandSql.retornaStringSql('atualizarProduto', 'produto');
                 var result = await db.Query(ComandoSQL, req.body);
 
                 console.log(result);
 
-                if (!isolamento.afetouLinha(result)) {
-                    return isolamento.erroSemPermissao();
+                if (isolamento.escritaFalhou(result)) {
+                    return { status: "error", message: "Falha ao salvar produto. Tente novamente." };
                 }
 
                 return {
@@ -331,11 +337,18 @@ const controllers = () => {
                 }
             }
 
+            // Posse por SELECT: marcar o estado que já está não é 403.
+            var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterPorId', 'produto');
+            var produtoDono = await db.Query(ComandoSQLPosse, { idproduto: idproduto, idempresa: empresaId });
+            if (!isolamento.existeRegistro(produtoDono)) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQL = await readCommandSql.retornaStringSql('atualizarDisponibilidadeProduto', 'produto');
             var resultado = await db.Query(ComandoSQL, { idproduto: idproduto, ativo: ativo, idempresa: empresaId });
 
-            if (!isolamento.afetouLinha(resultado)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(resultado)) {
+                return { status: 'error', message: 'Falha ao alterar a disponibilidade do produto.' };
             }
 
             return {

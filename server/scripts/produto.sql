@@ -48,7 +48,9 @@ SELECT
 FROM 
 	produto AS p
     LEFT JOIN produtoopcional AS po ON po.idproduto = p.idproduto
+		AND po.idempresa = @idempresa
     LEFT JOIN opcional AS op ON op.idopcional = po.idopcional
+		AND op.idempresa = @idempresa
 WHERE
     p.idcategoria = @idcategoria
     AND p.apagado = 0
@@ -202,3 +204,17 @@ WHERE
 SELECT COUNT(*) AS total FROM produto WHERE idempresa = @idempresa AND idproduto IN (@filtroIds)
 
 --END#contarPorIds#
+
+
+--INIT#obterReferenciaImagem#
+
+-- Algum produto ATIVO (apagado = 0) ainda referencia este nome de
+-- imagem, fora o produto indicado? Lojas com menu copiado compartilham
+-- os mesmos nomes de arquivo: apagar o arquivo quebraria a foto da
+-- outra loja. Produto recém-removido já está apagado = 1 e não conta.
+SELECT idproduto, idempresa FROM produto
+WHERE imagem = @imagem AND apagado = 0
+  AND NOT (idproduto = @idproduto AND idempresa = @idempresa)
+LIMIT 1
+
+--END#obterReferenciaImagem#

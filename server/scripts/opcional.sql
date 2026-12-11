@@ -16,6 +16,7 @@ FROM
 		AND o.apagado = 0
 	RIGHT JOIN opcionalitem AS oi ON oi.idopcional = po.idopcional
 		AND oi.apagado = 0
+		AND oi.idempresa = @idempresa
 WHERE
 	po.idproduto = @idproduto
 	AND o.idempresa = @idempresa
@@ -41,6 +42,7 @@ FROM
 	produtoopcional AS po
 	JOIN opcional AS op ON op.idopcional = po.idopcional
     AND op.tiposimples = 1
+    AND op.idempresa = @idempresa
 WHERE
 	po.idproduto = @idproduto
 	AND op.idempresa = @idempresa
@@ -51,9 +53,9 @@ WHERE
 --INIT#adicionarOpcionalProduto#
 
 INSERT INTO produtoopcional
-(idproduto, idopcional)
+(idproduto, idopcional, idempresa)
 VALUES
-(@idproduto, @idopcional)
+(@idproduto, @idopcional, @idempresa)
 
 --END#adicionarOpcionalProduto#
 
@@ -78,7 +80,7 @@ WHERE idopcionalitem = @idopcionalitem AND idempresa = @idempresa
 --INIT#removerPorProdutoId#
 
 DELETE FROM produtoopcional
-WHERE idproduto = @idproduto
+WHERE idproduto = @idproduto AND idempresa = @idempresa
 
 --END#removerPorProdutoId#
 

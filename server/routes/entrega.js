@@ -13,13 +13,13 @@ module.exports = (server) => {
     });
 
     // salva o tempo do tipo da entrega
-    server.post('/entrega/tipo', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/entrega/tipo', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().salvarTempoTipoEntrega(req);
         responder(res, result);
     });
 
     // obtem as informações dos tipos de entrega
-    server.post('/entrega/tipo/ativar', Acesso.verificaTokenAcesso, async (req, res) => {
+    server.post('/entrega/tipo/ativar', Acesso.autenticacaoPainel(), async (req, res) => {
         const result = await ct.controllers().ativarTipoEntrega(req);
         responder(res, result);
     });

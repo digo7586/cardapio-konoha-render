@@ -206,7 +206,7 @@ const controllers = () => {
             // Marca o token como usado ANTES de trocar a senha: se a troca
             // falhar, o token já está consumido e não pode ser reutilizado.
             var ComandoUsado = await readCommandSql.retornaStringSql('marcarTokenUsado', 'recuperacao');
-            await db.Query(ComandoUsado, { id: registro.id });
+            await db.Query(ComandoUsado, { id: registro.id, idempresa: registro.idempresa });
 
             var novoHash = await bcrypt.hash(novaSenha, SALT_ROUNDS);
             var ComandoSenha = await readCommandSql.retornaStringSql('atualizarSenha', 'empresa');

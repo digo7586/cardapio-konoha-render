@@ -187,13 +187,24 @@ const validarEmpresaAberta = async (req) => {
             }
             cor = cor.toUpperCase();
 
-            var ComandoSQL = await readCommandSql.retornaStringSql('salvarCor', 'empresa');
-            var result = await db.Query(ComandoSQL, { cor: cor, idempresa: alvo });
-
-            if (!isolamento.afetouLinha(result)) {
+            // Existência da loja alvo por SELECT: salvar a cor que já
+            // está gravada é sucesso, não "loja não encontrada".
+            var ComandoSQLLoja = await readCommandSql.retornaStringSql('obterEmpresaPorId', 'empresa');
+            var lojaAlvo = await db.Query(ComandoSQLLoja, { idempresa: alvo });
+            if (!isolamento.existeRegistro(lojaAlvo)) {
                 return {
                     status: "error",
                     message: "Loja não encontrada."
+                };
+            }
+
+            var ComandoSQL = await readCommandSql.retornaStringSql('salvarCor', 'empresa');
+            var result = await db.Query(ComandoSQL, { cor: cor, idempresa: alvo });
+
+            if (isolamento.escritaFalhou(result)) {
+                return {
+                    status: "error",
+                    message: "Falha ao atualizar a cor. Tente novamente."
                 };
             }
 

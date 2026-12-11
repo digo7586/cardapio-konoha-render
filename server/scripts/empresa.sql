@@ -273,3 +273,24 @@ INSERT INTO formapagamento (nome, ativo, idempresa)
 SELECT nome, ativo, @idempresa FROM formapagamento WHERE idempresa = 1 ORDER BY idformapagamento
 
 --END#semearFormaPagamento#
+
+
+--INIT#obterPorSlugQualquer#
+
+-- Unicidade de slug na criação de loja: enxerga também loja BLOQUEADA
+-- (ativo = 0). Sem isto, o slug de uma loja bloqueada podia ser
+-- reutilizado e, ao desbloquear a antiga, duas lojas dividiriam o
+-- mesmo endereço. (obterPorSlug, do público, continua filtrando
+-- ativo = 1: loja bloqueada some da vitrine.)
+SELECT idempresa, nome, slug, ativo FROM empresa WHERE slug = @slug
+
+--END#obterPorSlugQualquer#
+
+--INIT#obterReferenciaLogotipo#
+
+-- Outra loja usa o mesmo nome de arquivo de logotipo? Antes de apagar
+-- o arquivo do disco, o controller confere aqui: nomes compartilhados
+-- (ex.: menu copiado entre lojas) não podem ser apagados.
+SELECT idempresa FROM empresa WHERE logotipo = @logotipo AND idempresa <> @idempresa LIMIT 1
+
+--END#obterReferenciaLogotipo#

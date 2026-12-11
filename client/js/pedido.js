@@ -21,6 +21,14 @@ var PEDIDO_PRIMEIRA_CARGA = true;
 var PEDIDO_BUSCADO = null; // { idpedido, telefone }
 var PEDIDOS_BUSCA = [];
 var TELEFONE_BUSCA = ''; // telefone (só dígitos) da última busca
+var TELEFONE_BUSCA_LOJA = ''; // loja da última busca (cache não cruza loja)
+// Sequência das cargas do acompanhamento: o poll de 3s e o clique
+// na lista disparam GETs que podem voltar fora de ordem. Só a
+// resposta da carga MAIS RECENTE pode desenhar a tela — sem isto,
+// a resposta atrasada de um pedido anterior sobrescrevia o pedido
+// aberto (número de um pedido com código/detalhes de outro).
+var CARGA_PEDIDO_SEQ = 0;
+var PEDIDO_CARREGADO_ID = null; // último pedido exibido com sucesso
 
 // Histórico "Meus pedidos" (2026-12-08, salvo sempre desde
 // 2026-12-08): a lista é a união do histórico local
@@ -87,6 +95,13 @@ pedido.method = {
 
             let order = JSON.parse(pedidoLocal);
 
+            // Pedido salvo de OUTRA loja (localStorage é por origem,
+            // compartilhado entre as lojas): não abre nesta loja.
+            if (!app.method.registroEhDaLojaAtual(order)) {
+                pedido.method.mostrarFormularioBusca();
+                return;
+            }
+
             ORDER = order;
 
             console.log('order', order);
@@ -114,23 +129,33 @@ pedido.method = {
 
             if (PEDIDO_PRIMEIRA_CARGA) app.method.loading(true);
 
+            let seq = ++CARGA_PEDIDO_SEQ;
+            let idEsperado = Number(order.order);
             app.method.get('/pedido/' + order.order + '?telefone=' + encodeURIComponent(telefone),
                 (response) => {
 
+                    if (seq !== CARGA_PEDIDO_SEQ) return; // resposta atrasada
                     console.log(response)
                     PEDIDO_PRIMEIRA_CARGA = false;
                     app.method.loading(false);
 
-                    if (response.status == "error") {
+                    if (response.status == "error" || !pedido.method.respostaEhDoPedido(response, idEsperado)) {
                         console.log(response.message)
+                        // Salvo não confirmado nesta loja (ex.: legado
+                        // de outra loja): mostra busca + lista em vez
+                        // de acompanhamento vazio/defasado.
+                        if (PEDIDO_CARREGADO_ID !== idEsperado) pedido.method.mostrarFormularioBusca();
                         return;
                     }
 
-                    pedido.method.mesclarPedidoServidor(response.data, order.order);
-                    pedido.method.exibirAcompanhamento(response);
+                    ORDER = order;
+                    PEDIDO_CARREGADO_ID = idEsperado;
+                    pedido.method.mesclarPedidoServidor(response.data, idEsperado);
+                    pedido.method.exibirAcompanhamento(response, idEsperado);
 
                 },
                 (error) => {
+                    if (seq !== CARGA_PEDIDO_SEQ) return;
                     console.log('error', error)
                     PEDIDO_PRIMEIRA_CARGA = false;
                     app.method.loading(false);
@@ -143,6 +168,15 @@ pedido.method = {
         }
 
 
+    },
+
+    // A resposta é mesmo do pedido pedido? O servidor devolve
+    // data.idpedido; se vier diferente, é resposta de outra carga
+    // e nunca pode desenhar número/código/modal deste pedido.
+    respostaEhDoPedido: (response, idpedido) => {
+        if (!response || !response.data) return false;
+        if (response.data.idpedido == null) return true; // servidor antigo
+        return Number(response.data.idpedido) === Number(idpedido);
     },
 
     // mostra o formulário de busca (sem pedido aberto): esconde o
@@ -186,21 +220,24 @@ pedido.method = {
         let historico = pedido.method.limitarHistoricoLocal();
         if (historico.length === 0) return;
 
-        let pedidoLocal = app.method.obterValorSessao('order');
-        let idSalvo = null;
-        if (pedidoLocal) {
-            try { idSalvo = Number(JSON.parse(pedidoLocal).order); } catch (e) {}
-        }
-
         historico.forEach((entrada) => {
-            if (Number(entrada.idpedido) === idSalvo) return;
-            if (PEDIDOS_BUSCA.some((p) => Number(p.idpedido) === Number(entrada.idpedido))) return;
+            // Pedido gravado como de outra loja não entra nesta lista.
+            if (!app.method.registroEhDaLojaAtual(entrada)) return;
             let telefone = (entrada.telefone || '').replace(/\D/g, '');
             if (!telefone) return;
 
+            // Entrada nova (com loja gravada no checkout): já entra
+            // na lista na hora — inclusive o pedido recém-criado no
+            // topo — e o GET abaixo só enriquece status/total/código.
+            // Legado sem loja só entra depois que o servidor confirmar
+            // que o pedido é desta loja (não vaza pedido de outra).
+            if (entrada.loja) {
+                pedido.method.mesclarPedidoLocal(entrada);
+            }
+
             app.method.get('/pedido/' + entrada.idpedido + '?telefone=' + encodeURIComponent(telefone),
                 (response) => {
-                    if (response.status == "error") return;
+                    if (response.status == "error" || !pedido.method.respostaEhDoPedido(response, entrada.idpedido)) return;
                     pedido.method.mesclarPedidoServidor(response.data, entrada.idpedido);
                 },
                 (error) => {
@@ -228,19 +265,35 @@ pedido.method = {
 
         let telefone = '';
         let historico = pedido.method.limitarHistoricoLocal();
+        // Primeiro o telefone de pedido DESTA loja; legado sem loja
+        // só como reserva (a busca no servidor filtra pela loja).
         for (let i = 0; i < historico.length; i++) {
+            if (!historico[i].loja || !app.method.registroEhDaLojaAtual(historico[i])) continue;
             telefone = (historico[i].telefone || '').replace(/\D/g, '');
             if (telefone) break;
         }
         if (!telefone) {
+            for (let i = 0; i < historico.length; i++) {
+                if (historico[i].loja && !app.method.registroEhDaLojaAtual(historico[i])) continue;
+                telefone = (historico[i].telefone || '').replace(/\D/g, '');
+                if (telefone) break;
+            }
+        }
+        if (!telefone) {
             let pedidoLocal = app.method.obterValorSessao('order');
             if (pedidoLocal) {
-                try { telefone = (JSON.parse(pedidoLocal).telefonecliente || '').replace(/\D/g, ''); } catch (e) {}
+                try {
+                    let salvo = JSON.parse(pedidoLocal);
+                    if (app.method.registroEhDaLojaAtual(salvo)) {
+                        telefone = (salvo.telefonecliente || '').replace(/\D/g, '');
+                    }
+                } catch (e) {}
             }
         }
         if (!telefone) return;
-        if (telefone === TELEFONE_BUSCA) return;
+        if (telefone === TELEFONE_BUSCA && TELEFONE_BUSCA_LOJA === app.method.obterChaveLojaAtual()) return;
         TELEFONE_BUSCA = telefone;
+        TELEFONE_BUSCA_LOJA = app.method.obterChaveLojaAtual();
 
         app.method.get('/pedido/telefone/' + telefone,
             (response) => {
@@ -267,7 +320,9 @@ pedido.method = {
             idtipoentrega: p.idtipoentrega,
             idpedidostatus: pedido.method.normalizarStatusPedido(p.idpedidostatus),
             pedidostatus: p.pedidostatus || '',
-            telefone: (p.telefonecliente || '').replace(/\D/g, '')
+            telefone: (p.telefonecliente || '').replace(/\D/g, ''),
+            loja: app.method.obterChaveLojaAtual(),
+            codigo_retirada: p.codigo_retirada || null
         };
     },
 
@@ -283,7 +338,9 @@ pedido.method = {
             idtipoentrega: data.idtipoentrega,
             idpedidostatus: pedido.method.normalizarStatusPedido(data.idpedidostatus),
             pedidostatus: data.pedidostatus || '',
-            telefone: (data.telefonecliente || '').replace(/\D/g, '')
+            telefone: (data.telefonecliente || '').replace(/\D/g, ''),
+            loja: app.method.obterChaveLojaAtual(),
+            codigo_retirada: data.codigo_retirada || null
         };
     },
 
@@ -309,6 +366,27 @@ pedido.method = {
     // mostrava "Preparando" e a linha na lista continuava
     // lavanda com relógio. Com a atualização nos dois lugares,
     // a linha acompanha o status real.
+    // entrada local ainda não enriquecida (status desconhecido):
+    // garante o recém-criado na lista mesmo antes do GET voltar.
+    mesclarPedidoLocal: (entrada) => {
+        let id = Number(entrada.idpedido);
+        if (PEDIDOS_HISTORICO.some((e) => Number(e.idpedido) === id)) return;
+        if (PEDIDOS_BUSCA.some((e) => Number(e.idpedido) === id)) return;
+        PEDIDOS_HISTORICO.push({
+            idpedido: id,
+            datacadastro: entrada.data,
+            total: 0,
+            idtipoentrega: entrada.codigo_retirada ? 2 : null,
+            idpedidostatus: null,
+            pedidostatus: '',
+            telefone: (entrada.telefone || '').replace(/\D/g, ''),
+            loja: entrada.loja,
+            codigo_retirada: entrada.codigo_retirada || null
+        });
+        pedido.method.mesclarLista();
+        pedido.method.renderizarLista();
+    },
+
     mesclarPedidoServidor: (data, idpedido) => {
         let normalizado = pedido.method.normalizarPedidoServidor(data, idpedido);
         let i = PEDIDOS_HISTORICO.findIndex((e) => Number(e.idpedido) === Number(idpedido));
@@ -333,6 +411,7 @@ pedido.method = {
             });
         PEDIDOS_HISTORICO
             .forEach((n) => {
+                if (n.loja && !app.method.registroEhDaLojaAtual(n)) return;
                 if (!mapa.has(n.idpedido)) mapa.set(n.idpedido, n);
             });
         let lista = [...mapa.values()];
@@ -348,31 +427,29 @@ pedido.method = {
     // do acompanhamento (#listaOutrosPedidos). Só um deles está
     // visível por vez (a lateral só aparece com o acompanhamento
     // aberto), então a lista nunca aparece duplicada na tela.
-    // Exibe só os 3 mais recentes ALÉM do pedido aberto (2026-12-08):
-    // o aberto já está no cartão de acompanhamento acima, então
-    // não se repete na lista; sem pedido aberto, mostra os 3
-    // primeiros da lista. Não reescreve o HTML quando nada
-    // mudou — o poll de 3s chama isto toda vez.
+    // Exibe os 3 mais recentes INCLUINDO o pedido aberto/recém-
+    // criado no topo, marcado como ativo (2026-12-11: excluir o
+    // aberto fazia o pedido novo "sumir" da lista ao recarregar).
+    // Não reescreve o HTML quando nada mudou — o poll de 3s
+    // chama isto toda vez.
     renderizarLista: () => {
 
         let aberto = PEDIDO_BUSCADO ? Number(PEDIDO_BUSCADO.idpedido)
             : (ORDER && ORDER.order != null ? Number(ORDER.order) : null);
 
-        let assinatura = PEDIDOS_LISTA.map((p) => p.idpedido + ':' + p.idpedidostatus + ':' + p.total).join('|')
-            + '#aberto=' + aberto;
+        let assinatura = PEDIDOS_LISTA.map((p) => p.idpedido + ':' + p.idpedidostatus + ':' + p.total + ':' + p.datacadastro + ':' + (p.codigo_retirada || '')).join('|')
+            + '#aberto=' + aberto + '#loja=' + app.method.obterChaveLojaAtual();
         if (assinatura === LISTA_ASSINATURA) return;
         LISTA_ASSINATURA = assinatura;
 
-        // Os 3 mais recentes além do aberto (o aberto não se
-        // repete na lista). Sem aberto, são os 3 primeiros.
-        let outros = PEDIDOS_LISTA.filter((p) => aberto === null || Number(p.idpedido) !== aberto).slice(0, 3);
+        let outros = PEDIDOS_LISTA.slice(0, 3);
 
         let titulo = document.querySelector('#tituloListaBusca');
         let listaForm = document.querySelector('#listaPedidosBusca');
         if (listaForm) {
             listaForm.innerHTML = '';
             outros.forEach((p) => {
-                listaForm.innerHTML += pedido.method.montarItemBusca(p, false);
+                listaForm.innerHTML += pedido.method.montarItemBusca(p, aberto !== null && Number(p.idpedido) === aberto);
             });
         }
         if (titulo) titulo.classList.toggle('hidden', outros.length === 0);
@@ -387,7 +464,7 @@ pedido.method = {
             } else {
                 lista.innerHTML = '';
                 outros.forEach((p) => {
-                    lista.innerHTML += pedido.method.montarItemBusca(p, false);
+                    lista.innerHTML += pedido.method.montarItemBusca(p, aberto !== null && Number(p.idpedido) === aberto);
                 });
                 secao.classList.remove('hidden');
             }
@@ -426,12 +503,16 @@ pedido.method = {
     // (105, código 5516), e a linha verde dele pareceu "travada".
     // Com o número no cartão, o pedido acompanhado é identificável
     // e não se confunde com as linhas da lista.
-    exibirAcompanhamento: (response) => {
+    exibirAcompanhamento: (response, idpedido) => {
 
         // primeiro, carrega o card principal do pedido
         document.querySelector("#containerAcompanhamento").innerHTML = '';
 
-        let numero = (ORDER && ORDER.order != null) ? ORDER.order : '';
+        // Número e código vêm da MESMA resposta do servidor (data),
+        // nunca de um ORDER global que outra carga pode ter trocado.
+        let numero = idpedido != null ? idpedido
+            : (response.data.idpedido != null ? response.data.idpedido
+            : (ORDER && ORDER.order != null ? ORDER.order : ''));
         let temp = pedido.template.dadospedido.replace(/\${numero}/g, numero ? 'Pedido Nº ' + numero : '')
             .replace(/\${data}/g, pedido.method.formatarDataPedido(response.data.datacadastro))
             .replace(/\${valor}/g, `R$ ${Number(response.data.total).toFixed(2).replace('.', ',')}`);
@@ -521,7 +602,7 @@ pedido.method = {
         // Busca automática (2026-12-08) já trouxe os pedidos
         // deste telefone: não busca o mesmo telefone de novo, só
         // reexibe a lista e abre o mais recente direto.
-        if (telefone === TELEFONE_BUSCA && PEDIDOS_BUSCA.length > 0) {
+        if (telefone === TELEFONE_BUSCA && TELEFONE_BUSCA_LOJA === app.method.obterChaveLojaAtual() && PEDIDOS_BUSCA.length > 0) {
             if (msg) msg.classList.add('hidden');
             pedido.method.mesclarLista();
             pedido.method.renderizarLista();
@@ -548,6 +629,7 @@ pedido.method = {
 
                 let pedidos = response.data || [];
                 TELEFONE_BUSCA = telefone;
+                TELEFONE_BUSCA_LOJA = app.method.obterChaveLojaAtual();
 
                 // Salvo sempre (2026-12-08): a busca mostra os 5
                 // recentes independente da data — pedidos de
@@ -603,9 +685,10 @@ pedido.method = {
     // errada no pedido Nº 97): fica neutro (quadrado branco,
     // ícone cinza) até o status real chegar — ver
     // normalizarStatusPedido e mesclarPedidoServidor. E a linha
-    // do pedido ABERTO nem aparece na lista (renderizarLista o
-    // exclui): uma linha verde na lista é sempre a de um pedido
-    // concluído, nunca a do pedido novo pendente — CONFIRMADO no
+    // do pedido ABERTO aparece na lista marcada como ativa desde
+    // 2026-12-11, com a cor do PRÓPRIO status: uma linha verde é
+    // sempre a de um pedido concluído, nunca a do pedido novo
+    // pendente — CONFIRMADO no
     // teste ao vivo de 2026-12-08 17:11–17:33 (a linha verde era
     // a do Nº 104 antigo, concluído, e ficou verde em TODAS as
     // fases do pedido de teste 105, código 5516 — só "bateu" no
@@ -629,9 +712,8 @@ pedido.method = {
     // uma linha fina da lista única (só "Pedido Nº N · DD/MM",
     // 2026-12-08): sem tipo, sem status e sem total. O clique
     // abre o pedido pelo id em PEDIDOS_LISTA. A classe `ativo`
-    // marca o pedido aberto — hoje o aberto não se repete na
-    // lista (renderizarLista o exclui), então a classe fica
-    // guardada para o caso de a lista voltar a incluí-lo.
+    // marca o pedido aberto/recém-criado, que fica no topo da
+    // lista (desde 2026-12-11 ele não some ao recarregar).
     // (2026-12-08) A linha tem a mesma estrutura da linha do
     // tempo — quadradinho com ícone à esquerda e o texto ao
     // lado — com a cor do status SÓ no ícone (classe + ícone
@@ -658,13 +740,26 @@ pedido.method = {
     abrirPedido: (idpedido) => {
 
         let p = PEDIDOS_LISTA.find((e) => Number(e.idpedido) === Number(idpedido));
-        if (!p) return;
+        if (!p) {
+            // Linha renderizada antes de uma mescla: resolve pelo
+            // histórico local desta loja em vez de ignorar o clique.
+            let entrada = app.method.lerHistoricoPedidos()
+                .find((e) => Number(e.idpedido) === Number(idpedido) && app.method.registroEhDaLojaAtual(e));
+            if (!entrada) return;
+            p = { idpedido: entrada.idpedido, telefone: entrada.telefone };
+        }
 
-        let telefone = (p.telefone || '').replace(/\D/g, '') || TELEFONE_BUSCA;
+        let telefone = (p.telefone || '').replace(/\D/g, '')
+            || (TELEFONE_BUSCA_LOJA === app.method.obterChaveLojaAtual() ? TELEFONE_BUSCA : '');
         if (!telefone) {
             let pedidoLocal = app.method.obterValorSessao('order');
             if (pedidoLocal) {
-                try { telefone = (JSON.parse(pedidoLocal).telefonecliente || '').replace(/\D/g, ''); } catch (e) {}
+                try {
+                    let salvo = JSON.parse(pedidoLocal);
+                    if (app.method.registroEhDaLojaAtual(salvo)) {
+                        telefone = (salvo.telefonecliente || '').replace(/\D/g, '');
+                    }
+                } catch (e) {}
             }
         }
         if (!telefone) return;
@@ -678,6 +773,7 @@ pedido.method = {
     abrirPedidoBuscado: (p, telefone) => {
 
         PEDIDO_BUSCADO = { idpedido: p.idpedido, telefone: telefone };
+        CARGA_PEDIDO_SEQ++; // invalida resposta atrasada do pedido anterior
         PEDIDO_PRIMEIRA_CARGA = true;
         NAO_ABRIR_PEDIDO_SALVO = false;
 
@@ -696,23 +792,36 @@ pedido.method = {
 
         if (PEDIDO_PRIMEIRA_CARGA) app.method.loading(true);
 
+        let seq = ++CARGA_PEDIDO_SEQ;
         app.method.get('/pedido/' + idpedido + '?telefone=' + encodeURIComponent(telefone),
             (response) => {
 
+                if (seq !== CARGA_PEDIDO_SEQ) return; // resposta atrasada
                 PEDIDO_PRIMEIRA_CARGA = false;
                 app.method.loading(false);
 
-                if (response.status == "error") {
+                if (response.status == "error" || !pedido.method.respostaEhDoPedido(response, idpedido)) {
                     console.log(response.message)
+                    if (PEDIDO_CARREGADO_ID !== Number(idpedido)) {
+                        PEDIDO_BUSCADO = null;
+                        pedido.method.mostrarFormularioBusca();
+                        let msg = document.querySelector('#msgBuscaPedido');
+                        if (msg) {
+                            msg.textContent = 'Não foi possível abrir este pedido nesta loja. Confira o telefone e tente novamente.';
+                            msg.classList.remove('hidden');
+                        }
+                    }
                     return;
                 }
 
                 ORDER = pedido.method.montarOrderBuscado(response.data, response.cart, idpedido);
+                PEDIDO_CARREGADO_ID = Number(idpedido);
                 pedido.method.mesclarPedidoServidor(response.data, idpedido);
-                pedido.method.exibirAcompanhamento(response);
+                pedido.method.exibirAcompanhamento(response, idpedido);
 
             },
             (error) => {
+                if (seq !== CARGA_PEDIDO_SEQ) return;
                 console.log('error', error)
                 PEDIDO_PRIMEIRA_CARGA = false;
                 app.method.loading(false);
@@ -762,6 +871,9 @@ pedido.method = {
 
         return {
             order: idpedido,
+            idpedido: idpedido,
+            loja: app.method.obterChaveLojaAtual(),
+            codigo_retirada: data.codigo_retirada || null,
             nomecliente: data.nomecliente,
             telefonecliente: data.telefonecliente,
             idformapagamento: data.idformapagamento,
@@ -780,6 +892,7 @@ pedido.method = {
 
         PEDIDO_BUSCADO = null;
         ORDER = null;
+        CARGA_PEDIDO_SEQ++;
         NAO_ABRIR_PEDIDO_SALVO = true;
 
         document.querySelector('#containerAcompanhamento').classList.add('hidden');
@@ -920,6 +1033,17 @@ pedido.method = {
         document.querySelector("#lblTelefoneCliente").innerText = ORDER.telefonecliente;
 
         document.querySelector("#lblFormaPagamentoTitulo").innerText = data.formapagamento;
+
+        // Código de retirada no modal: o mesmo data.codigo_retirada
+        // do servidor exibido no cartão e gravado no painel.
+        let caixaCodigo = document.querySelector("#containerCodigoRetiradaModal");
+        if (caixaCodigo) {
+            let mostrarCodigo = data.idtipoentrega == 2 && data.codigo_retirada && data.idpedidostatus != 6;
+            caixaCodigo.classList.toggle('hidden', !mostrarCodigo);
+            if (mostrarCodigo) {
+                document.querySelector("#lblCodigoRetiradaModal").innerText = data.codigo_retirada;
+            }
+        }
         // Correção 2026-12-08: na retirada o pagamento acontece na retirada,
         // não "na entrega do pedido".
         let descricaoPagamento = data.idtipoentrega == 1 ? 'Pagamento na entrega do pedido' : 'Pagamento na retirada do pedido';

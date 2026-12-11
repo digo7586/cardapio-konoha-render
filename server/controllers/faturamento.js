@@ -96,7 +96,7 @@ const controllers = () => {
             var ComandoSQL = await readCommandSql.retornaStringSql('maisVendidos', 'faturamento');
 
             var placeholders = categorias.map((_, i) => `@cat${i}`).join(', ');
-            ComandoSQL = ComandoSQL.replace('@filtroCategoria', `AND idtipoentrega IN(${placeholders})`);
+            ComandoSQL = ComandoSQL.replace('@filtroCategoria', `AND pe.idtipoentrega IN(${placeholders})`);
 
             var parametros = {
                 datainicio: datainicio,

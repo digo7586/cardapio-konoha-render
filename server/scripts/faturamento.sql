@@ -27,11 +27,14 @@ SELECT
 FROM
     pedidoitem AS pi
     JOIN pedido AS pe ON pe.idpedido = pi.idpedido
+        AND pe.idempresa = @idempresa
     JOIN produto AS p ON p.idproduto = pi.idproduto
+        AND p.idempresa = @idempresa
 WHERE
     pe.idpedidostatus = 5
     AND pe.datafinalizado BETWEEN @datainicio AND @datafim
     @filtroCategoria AND pe.idempresa = @idempresa
+    AND pi.idempresa = @idempresa
 GROUP BY
     pi.idproduto, p.nome
 ORDER BY

@@ -34,7 +34,8 @@ INSERT INTO
 --INIT#obterPedidoPorId#
 
 SELECT
-    p.idpedidostatus
+    p.idpedido
+    , p.idpedidostatus
     , ps.descricao AS pedidostatus
     , p.idtipoentrega
     , p.idtaxaentrega
@@ -61,7 +62,9 @@ FROM
     pedido AS p
     JOIN pedidostatus AS ps ON ps.idpedidostatus = p.idpedidostatus
     JOIN formapagamento AS fa ON fa.idformapagamento = p.idformapagamento
+        AND fa.idempresa = p.idempresa
     LEFT JOIN taxaentrega AS te ON te.idtaxaentrega = p.idtaxaentrega
+        AND te.idempresa = p.idempresa
 WHERE
     idpedido = @idpedido
 
@@ -153,8 +156,11 @@ SELECT
 FROM 
 	pedidoitem AS pi
 	JOIN produto AS p ON p.idproduto = pi.idproduto
+		AND p.idempresa = @idempresa
     LEFT JOIN pedidoitemopcional AS po ON po.idpedidoitem = pi.idpedidoitem
+		AND po.idempresa = @idempresa
     LEFT JOIN opcionalitem AS op ON op.idopcionalitem = po.idopcionalitem
+		AND op.idempresa = @idempresa
 WHERE
 	pi.idpedido = @idpedido
 	AND pi.idempresa = @idempresa
@@ -196,6 +202,7 @@ FROM
     JOIN pedidostatus AS ps ON ps.idpedidostatus = p.idpedidostatus
     JOIN tipoentrega AS te ON te.idtipoentrega = p.idtipoentrega
     JOIN formapagamento AS fp ON fp.idformapagamento = p.idformapagamento
+        AND fp.idempresa = p.idempresa
 WHERE
     p.datacadastro BETWEEN @datainicio AND @datafim
     AND p.idempresa = @idempresa
@@ -204,8 +211,4 @@ ORDER BY
 
 --END#historicoPedidos#
 
---INIT#excluirTaxaEntrega#
-
-DELETE FROM taxaentrega WHERE idtaxaentrega = @idtaxaentrega
---END#excluirTaxaEntrega#
 

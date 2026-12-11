@@ -47,6 +47,18 @@ const controllers = () => {
             // `codigo` (migração migracao-codigo-taxaentrega.sql).
             // O filtro por idempresa garante que só as linhas da
             // loja do token são alteradas.
+            // Os 3 modos precisam existir na loja (posse por SELECT,
+            // antes de qualquer UPDATE — nada de troca parcial nem de
+            // 403 ao selecionar o modo que já está ativo).
+            var ComandoSQLModos = await readCommandSql.retornaStringSql('obterTaxaEntregaTipo', 'taxaentrega');
+            var modosDaLoja = await db.Query(ComandoSQLModos, { idempresa: empresaId });
+            var codigosPresentes = Array.isArray(modosDaLoja)
+                ? modosDaLoja.map(function (m) { return Number(m.codigo); })
+                : [];
+            if ([1, 2, 3].some(function (c) { return codigosPresentes.indexOf(c) === -1; })) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQLTaxaUnica = await readCommandSql.retornaStringSql('ativarTaxaEntregaTipo', 'taxaentrega');
             var resultadoUnica = await db.Query(ComandoSQLTaxaUnica, { codigo: 1, ativo: req.body.taxaunica, idempresa: empresaId });
 
@@ -56,8 +68,8 @@ const controllers = () => {
             var ComandoSQLSemTaxa = await readCommandSql.retornaStringSql('ativarTaxaEntregaTipo', 'taxaentrega');
             var resultadoSemTaxa = await db.Query(ComandoSQLSemTaxa, { codigo: 3, ativo: req.body.semtaxa, idempresa: empresaId });
 
-            if (!isolamento.afetouLinha(resultadoUnica) || !isolamento.afetouLinha(resultadoDistancia) || !isolamento.afetouLinha(resultadoSemTaxa)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(resultadoUnica) || isolamento.escritaFalhou(resultadoDistancia) || isolamento.escritaFalhou(resultadoSemTaxa)) {
+                return { status: 'error', message: 'Falha ao selecionar a taxa.' };
             }
 
             // se for taxa única, retona a configuração atual
@@ -170,8 +182,8 @@ const controllers = () => {
                         // desativa a taxa atual
                         var ComandoSQLRemove = await readCommandSql.retornaStringSql('desativarTaxaUnicaPorId', 'taxaentrega');
                         var resultadoDesativar = await db.Query(ComandoSQLRemove, { idtaxaentrega: idtaxaentrega, idempresa: empresaId });
-                        if (!isolamento.afetouLinha(resultadoDesativar)) {
-                            return isolamento.erroSemPermissao();
+                        if (isolamento.escritaFalhou(resultadoDesativar)) {
+                            return { status: 'error', message: 'Falha ao salvar taxa.' };
                         }
                     }
                     else {
@@ -256,11 +268,17 @@ const controllers = () => {
             let idtaxaentrega = req.body.idtaxaentrega;
             let ativo = req.body.ativar;
 
+            var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterTaxaPorId', 'taxaentrega');
+            var taxaDono = await db.Query(ComandoSQLPosse, { idtaxaentrega: idtaxaentrega, idempresa: empresaId });
+            if (!isolamento.existeRegistro(taxaDono)) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQL = await readCommandSql.retornaStringSql('ativarTaxaDistancia', 'taxaentrega');
             var result = await db.Query(ComandoSQL, { idtaxaentrega: idtaxaentrega, ativo: ativo, idempresa: empresaId });
 
-            if (!isolamento.afetouLinha(result)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(result)) {
+                return { status: 'error', message: 'Falha ao atualizar taxa.' };
             }
 
             return {
@@ -288,11 +306,17 @@ const controllers = () => {
 
             let idtaxaentrega = req.body.idtaxaentrega;
 
+            var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterTaxaPorId', 'taxaentrega');
+            var taxaDono = await db.Query(ComandoSQLPosse, { idtaxaentrega: idtaxaentrega, idempresa: empresaId });
+            if (!isolamento.existeRegistro(taxaDono)) {
+                return isolamento.erroSemPermissao();
+            }
+
             var ComandoSQL = await readCommandSql.retornaStringSql('removerTaxaDistancia', 'taxaentrega');
             var result = await db.Query(ComandoSQL, { idtaxaentrega: idtaxaentrega, idempresa: empresaId });
 
-            if (!isolamento.afetouLinha(result)) {
-                return isolamento.erroSemPermissao();
+            if (isolamento.escritaFalhou(result)) {
+                return { status: 'error', message: 'Falha ao remover taxa.' };
             }
 
             return {

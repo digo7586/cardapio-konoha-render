@@ -9,6 +9,7 @@ const db = new AcessoDados();
 const ReadCommandSql = require('../common/readCommandSql.js');
 const readCommandSql = new ReadCommandSql();
 const isolamento = require('../common/isolamentoLoja.js');
+const UsuarioTokenAcesso = require('../common/protecaoAcesso');
 const bcrypt = require('bcrypt');
 
 const SALT_ROUNDS = 12;
@@ -26,9 +27,19 @@ const HORARIO_PADRAO = {
 };
 
 // Slugs que colidiriam com rotas/páginas do app e nunca podem ser
-// endereço de loja. 'konoha' não está aqui: ele já existe (empresa 1)
-// e é barrado pela checagem de unicidade.
-const SLUGS_RESERVADOS = ['painel', 'api', 'public', 'login', 'admin', 'lojas', 'check'];
+// endereço de loja. Lista derivada de SEGMENTOS_RESERVADOS_LOJA
+// (server/server.js) + prefixos de todas as rotas de server/routes/
+// + pastas do client/ — loja com um destes slugs teria a vitrine
+// inacessível (a rota da API/estática vence o /<slug>). 'konoha' não
+// está aqui: ele já existe (empresa 1) e é barrado pela unicidade.
+// Ao criar rota/pasta nova na raiz, acrescentar aqui E em server.js.
+const SLUGS_RESERVADOS = [
+    'painel', 'api', 'public', 'login', 'admin', 'lojas', 'check',
+    'categoria', 'produto', 'empresa', 'pedido', 'entrega',
+    'formapagamento', 'opcional', 'recuperacao', 'faturamento',
+    'horario', 'taxaentrega', 'taxaentregatipo', 'imagem', 'image',
+    'css', 'js', 'img', 'fonts', 'recuperar-senha', 'redefinir-senha'
+];
 
 // Gera o slug (endereço /<slug>) a partir do nome: minúsculas, sem
 // acentos, sem espaços — só letras, números e hífen.
@@ -159,8 +170,10 @@ const controllers = () => {
                 return { status: 'error', message: 'Não foi possível gerar um endereço válido para a loja. Ajuste o nome ou informe outro endereço (só letras, números e hífen).' };
             }
 
-            // Unicidade do slug (o endereço /<slug> identifica uma loja só).
-            var sqlSlug = await readCommandSql.retornaStringSql('obterPorSlug', 'empresa');
+            // Unicidade do slug (o endereço /<slug> identifica uma loja
+            // só) — incluindo loja BLOQUEADA: reutilizar o slug dela
+            // geraria duas lojas com o mesmo endereço ao desbloquear.
+            var sqlSlug = await readCommandSql.retornaStringSql('obterPorSlugQualquer', 'empresa');
             var porSlug = await db.Query(sqlSlug, { slug: slug });
             if (porSlug && porSlug.length > 0) {
                 return { status: 'error', message: 'Já existe uma loja com este endereço (/' + slug + '). Escolha outro.' };
@@ -249,11 +262,10 @@ const controllers = () => {
     };
 
     // Liga/desliga o flag ativo da empresa. Loja bloqueada (ativo = 0):
-    // some do cardápio público e não aceita pedidos (ver APLICAR.md —
-    // a aplicação disso no resolver/pedido é um diff de 1 linha em cada
-    // arquivo, fora dos arquivos deste marco); continua listada aqui,
-    // com o botão Desbloquear. O login do admin da loja bloqueada
-    // continua funcionando — o bloqueio é da vitrine, não do acesso.
+    // some do cardápio público, não aceita pedidos, não faz login e o
+    // token já emitido é recusado nas rotas do painel
+    // (protecaoAcesso.verificaLojaAtiva); continua listada aqui, com
+    // o botão Desbloquear.
     async function alterarAtivo(req, ativo, verbo) {
         try {
             var bloqueio = exigirSuperAdmin(req);
@@ -283,9 +295,11 @@ const controllers = () => {
 
             var sqlAlterar = await readCommandSql.retornaStringSql('alterarAtivoEmpresa', 'empresa');
             var resultado = await db.Query(sqlAlterar, { ativo: ativo, idempresa: idempresa });
-            if (!isolamento.afetouLinha(resultado)) {
+            if (isolamento.escritaFalhou(resultado)) {
                 return { status: 'error', message: 'Falha ao ' + verbo + ' a loja. Tente novamente.' };
             }
+            // Bloqueio/desbloqueio vale na hora para o token já emitido.
+            UsuarioTokenAcesso.invalidarCacheEmpresa(idempresa);
 
             return { status: 'success', message: 'Loja ' + loja[0].nome + ' ' + (ativo === 0 ? 'bloqueada.' : 'desbloqueada.') };
         } catch (ex) {
@@ -361,9 +375,11 @@ const controllers = () => {
 
             var sqlExcluir = await readCommandSql.retornaStringSql('excluirEmpresa', 'empresa');
             var removido = await db.Query(sqlExcluir, { idempresa: idempresa });
-            if (removido instanceof Error || !isolamento.afetouLinha(removido)) {
+            if (isolamento.escritaFalhou(removido)) {
                 return { status: 'error', message: 'Falha ao excluir a loja ' + nomeLoja + '. Tente novamente.' };
             }
+            // Token da loja excluída deixa de valer na hora.
+            UsuarioTokenAcesso.invalidarCacheEmpresa(idempresa);
 
             return { status: 'success', message: 'Loja ' + nomeLoja + ' excluída.' };
         } catch (ex) {

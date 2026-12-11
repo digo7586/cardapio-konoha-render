@@ -51,15 +51,21 @@ const controllers = () => {
 
             if (idcategoria > 0) {
 
-                // atualizar categoria
+                // atualizar categoria: posse provada por SELECT na
+                // loja (salvar sem mudar nada não é 403).
+                var ComandoSQLPosse = await readCommandSql.retornaStringSql('obterPorId', 'categoria');
+                var categoriaDono = await db.Query(ComandoSQLPosse, { idcategoria: idcategoria, idempresa: empresaId });
+                if (!isolamento.existeRegistro(categoriaDono)) {
+                    return isolamento.erroSemPermissao();
+                }
 
                 var ComandoSQL = await readCommandSql.retornaStringSql('atualizarCategoria', 'categoria');
                 var result = await db.Query(ComandoSQL, req.body);
 
                 console.log(result);
 
-                if (!isolamento.afetouLinha(result)) {
-                    return isolamento.erroSemPermissao();
+                if (isolamento.escritaFalhou(result)) {
+                    return { status: "error", message: "Falha ao salvar categoria. Tente novamente." };
                 }
 
                 return {
@@ -272,7 +278,7 @@ const controllers = () => {
 
                 // remove os opcionais vinculados ao produto
                 var ComandoSQLOpcionais = await readCommandSql.retornaStringSql('removerPorProdutoId', 'opcional');
-                await db.Query(ComandoSQLOpcionais, { idproduto: elem.idproduto });
+                await db.Query(ComandoSQLOpcionais, { idproduto: elem.idproduto, idempresa: empresaId });
 
                 // cria um objeto da mesma estrutura que o método espera
                 const requisicao = {
