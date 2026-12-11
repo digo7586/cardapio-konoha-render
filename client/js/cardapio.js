@@ -55,12 +55,36 @@ cardapio.method = {
                     marca.aplicarCorLoja(response.data[0].cor);
                 }
 
+                // Hero da loja (2026-12-11): logo redondo + foto de capa.
+                // Com logotipo: o círculo mostra o logotipo e a capa usa
+                // a mesma imagem desfocada (classe hero-capa-logo no CSS)
+                // como fundo ambiente da marca. Sem logotipo: o círculo
+                // mostra a inicial do nome na cor da loja e a capa fica
+                // com a foto padrão definida no brand.css — o elemento
+                // NÃO é mais removido do DOM.
+                var logoEl = document.querySelector("#imgLogoEmpresa");
+                var capaEl = document.querySelector("#capaLoja");
+                var capaFundoEl = document.querySelector("#capaLojaFundo");
+
                 if (response.data[0].logotipo != null) {
-                    document.querySelector("#imgLogoEmpresa").style.backgroundImage = `url('/public/images/empresa/${response.data[0].logotipo}')`;
-                    document.querySelector("#imgLogoEmpresa").style.backgroundSize = 'cover';
+                    var urlLogotipo = `/public/images/empresa/${response.data[0].logotipo}`;
+                    if (logoEl) {
+                        logoEl.style.backgroundImage = `url('${urlLogotipo}')`;
+                        logoEl.classList.add('hero-logo-com-imagem');
+                    }
+                    if (capaFundoEl) {
+                        capaFundoEl.style.backgroundImage = `url('${urlLogotipo}')`;
+                    }
+                    if (capaEl) {
+                        capaEl.classList.add('hero-capa-logo');
+                    }
                 }
-                else {
-                    document.querySelector("#imgLogoEmpresa").remove();
+                else if (logoEl) {
+                    var inicialEl = document.querySelector("#lblInicialLoja");
+                    var nomeLoja = (response.data[0].nome || '').trim();
+                    if (inicialEl && nomeLoja) {
+                        inicialEl.textContent = nomeLoja.charAt(0).toUpperCase();
+                    }
                 }
 
             },
@@ -338,8 +362,11 @@ cardapio.method = {
 
 cardapio.templates = {
 
+    // Pílulas de categoria (2026-12-11): sem mb-3/me-3 do Bootstrap —
+    // o espaçamento entre as pílulas é o gap do .container-menu no
+    // brand.css (seção 17). Clique e estado ativo não mudam.
     categoria: `
-        <a href="#!" id="categoria-\${idcategoria}" class="item-categoria animated fadeIn btn btn-white btn-sm mb-3 me-3 \${active}" onclick="cardapio.method.selecionarCategoria('\${idcategoria}')">
+        <a href="#!" id="categoria-\${idcategoria}" class="item-categoria animated fadeIn btn btn-white btn-sm \${active}" onclick="cardapio.method.selecionarCategoria('\${idcategoria}')">
             <i class="\${icone}"></i>&nbsp; \${nome}
         </a>
     `,

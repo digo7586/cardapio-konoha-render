@@ -946,7 +946,7 @@ app.method = {
                     // Loja está aberta
                     if (home) {
                         document.querySelector(".status-open").classList.remove('closed');
-                        document.querySelector("#lblLojaAberta").innerText = 'Aberto';
+                        document.querySelector("#lblLojaAberta").innerText = 'Aberto agora';
                     }
 
                     document.querySelector("#menu-bottom").classList.remove('hidden');
