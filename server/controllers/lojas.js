@@ -38,7 +38,8 @@ const SLUGS_RESERVADOS = [
     'categoria', 'produto', 'empresa', 'pedido', 'entrega',
     'formapagamento', 'opcional', 'recuperacao', 'faturamento',
     'horario', 'taxaentrega', 'taxaentregatipo', 'imagem', 'image',
-    'css', 'js', 'img', 'fonts', 'recuperar-senha', 'redefinir-senha'
+    'css', 'js', 'img', 'fonts', 'recuperar-senha', 'redefinir-senha',
+    'privacidade', 'termos'
 ];
 
 // Gera o slug (endereço /<slug>) a partir do nome: minúsculas, sem

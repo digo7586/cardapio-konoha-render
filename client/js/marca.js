@@ -45,7 +45,7 @@ var marca = (function () {
         api: 1, categoria: 1, produto: 1, empresa: 1, pedido: 1,
         entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
         login: 1, recuperacao: 1, faturamento: 1, horario: 1,
-        taxaentrega: 1, imagem: 1
+        taxaentrega: 1, imagem: 1, privacidade: 1, termos: 1
     };
     var SLUG_VALIDO = /^[a-z0-9][a-z0-9-]*$/;
 

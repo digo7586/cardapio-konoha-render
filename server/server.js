@@ -98,7 +98,8 @@ var SEGMENTOS_RESERVADOS_LOJA = {
     entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
     login: 1, recuperacao: 1, faturamento: 1, horario: 1,
     taxaentrega: 1, taxaentregatipo: 1, imagem: 1, image: 1,
-    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1
+    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1,
+    privacidade: 1, termos: 1
 };
 
 // Slugs válidos: minúsculos, começam com letra ou número, resto com hífen.
@@ -174,6 +175,10 @@ function slugDaUrl(req) {
     if (!slug || !SLUG_VALIDO.test(slug) || SEGMENTOS_RESERVADOS_LOJA[slug]) return null;
     return slug;
 }
+
+// Páginas legais públicas: /privacidade e /termos (nunca slug de loja).
+server.get('/privacidade', (req, res, next) => { res.redirect(302, '/privacidade.html', next); });
+server.get('/termos', (req, res, next) => { res.redirect(302, '/termos.html', next); });
 
 // GET /<slug> — resolve a loja e redireciona para /<slug>/ (com a barra
 // final, os links relativos das páginas — index.html, item.html, css/, js/

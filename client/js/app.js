@@ -11,7 +11,8 @@ var SEGMENTOS_RESERVADOS_LOJA = {
     entrega: 1, formapagamento: 1, opcional: 1, lojas: 1,
     login: 1, recuperacao: 1, faturamento: 1, horario: 1,
     taxaentrega: 1, taxaentregatipo: 1, imagem: 1, image: 1,
-    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1
+    admin: 1, check: 1, 'recuperar-senha': 1, 'redefinir-senha': 1,
+    privacidade: 1, termos: 1
 };
 
 var SLUG_LOJA_VALIDO = /^[a-z0-9][a-z0-9-]*$/;
